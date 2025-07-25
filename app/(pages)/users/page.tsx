@@ -180,36 +180,36 @@ function UsersPage({ onNavigate }: UsersPageProps) {
 
 
 
-// const fetchUsers = async () => {
-//   try {
-//     const data = await getUsers() // API call
-//     setUsers(data?.data) // Set data in state
-//   } catch (error: any) {
-//     let message = 'An unexpected error occurred while listing users.'
+const fetchUsers = async () => {
+  try {
+    const data = await getUsers() // API call
+    setUsers(data?.data) // Set data in state
+  } catch (error: any) {
+    let message = 'An unexpected error occurred while listing users.'
 
-//     // Axios error
-//     if (error.response) {
-//       // Server responded with a status other than 2xx
-//       message =
-//         error.response.data?.detail ||
-//         error.response.data?.message ||
-//         `Error ${error.response.status}: ${error.response.statusText}`
-//     } else if (error.request) {
-//       // Request made but no response received
-//       message = 'No response from server. Please check your internet connection.'
-//     } else if (error.message) {
-//       // Something else happened
-//       message = error.message
-//     }
+    // Axios error
+    if (error.response) {
+      // Server responded with a status other than 2xx
+      message =
+        error.response.data?.detail ||
+        error.response.data?.message ||
+        `Error ${error.response.status}: ${error.response.statusText}`
+    } else if (error.request) {
+      // Request made but no response received
+      message = 'No response from server. Please check your internet connection.'
+    } else if (error.message) {
+      // Something else happened
+      message = error.message
+    }
 
-//     errorNotify(message)
-//     console.error('Project Fetch Error:', error)
-//   }
-// }
+    errorNotify(message)
+    console.error('Project Fetch Error:', error)
+  }
+}
 
 
   useEffect(() => {
-    // fetchUsers()
+    fetchUsers()
     fetchUserStats()
   },[])
 
