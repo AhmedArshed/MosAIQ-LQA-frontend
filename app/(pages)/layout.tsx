@@ -1,0 +1,87 @@
+'use client'
+
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect } from 'react'
+import ParentLayout from '@/components/layout/ParentLayout'
+import { CustomToaster } from "@/components/CustomToaster"
+import { TitleProvider, useTitle } from '@/contexts/TitleContext'
+import { useAppSelector } from '@/store/hooks'
+
+function LayoutContent({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const { setTitle, title } = useTitle()
+  const { isAuthenticated, token, user } = useAppSelector((state) => state.auth)
+  
+  // Handle authentication for all pages in this layout
+  useEffect(() => {
+    if (!isAuthenticated || !token) {
+      router.replace('/login')
+      return
+    }
+    
+    // Define route-based role requirements
+    const getRequiredRoles = (path: string): string[] => {
+      if (path.includes('/admin')) return ['admin', 'manager']
+      // Add more role-based routes as needed
+      // if (path.includes('/manager')) return ['admin', 'manager']
+      return ['admin', 'manager'] // Default: all pages require admin role for now
+    }
+    
+    const requiredRoles = getRequiredRoles(pathname)
+    // if (requiredRoles.length > 0 && (!user?.role || !requiredRoles.includes(user.role))) {
+    //   router.replace('/unauthorized')
+    // }
+  }, [isAuthenticated, token, user?.role, pathname, router])
+  
+  // Automatically update title based on route changes
+  useEffect(() => {
+    const getPageTitle = (path: string) => {
+      // Handle dynamic routes first
+      if (path.match(/\/projects\/\d+/)) {
+        return 'Project Details' // Will be updated by the page component with actual name
+      }
+      
+      // Handle static routes
+      if (path.includes('/admin') && !path.includes('/admin/')) return 'Admin Dashboard'
+      if (path === '/projects' || path.endsWith('/projects')) return 'Projects'
+      if (path.includes('/clients')) return 'Clients'
+      if (path.includes('/vendors')) return 'Vendors'
+      if (path.includes('/jobs')) return 'Jobs'
+      if (path.includes('/settings')) return 'Settings'
+      if (path.includes('/profile')) return 'Profile'
+      if (path.includes('/users')) return 'Users'
+      
+      return 'Dashboard'
+    }
+
+    const newTitle = getPageTitle(pathname)
+    setTitle(newTitle)
+  }, [pathname, setTitle]) // Automatically update when route changes
+  
+  // Show nothing while authentication is being checked
+  if (!isAuthenticated || !token) {
+    return null
+  }
+
+  return (
+    <>
+      <CustomToaster />
+      <ParentLayout title={title}>
+        {children}
+      </ParentLayout>
+    </>
+  )
+}
+
+export default function PagesLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <TitleProvider>
+      <LayoutContent>{children}</LayoutContent>
+    </TitleProvider>
+  )
+}
