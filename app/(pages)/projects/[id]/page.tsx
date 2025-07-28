@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState } from 'react'
+import { getLanguages, Language } from '@/services/langService';
+import { useProjectJobList } from '@/reactQuery/hooks/useProjectJobList'
 // import { ProjectHeader } from "@/components/project-header"
 import { JobStats } from "@/components/job-stats"
 // import { JobsControls } from "@/components/jobs-controls"
@@ -26,205 +28,98 @@ interface ProjectDetailsProps {
   onBack: () => void
 }
 
-export function ProjectDetails() {
 
+// import { useEffect, useState } from 'react'
+import { useDebounce } from 'use-debounce';
 
-  // const [showJobCreation, setShowJobCreation] = useState(false)
-  // const [selectedJob, setSelectedJob] = useState<any>(null)
+function ProjectDetails() {
+  const params = useParams();
+  const { setTitle } = useTitle();
+  const [project, setProject] = useState<Project | null>(null);
 
-  const params = useParams()
-  const { setTitle } = useTitle()
-  const [project, setProject] = useState<Project | null>(null)
+  // Pagination/filter/order state
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch] = useDebounce(search, 400);
+  const [orderBy, setOrderBy] = useState<string>('name');
+  const [orderDirection, setOrderDirection] = useState<'asc' | 'desc'>('asc');
+  const [language, setLanguage] = useState<string>("");
+  const [languages, setLanguages] = useState<Language[]>([]);
+  // Fetch languages for filter dropdown
+  useEffect(() => {
+    getLanguages().then(res => setLanguages(res.data)).catch(() => setLanguages([]));
+  }, []);
 
-  const jobs = [
-    {
-      id: "1",
-      name: "Homepage Translation",
-      language: "French (FR)",
-      stages: [
-        {
-          name: "AI Processing",
-          status: "completed" as const,
-          totalTasks: 15,
-          completedTasks: 15,
-          agents: [
-            { name: "Agent GPT-4", completed: 8, total: 8 },
-            { name: "Agent Claude", completed: 7, total: 7 },
-          ],
-        },
-        {
-          name: "Human Review",
-          status: "in-progress" as const,
-          totalTasks: 10,
-          completedTasks: 7,
-          agents: [
-            { name: "Sarah Johnson", completed: 4, total: 5 },
-            { name: "Marc Dubois", completed: 3, total: 5 },
-          ],
-        },
-        {
-          name: "Client Review",
-          status: "pending" as const,
-          totalTasks: 5,
-          completedTasks: 0,
-          agents: [{ name: "Client Portal", completed: 0, total: 5 }],
-        },
-      ],
-      status: "in-progress" as const,
-      progress: 75,
-    },
-    {
-      id: "2",
-      name: "Product Descriptions",
-      language: "German (DE)",
-      stages: [
-        {
-          name: "AI Processing",
-          status: "completed" as const,
-          totalTasks: 20,
-          completedTasks: 20,
-          agents: [
-            { name: "Agent GPT-4", completed: 12, total: 12 },
-            { name: "Agent Claude", completed: 8, total: 8 },
-          ],
-        },
-        {
-          name: "Human Review",
-          status: "completed" as const,
-          totalTasks: 12,
-          completedTasks: 12,
-          agents: [
-            { name: "Hans Mueller", completed: 7, total: 7 },
-            { name: "Anna Schmidt", completed: 5, total: 5 },
-          ],
-        },
-        {
-          name: "Client Review",
-          status: "completed" as const,
-          totalTasks: 3,
-          completedTasks: 3,
-          agents: [{ name: "Client Portal", completed: 3, total: 3 }],
-        },
-      ],
-      status: "completed" as const,
-      progress: 100,
-    },
-    {
-      id: "3",
-      name: "User Manual",
-      language: "Spanish (ES)",
-      stages: [
-        {
-          name: "AI Processing",
-          status: "completed" as const,
-          totalTasks: 25,
-          completedTasks: 25,
-          agents: [
-            { name: "Agent GPT-4", completed: 15, total: 15 },
-            { name: "Agent Claude", completed: 10, total: 10 },
-          ],
-        },
-        {
-          name: "Human Review",
-          status: "in-progress" as const,
-          totalTasks: 18,
-          completedTasks: 10,
-          agents: [
-            { name: "Maria Garcia", completed: 6, total: 9 },
-            { name: "Carlos Rodriguez", completed: 4, total: 9 },
-          ],
-        },
-        {
-          name: "Client Review",
-          status: "pending" as const,
-          totalTasks: 8,
-          completedTasks: 0,
-          agents: [{ name: "Client Portal", completed: 0, total: 8 }],
-        },
-      ],
-      status: "review" as const,
-      progress: 60,
-    },
-    {
-      id: "4",
-      name: "Marketing Copy",
-      language: "Japanese (JA)",
-      stages: [
-        {
-          name: "AI Processing",
-          status: "pending" as const,
-          totalTasks: 12,
-          completedTasks: 0,
-          agents: [
-            { name: "Agent GPT-4", completed: 0, total: 6 },
-            { name: "Agent Claude", completed: 0, total: 6 },
-          ],
-        },
-        {
-          name: "Human Review",
-          status: "pending" as const,
-          totalTasks: 8,
-          completedTasks: 0,
-          agents: [
-            { name: "Yuki Tanaka", completed: 0, total: 4 },
-            { name: "Hiroshi Sato", completed: 0, total: 4 },
-          ],
-        },
-        {
-          name: "Client Review",
-          status: "pending" as const,
-          totalTasks: 4,
-          completedTasks: 0,
-          agents: [{ name: "Client Portal", completed: 0, total: 4 }],
-        },
-      ],
-      status: "pending" as const,
-      progress: 0,
-    },
-    {
-      id: "5",
-      name: "Legal Documents",
-      language: "Italian (IT)",
-      stages: [
-        {
-          name: "AI Processing",
-          status: "failed" as const,
-          totalTasks: 8,
-          completedTasks: 2,
-          agents: [
-            { name: "Agent GPT-4", completed: 2, total: 4 },
-            { name: "Agent Claude", completed: 0, total: 4 },
-          ],
-        },
-        {
-          name: "Human Review",
-          status: "pending" as const,
-          totalTasks: 6,
-          completedTasks: 0,
-          agents: [
-            { name: "Marco Rossi", completed: 0, total: 3 },
-            { name: "Giulia Ferrari", completed: 0, total: 3 },
-          ],
-        },
-        {
-          name: "Client Review",
-          status: "pending" as const,
-          totalTasks: 3,
-          completedTasks: 0,
-          agents: [{ name: "Client Portal", completed: 0, total: 3 }],
-        },
-      ],
-      status: "on-hold" as const,
-      progress: 25,
-    },
-  ]
+  // Compute ordering param for API
+  const orderingParam = orderDirection === 'desc' ? `-${orderBy}` : orderBy;
+
+  // Fetch jobs for this project with params
+  const projectId = parseInt(params.id as string);
+  const {
+    data: jobsData,
+    isLoading: jobsLoading,
+    isError: jobsError,
+  } = useProjectJobList(projectId, {
+    search: debouncedSearch,
+    page,
+    page_size: pageSize,
+    ordering: orderingParam,
+    // status,
+    // is_active: true,
+    language: language || undefined,
+  });
+
+  // Normalize jobsRaw to always be an array
+  let jobsRaw: any[] = [];
+  let pagination: any = undefined;
+  if (jobsData && Array.isArray((jobsData as any).jobs)) {
+    jobsRaw = (jobsData as any).jobs;
+    pagination = (jobsData as any).pagination;
+  } else if (jobsData && Array.isArray((jobsData as any).data)) {
+    jobsRaw = (jobsData as any).data;
+    pagination = (jobsData as any).pagination;
+  } else if (Array.isArray(jobsData)) {
+    jobsRaw = jobsData;
+  }
+
+  // If jobsRaw is still empty, use dummy data
+  if (!jobsRaw || jobsRaw.length === 0) {
+    jobsRaw = [
+      {
+        id: 'dummy-1',
+        name: 'Sample Job',
+        source_language: { name: 'English' },
+        stages: [
+          { name: 'AI Processing', status: 'completed', totalTasks: 10, completedTasks: 10, agents: [{ name: 'Agent 1', completed: 5, total: 5 }] },
+          { name: 'Human Review', status: 'pending', totalTasks: 5, completedTasks: 0, agents: [{ name: 'Reviewer', completed: 0, total: 5 }] }
+        ],
+        status: 'in-progress',
+        progress: 66,
+      },
+    ];
+    pagination = { current_page: 1, page_size: 10, total_pages: 1, total_items: 1, has_next: false, has_previous: false, next_page: null, previous_page: null };
+  }
 
   const stats = {
-    totalJobs: jobs.length,
-    inProgress: jobs.filter((job) => job.status === "in-progress").length,
-    completed: jobs.filter((job) => job.status === "completed").length,
-    pending: jobs.filter((job) => job.status === "pending").length,
-  }
+    totalJobs: jobsRaw.length,
+    inProgress: jobsRaw.filter((job) => job.status === "in-progress").length,
+    completed: jobsRaw.filter((job) => job.status === "completed").length,
+    pending: jobsRaw.filter((job) => job.status === "pending").length,
+  };
+
+  // Map ProjectJob to Job for JobsTable
+  const jobs = jobsRaw.map((job) => ({
+    id: String(job.id),
+    name: job.name,
+    language: (job as any).source_language?.name || '',
+    stages: (job.stages || []).map((stage: any) => ({
+      ...stage,
+      status: stage.status as "completed" | "in-progress" | "pending" | "failed",
+    })),
+    status: (job.status as "pending" | "in-progress" | "review" | "completed" | "on-hold"),
+    progress: job.progress ?? 0,
+  }));
 
   // const handleJobSubmit = (jobData: any) => {
   //   console.log("Job created:", jobData)
@@ -266,48 +161,82 @@ export function ProjectDetails() {
     router.back()
   }
 
+  if (jobsLoading) {
+    return <div className="p-8 text-center text-gray-500">Loading jobs...</div>;
+  }
+  if (jobsError) {
+    return <div className="p-8 text-center text-red-500">Error loading jobs.</div>;
+  }
+
   return (
     <main className="flex-1 p-3">
-
       <ProjectHeader
-          // projectName={project?.name}
-          project={project}
-          clientName={project?.client?.display_name || 'Unknown Client'}
-          onBack={handleBack}
-          // onNewJob={() => setShowJobCreation(true)}
-        />
-
-          <JobStats {...stats} />
-          
-
-          
-          <div className="flex items-center justify-between mb-3">
-      <div className="flex items-center gap-2">
-        <div className="flex items-center gap-1">
-          <span className="text-sm text-gray-600">All Jobs</span>
-          <Badge variant="secondary" className="bg-gray-100 text-xs h-4 px-2 rounded-md">
-            {stats.totalJobs}
-          </Badge>
+        project={project}
+        clientName={project?.client?.user_info?.display_name || 'Unknown Client'}
+        onBack={handleBack}
+      />
+      <JobStats {...stats} />
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <span className="text-sm text-gray-600">All Jobs</span>
+            <Badge variant="secondary" className="bg-gray-100 text-xs h-4 px-2 rounded-md">
+              {stats.totalJobs}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="language-filter" className="text-xs text-gray-600">Language:</label>
+            <select
+              id="language-filter"
+              className="border rounded px-2 py-1 text-xs"
+              value={language}
+              onChange={e => {
+                setLanguage(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All</option>
+              {languages.map(lang => (
+                <option key={lang.id} value={lang.id}>{lang.name}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-          <Filter className="w-3 h-3 mr-1" />
-          Filter
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
+            <Upload className="w-3 h-3 mr-1" />
+            Import
+          </Button> */}
+          {/* <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
+            <Download className="w-3 h-3 mr-1" />
+            Export
+          </Button> */}
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-          <Upload className="w-3 h-3 mr-1" />
-          Import
-        </Button>
-        <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-          <Download className="w-3 h-3 mr-1" />
-          Export
-        </Button>
-      </div>
-    </div>
-          <JobsTable jobs={jobs}  />
-        </main>
-  )
+      <JobsTable
+        jobs={jobs}
+        pagination={pagination}
+        pageSizeOptions={[10, 20, 50, 100]}
+        onPageChange={setPage}
+        onPageSizeChange={size => {
+          setPageSize(size);
+          setPage(1);
+        }}
+        searchValue={search}
+        onSearchChange={value => {
+          setSearch(value);
+          setPage(1);
+        }}
+        orderBy={orderBy}
+        orderDirection={orderDirection}
+        onOrderChange={(col, dir) => {
+          setOrderBy(col);
+          setOrderDirection(dir);
+          setPage(1);
+        }}
+      />
+    </main>
+  );
 }
 
 

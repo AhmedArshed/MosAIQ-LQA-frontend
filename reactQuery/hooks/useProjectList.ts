@@ -1,7 +1,7 @@
 import { useQuery } from 'react-query';
 
 
-import { getProjects } from '@/services/projectService';
+import { getProjects  } from '@/services/projectService';
 
 export type UseProjectListParams = {
   search?: string;
@@ -45,3 +45,20 @@ export const useProjectList = (params: UseProjectListParams = {}) => {
     // refetchInterval: 30 * 1000, // Refetch data every 30 seconds
   });
 };
+
+
+// export const useProjectJobList = (projectId: number) => {
+//   return useQuery(['projectJobList', projectId], () => getProjectJobs(projectId), {
+//     keepPreviousData: true,
+//     staleTime: 1 * 1000, // Keep the data fresh for 1 second
+//     cacheTime: 1 * 1000, // Cache the data for 1 second
+//     select: (response: ProjectJobListResponse) => ({
+//       jobs: response.data,
+//       pagination: response.pagination,
+//       status: response.status,
+//       message: response.message,
+//       meta: response.meta,
+//     }),
+//     // refetchInterval: 30 * 1000, // Refetch data every 30 seconds
+//   });
+// };

@@ -106,6 +106,38 @@ export type GetProjectsParams = {
   [key: string]: any;
 };
 
+
+export type ProjectJobListResponse = {
+  status: string;
+  message: string;
+  data: {
+    id: number;
+    user: number;
+    source_language: ProjectLanguage;
+    target_language: ProjectLanguage;
+    name: string;
+    status: string;
+    current_step: string;
+    completed_steps: string[];
+    is_fully_configured: boolean;
+    created_at: string;
+    updated_at: string;
+  }[];
+  meta?: any;
+  pagination?: {
+    current_page: number;
+    page_size: number;
+    total_pages: number;
+    total_items: number;
+    has_next: boolean;
+    has_previous: boolean;
+    next_page: number | null;
+    previous_page: number | null;
+  };
+};
+
+
+
 export async function getProjects(params?: GetProjectsParams): Promise<ProjectListApiResponse> {
   let url = '/projects/list';
   if (params) {
@@ -147,6 +179,32 @@ export async function getProjectStyleGuideTemplates(projectId: number): Promise<
 
 export async function getRecentProjects(): Promise<RecentProjects> {
   return apiRequest('/user-project-visits/', 'GET')
+}
+
+
+export type GetProjectJobsParams = {
+  search?: string;
+  status?: string;
+  is_active?: boolean;
+  ordering?: string;
+  page?: number;
+  page_size?: number;
+  [key: string]: any;
+};
+
+export async function getProjectJobs(
+  projectId: number,
+  params?: GetProjectJobsParams
+): Promise<ProjectJobListResponse> {
+  let url = `/projects/${projectId}/jobs/`;
+  if (params) {
+    const query = Object.entries(params)
+      .filter(([_, v]) => v !== undefined && v !== null && v !== "")
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+      .join('&');
+    if (query) url += `?${query}`;
+  }
+  return apiRequest(url, 'GET');
 }
 
 

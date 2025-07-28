@@ -15,10 +15,10 @@ interface ProjectHeaderProps {
 
 export function ProjectHeader({  clientName, project, onBack }: ProjectHeaderProps) {
   return (
-    <div className="bg-white border-b border-gray-200 px-4 py-2">
+    <div className="bg-white  px-4 py-2 mb-3 rounded-md shadow-sm">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" className="h-6 w-6 rounded-md" onClick={onBack}>
+          <Button variant="ghost" size="icon" className="h-6 w-6 rounded-md bg-green-300" onClick={onBack}>
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
@@ -27,14 +27,14 @@ export function ProjectHeader({  clientName, project, onBack }: ProjectHeaderPro
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
+          {/* <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
             <Users className="w-3 h-3 mr-1" />
             Team
-          </Button>
-          <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
+          </Button> */}
+          {/* <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
             <Settings className="w-3 h-3 mr-1" />
             Settings
-          </Button>
+          </Button> */}
           <Link 
           className="inline-flex items-center justify-center bg-[#35b083] hover:bg-[#2d9970] text-white h-6 text-xs px-3 rounded-md transition-colors duration-200 font-medium" 
           href="/projects/[id]/create-job" 
