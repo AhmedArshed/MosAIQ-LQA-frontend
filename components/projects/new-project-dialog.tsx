@@ -10,12 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {  Plus } from "lucide-react"
 import { MultiSelect } from "@/components/ui/multi-select" // Adjust the import path as necessary
 import { getLanguages, Language } from '@/services/langService'
-import { createProject } from '@/services/projectService' // Adjust the import path as necessary
+// import { createProject } from '@/services/projectService' // Adjust the import path as necessary
+import { useCreateProject } from '@/reactQuery/hooks/useCreateProject'
 import { getClients, Client } from '@/services/clientService' // Adjust the import path as necessary
 
 import { successNotify , errorNotify} from "@/components/CustomToaster" // Adjust the import path as necessary
 
-import { PROJECT_STATUS } from "@/constants/projects" // Adjust the import path as necessary
+// import { PROJECT_STATUS } from "@/constants/projects" // Adjust the import path as necessary
 
 interface NewProjectDialogProps {
   open: boolean
@@ -58,20 +59,15 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
   }, [])
 
 
-  const newProjectCreate = async (projectData: any) => {
-    createProject(projectData)
-      .then((response) => {
-        successNotify(`Project ${projectData.project_name} created successfully`)
-        // console.log("Project created successfully:", response)
-        // Optionally, you can navigate to the new project page or show a success message
-      })
-      .catch((error) => {
-        errorNotify("Error while creating project")
-        console.error("Error while creating project:", error)
 
-        // Optionally, you can show an error message to the user
-      })
-  }
+  const {
+    mutate: createProjectMutation,
+    isLoading: isCreating,
+    isError: isCreateError,
+    error: createError,
+    isSuccess: isCreateSuccess,
+    reset: resetCreateProject,
+  } = useCreateProject();
 
   // const router = useRouter()
   const [formData, setFormData] = useState({
@@ -87,69 +83,47 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSubmitting(true)
+    e.preventDefault();
+    setIsSubmitting(true);
 
-    try {
-
-      onOpenChange(false)
-
-      // Call the createProject function with formData
-      // await newProjectCreate({
-      //   project_name: formData.name,
-      //   client: parseInt(formData.client),
-      //   source_languages: [parseInt(formData.sourceLanguage)],
-      //   target_languages: formData.targetLanguages.map(lang => parseInt(lang)),
-      //   // status: PROJECT_STATUS.ACTIVE, // Default status
-      //   status: "Active", // Default status
-      // })
-
-
-      createProject({
+    createProjectMutation(
+      {
         project_name: formData.name,
         client: parseInt(formData.client),
         source_languages: [parseInt(formData.sourceLanguage)],
-        target_languages: formData.targetLanguages.map(lang => parseInt(lang)),
+        target_languages: formData.targetLanguages.map((lang) => parseInt(lang)),
         status: "active",
-      })
-      .then((response) => {
-        successNotify(`Project ${formData.name} created successfully`)
-      })
-      .catch((error : any) => {
-
-
-const msg =
-      error?.payload?.detail ||
-      error?.payload?.message ||
-      error?.message ||
-      'Failed to create project. Please try again.'
-
-    errorNotify(msg)
-
-    console.error('Project creation error:', {
-      message: error?.message,
-      status: error?.status,
-      payload: error?.payload,
-    })
-      })
-
-      // Reset form
-      setFormData({
-        name: "",
-        // description: "",
-        client: "",
-        sourceLanguage: "",
-        targetLanguages: [],
-        // priority: "medium",
-        // deadline: "",
-      })
-      // setFiles([])
-    } catch (error) {
-      console.error("Error while creating project:", error)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
+      },
+      {
+        onSuccess: (response) => {
+          successNotify(`Project ${formData.name} created successfully`);
+          setFormData({
+            name: "",
+            client: "",
+            sourceLanguage: "",
+            targetLanguages: [],
+          });
+          onOpenChange(false);
+        },
+        onError: (error: any) => {
+          const msg =
+            error?.payload?.detail ||
+            error?.payload?.message ||
+            error?.message ||
+            "Failed to create project. Please try again.";
+          errorNotify(msg);
+          console.error("Project creation error:", {
+            message: error?.message,
+            status: error?.status,
+            payload: error?.payload,
+          });
+        },
+        onSettled: () => {
+          setIsSubmitting(false);
+        },
+      }
+    );
+  };
 
 
   // const languageOptions = languages.map((lang) => ({
@@ -265,7 +239,7 @@ const msg =
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || !isFormValid}
+              disabled={isSubmitting || isCreating || !isFormValid}
               className="bg-[#00A875] hover:bg-[#00A875]/90"
             >
               {isSubmitting ? (

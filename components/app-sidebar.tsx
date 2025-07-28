@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Briefcase, Building2, Users, Folder, ArrowLeft } from "lucide-react"
 import clsx from 'clsx'
 import { usePathname } from 'next/navigation'
+import { useRecentlyProjectList } from '@/reactQuery/hooks/useRecentlyProjectList'
+import { useEffect, useRef } from "react"
 
 
 
@@ -60,22 +62,27 @@ export function AppSidebar({
   backButtonText = "Back",
   onBack,
 }: AppSidebarProps) {
-  const recentProjects = [
-    "Demo_LQA",
-    "Clevry_Danish and Norwegian",
-    "Komatsu - MemoQ",
-    "Komatsu_Client Feedback",
-    "Brand Guidelines",
-  ]
+    const { data: recentProjects = [], isLoading, isError, refetch } = useRecentlyProjectList();
 
-  const handleNavigation = (page: string) => {
-    if (onNavigate) {
-      onNavigate(page)
+    const pathname = usePathname()
+
+    // const isOnProjectDetailPage = /^\/projects\/\d+$/.test(pathname);
+    // const isOnProjectsListPage = pathname === '/projects';
+      // const prevPathname = useRef(pathname); // Track previous pathname
+
+
+
+
+  // Refetch recent projects on mount
+  useEffect(() => {
+    if ((/^\/projects\/\d+$/.test(pathname)) || (pathname === '/projects')) {
+      refetch();
     }
-  }
+    // prevPathname.current = pathname; // Update the previous pathname
 
+  }, [pathname, refetch]); // Refetch when entering or leaving the project detail or list page
 
-  const pathname = usePathname()
+  
 
 
   return (
@@ -139,17 +146,27 @@ export function AppSidebar({
         {/* Recents */}
         <div className="mt-4">
           <h3 className="text-xs font-medium text-gray-500 mb-2 px-2">Recents</h3>
+         
           <div className="space-y-0.5">
-            {recentProjects.map((project, index) => (
-              <Button
-                key={index}
-                variant="ghost"
-                className="w-full justify-start text-gray-600 text-xs h-7 px-2 hover:bg-gray-100"
-              >
-                <Folder className="w-3 h-3 mr-2 flex-shrink-0" />
-                <span className="truncate">{project}</span>
-              </Button>
-            ))}
+            {isLoading ? (
+              <div className="text-xs text-gray-400 px-2">Loading...</div>
+            ) : isError ? (
+              <div className="text-xs text-gray-400 px-2">Failed to load recent projects.</div>
+            ) : recentProjects.length === 0 ? (
+              <div className="text-xs text-gray-400 px-2">No recent projects</div>
+            ) : (
+              recentProjects.map((project: { project: { project_name: string, id : number } }, index: number) => (
+                <Link
+                  key={index}
+                  // variant="ghost"
+                  href={`/projects/${project.project.id}`}
+                  className="w-full justify-start text-gray-600 text-xs h-7 px-2 hover:bg-gray-100 flex items-center gap-2"
+                >
+                  <Folder className="w-3 h-3 mr-2 flex-shrink-0" />
+                  <span className="truncate">{project.project.project_name}</span>
+                </Link>
+              ))
+            )}
           </div>
         </div>
       </nav>

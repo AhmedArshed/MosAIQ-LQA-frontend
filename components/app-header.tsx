@@ -28,13 +28,12 @@ export function AppHeader({ onToggleSidebar, title = "Projects" }: AppHeaderProp
   
       try {
         if (accessToken && refreshToken) {
-          await apiLogout(refreshToken, accessToken) // Call /api/logout
+          await apiLogout(refreshToken, accessToken)
         }
       } catch (error) {
         console.warn('Logout failed or already invalidated')
       }
       dispatch(logout())
-    // window.location.href = '/login'
   }
 
   return (
@@ -51,7 +50,7 @@ export function AppHeader({ onToggleSidebar, title = "Projects" }: AppHeaderProp
                   <span className="sr-only">Toggle Sidebar</span>
                 </button>
 
-                  <Menu className="w-4 h-4 text-gray-400" />
+                  {/* <Menu className="w-4 h-4 text-gray-400" /> */}
                   
                   <h1 className="text-lg font-semibold text-gray-900">{title}</h1></div>
               
