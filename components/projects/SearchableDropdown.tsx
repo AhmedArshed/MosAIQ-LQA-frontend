@@ -59,19 +59,24 @@ export function SearchableDropdown({
 
   return (
     <div className="relative w-52" ref={containerRef}>
-      {/* Input */}
-      <input
-        type="text"
-        placeholder="Select Client"
-        className="border border-gray-300 rounded px-2 py-1 text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#00A875] hover:border-gray-400 hover:cursor-pointer"
-        value={open ? query : selectedLabel}
-        onChange={(e) => setQuery(e.target.value)}
-        onFocus={() => {
-          setOpen(true);
-          setQuery("");
-        }}
-        readOnly={!open}
-      />
+      {/* Input with arrow */}
+      <div className="relative">
+        <input
+          type="text"
+          placeholder="Select Client"
+          className="border border-gray-300 rounded px-2 py-1 text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#00A875] hover:border-gray-400 hover:cursor-pointer pr-8"
+          value={open ? query : selectedLabel}
+          onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => {
+            setOpen(true);
+            setQuery("");
+          }}
+          readOnly={!open}
+        />
+        <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400">
+          <svg width="16" height="16" fill="none" viewBox="0 0 20 20"><path d="M6 8l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </span>
+      </div>
 
       {/* Dropdown list */}
       {open && (

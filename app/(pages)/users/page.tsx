@@ -209,7 +209,7 @@ const fetchUsers = async () => {
 
 
   useEffect(() => {
-    fetchUsers()
+    // fetchUsers()
     fetchUserStats()
   },[])
 
@@ -294,7 +294,7 @@ const fetchUsers = async () => {
           </div>
 
           {/* Users Table */}
-          <UsersTable users={users} onEdit={handleEditUser} onDelete={handleDeleteUser} />
+          <UsersTable users={data} onEdit={handleEditUser} onDelete={handleDeleteUser} />
         </main>
       </div>
 
