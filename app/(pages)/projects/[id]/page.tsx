@@ -3,22 +3,17 @@
 import { useEffect, useState } from 'react'
 import { getLanguages, Language } from '@/services/langService';
 import { useProjectJobList } from '@/reactQuery/hooks/useProjectJobList'
-// import { ProjectHeader } from "@/components/project-header"
-import { JobStats } from "@/components/job-stats"
-// import { JobsControls } from "@/components/jobs-controls"
-import { JobsTable } from "@/components/jobs-table"
-// import { JobCreationFlow } from "@/job-creation-flow"
-// import { AppSidebar } from "@/components/app-sidebar"
-// import { JobDetailPage } from "@/job-detail-page"
-
 import { useParams, useRouter } from 'next/navigation'
 import { useTitle } from '@/contexts/TitleContext'
 import { getProject, Project } from '@/services/projectService'
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Filter, Download, Upload, Plus } from "lucide-react"
-// import Link from 'next/link'
+import { Plus } from "lucide-react"
 import { ProjectHeader } from "@/components/project-header"
+import { JobsTable } from '@/components/jobs-table'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Card } from '@/components/ui/card'
+import { StageProgressDisplay } from '@/components/stage-progress-display'
 
 interface ProjectDetailsProps {
   project: {
@@ -112,6 +107,8 @@ function ProjectDetails() {
   const jobs = jobsRaw.map((job) => ({
     id: String(job.id),
     name: job.name,
+    sourceLanguage: (job as any).source_language?.name || '',
+    targetLanguage: (job as any).target_language?.name || '',
     language: (job as any).source_language?.name || '',
     stages: (job.stages || []).map((stage: any) => ({
       ...stage,
@@ -161,66 +158,198 @@ function ProjectDetails() {
     router.back()
   }
 
-  if (jobsLoading) {
-    return <div className="p-8 text-center text-gray-500">Loading jobs...</div>;
-  }
   if (jobsError) {
     return <div className="p-8 text-center text-red-500">Error loading jobs.</div>;
   }
 
+  const handlePaginationChange = (newPage: number, newPageSize: number) => {
+    setPage(newPage)
+    setPageSize(newPageSize)
+  }
+
   return (
-    <main className="flex-1 p-3">
+    <main className="flex-1 p-4 bg-gradient-to-br from-blue-50/30 via-purple-50/20 to-pink-50/30 min-h-screen">
       <ProjectHeader
         project={project}
         clientName={project?.client?.user_info?.display_name || 'Unknown Client'}
         onBack={handleBack}
       />
-      <JobStats {...stats} />
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1">
-            <span className="text-sm text-gray-600">All Jobs</span>
-            <Badge variant="secondary" className="bg-gray-100 text-xs h-4 px-2 rounded-md">
-              {stats.totalJobs}
-            </Badge>
-          </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="language-filter" className="text-xs text-gray-600">Language:</label>
-            <select
-              id="language-filter"
-              className="border rounded px-2 py-1 text-xs"
-              value={language}
-              onChange={e => {
-                setLanguage(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All</option>
-              {languages.map(lang => (
-                <option key={lang.id} value={lang.id}>{lang.name}</option>
+      
+      {/* Project Metadata */}
+      <div className="mb-6">
+        {project ? (
+          <Card className="p-4 bg-white border border-gray-200 shadow-sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Project Name & Status */}
+              <div className="space-y-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-[#35b083] rounded-lg flex items-center justify-center">
+                    <span className="material-icons-round text-white text-sm">folder_special</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h2 className="text-base font-semibold text-gray-900 truncate">{project.project_name}</h2>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge 
+                        variant={project.status === 'active' ? "default" : "secondary"}
+                        className={`px-2 py-0.5 text-xs font-medium ${
+                          project.status === 'active'
+                            ? 'bg-[#35b083] text-white border-[#35b083]'
+                            : 'bg-orange-100 text-orange-700 border-orange-200'
+                        }`}
+                      >
+                        {project.status}
+                      </Badge>
+                      <span className="text-xs text-gray-500">ID: {project.id}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Client Information */}
+              <div className="space-y-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <span className="material-icons-round text-blue-600 text-sm">business</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Client</p>
+                    <p className="text-sm font-medium text-gray-900 truncate">
+                      {project.client?.user_info?.display_name || 'Unknown Client'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Created Date */}
+              <div className="space-y-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                    <span className="material-icons-round text-green-600 text-sm">schedule</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Created</p>
+                    <p className="text-sm font-medium text-gray-900">
+                      {new Date(project.created_at).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                      })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Last Updated */}
+              <div className="space-y-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <span className="material-icons-round text-purple-600 text-sm">update</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Updated</p>
+                    <p className="text-sm font-medium text-gray-900">
+                      {new Date(project.updated_at).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                      })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Additional Project Details */}
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Description */}
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Description</p>
+                  <p className="text-sm text-gray-700 leading-relaxed line-clamp-2">
+                    {project.description || 'No description available for this project.'}
+                  </p>
+                </div>
+
+                {/* Source Languages */}
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Source Languages</p>
+                  <div className="flex flex-wrap gap-1">
+                    {project.source_languages?.length > 0 ? (
+                      project.source_languages.map((lang: any, index: number) => (
+                        <Badge key={index} variant="outline" className="text-xs px-2 py-0.5 bg-blue-50 border-blue-200 text-blue-700">
+                          {lang.name}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-sm text-gray-500">No languages specified</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Target Languages */}
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Target Languages</p>
+                  <div className="flex flex-wrap gap-1">
+                    {project.target_languages?.length > 0 ? (
+                      project.target_languages.map((lang: any, index: number) => (
+                        <Badge key={index} variant="outline" className="text-xs px-2 py-0.5 bg-green-50 border-green-200 text-green-700">
+                          {lang.name}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-sm text-gray-500">No languages specified</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Card>
+        ) : (
+          // Loading skeleton for project metadata
+          <Card className="p-4 bg-white border border-gray-200 shadow-sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[...Array(4)].map((_, index) => (
+                <div key={index} className="space-y-1">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="w-8 h-8 rounded-lg" />
+                    <div className="flex-1 space-y-1">
+                      <Skeleton className="h-3 w-16" />
+                      <Skeleton className="h-4 w-24" />
+                    </div>
+                  </div>
+                </div>
               ))}
-            </select>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-            <Upload className="w-3 h-3 mr-1" />
-            Import
-          </Button> */}
-          {/* <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-            <Download className="w-3 h-3 mr-1" />
-            Export
-          </Button> */}
-        </div>
+            </div>
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[...Array(3)].map((_, index) => (
+                  <div key={index} className="space-y-1">
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-4 w-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+        )}
       </div>
+      
+      {/* Overall Progress Display */}
+      <div className="mb-6">
+        <StageProgressDisplay 
+          jobs={jobs} 
+          isLoading={jobsLoading}
+        />
+      </div>
+      
+      {/* Jobs Table */}
       <JobsTable
         jobs={jobs}
         pagination={pagination}
         pageSizeOptions={[10, 20, 50, 100]}
-        onPageChange={setPage}
-        onPageSizeChange={size => {
-          setPageSize(size);
-          setPage(1);
+        onPaginationChange={(newPage, newPageSize) => {
+          setPage(newPage);
+          setPageSize(newPageSize);
         }}
         searchValue={search}
         onSearchChange={value => {
@@ -229,11 +358,12 @@ function ProjectDetails() {
         }}
         orderBy={orderBy}
         orderDirection={orderDirection}
-        onOrderChange={(col, dir) => {
-          setOrderBy(col);
-          setOrderDirection(dir);
+        onOrderChange={(column, direction) => {
+          setOrderBy(column);
+          setOrderDirection(direction);
           setPage(1);
         }}
+        isLoading={jobsLoading}
       />
     </main>
   );

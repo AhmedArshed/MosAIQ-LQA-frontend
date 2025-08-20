@@ -8,10 +8,44 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Upload, FileText, X, Save } from "lucide-react"
-import { uploadDocument, updateJobTermBaseConfig } from "@/services/jobService"
-import { createTermBaseTemplate, getProjectTermBaseTemplates } from "@/services/projectService"
+import { uploadDocument } from "@/services/jobService"
+import Papa from "papaparse"
 import * as XLSX from "xlsx"
 // import './term-base-step.css'; // Add this import for custom slider styles
+
+function readHeaders(file: File): Promise<string[]> {
+  return new Promise((resolve, reject) => {
+    const ext = file.name.toLowerCase();
+    const reader = new FileReader();
+
+    if (ext.endsWith(".csv") || ext.endsWith(".tsv")) {
+      reader.onload = (e) => {
+        const text = e.target?.result as string;
+        const delimiter = ext.endsWith(".tsv") ? "\t" : ",";
+        Papa.parse(text, {
+          delimiter,
+          preview: 1,
+          complete: (results) => {
+            resolve(results.data[0] as string[]);
+          },
+          error: (err) => reject(err),
+        });
+      };
+      reader.readAsText(file);
+    } else if (ext.endsWith(".xlsx")) {
+      reader.onload = (e) => {
+        const data = new Uint8Array(e.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const headers = XLSX.utils.sheet_to_json(firstSheet, { header: 1 })[0] as string[];
+        resolve(headers);
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      resolve([]); // Not a tabular file
+    }
+  });
+}
 
 
 interface TermBaseStepProps {
@@ -102,32 +136,35 @@ export function TermBaseStep({ data, onChange, jobId, projectId }: TermBaseStepP
   const handleFileSelect = async (file: File) => {
     setUploading(true)
     setUploadError(null)
+
     try {
-      // Extract headers from Excel file
+      // Read headers for column mapping
       let headers: string[] = []
-      const reader = new FileReader()
-      reader.onload = async (e) => {
-        const dataArr = new Uint8Array(e.target?.result as ArrayBuffer)
-        const workbook = XLSX.read(dataArr, { type: "array" })
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
-        headers = XLSX.utils.sheet_to_json(firstSheet, { header: 1 })[0] as string[]
-        // Upload file
-        const uploadRes = await uploadDocument(file)
-        const fileId = uploadRes?.data?.id || uploadRes?.id || null
-        setUploadedFileId(fileId)
-        onChange({
-          ...data,
-          file,
-          headers: headers || [],
-          sourceHeader: "",
-          targetHeader: "",
-          uploadedFileId: fileId,
-        })
-        setUploading(false)
+      if (/\.(csv|tsv|xlsx)$/i.test(file.name)) {
+        headers = await readHeaders(file)
       }
-      reader.readAsArrayBuffer(file)
+
+      // Upload file to server
+      const uploadRes = await uploadDocument(file)
+      const uploadedFileId = uploadRes?.data?.id || uploadRes?.id
+
+      if (!uploadedFileId) {
+        throw new Error("Failed to get uploaded file ID")
+      }
+
+      // Update form data with uploaded file info
+      onChange({
+        ...data,
+        file,
+        headers: headers || [],
+        sourceHeader: "",
+        targetHeader: "",
+        uploadedFileId: uploadedFileId,
+      })
     } catch (err) {
+      console.error('File upload error:', err)
       setUploadError("Failed to upload file. Please try again.")
+    } finally {
       setUploading(false)
     }
   }
@@ -194,7 +231,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId }: TermBaseStepP
     }
   }
 
-  const handleSaveTermBaseConfig = async () => {
+  const handleSaveTermBase = async () => {
     setSaving(true)
     setSaveError(null)
     setSaveSuccess(false)
@@ -205,18 +242,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId }: TermBaseStepP
         setSaving(false)
         return
       }
-      const payload = {
-        file: Number(data.uploadedFileId),
-        name: data.file?.name || "term-base-file",
-        src_header: data.sourceHeader,
-        trg_header: data.targetHeader,
-        cutoff: data.cutoffLength,
-        fuzzy_length: data.fuzzyLength,
-      }
-      const response = await updateJobTermBaseConfig(jobId, payload)
-      // Store term base id from response
-      const termbaseId = response?.data?.id || response?.id || null
-      setTermBaseId(termbaseId)
+      // No API call here - will be handled in final submission
       setSaveSuccess(true)
     } catch (err) {
       setSaveError("Failed to save term base config. Please try again.")
@@ -236,43 +262,15 @@ export function TermBaseStep({ data, onChange, jobId, projectId }: TermBaseStepP
           {/* Active/Inactive Toggle */}
           <div className="flex items-center justify-between">
             <div>
-              <Label className="text-sm font-medium">Enable Term Base Processing</Label>
+              <Label className="text-sm font-medium">Enable Term Base</Label>
               <p className="text-xs text-gray-500 mt-1">Use terminology database for enhanced translation accuracy</p>
             </div>
             <Switch checked={data.isActive} onCheckedChange={(checked) => onChange({ ...data, isActive: checked })} />
           </div>
 
-          {/* New fields: cutoffLength and fuzzyLength sliders */}
+          {/* Template Selection - Only shown when term base is active */}
           {data.isActive && (
             <>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-sm font-medium">Cutoff Length</Label>
-                  <input
-                    type="range"
-                    min={0}
-                    max={15}
-                    value={cutoffLength}
-                    onChange={e => onChange({ ...data, cutoffLength: Number(e.target.value) })}
-                    className="w-full mt-2 theme-slider"
-                  />
-                  <div className="text-xs text-gray-600 mt-1">{cutoffLength}</div>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">Fuzzy Length</Label>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={fuzzyLength}
-                    onChange={e => onChange({ ...data, fuzzyLength: Number(e.target.value) })}
-                    className="w-full mt-2 theme-slider"
-                  />
-                  <div className="text-xs text-gray-600 mt-1">{fuzzyLength}</div>
-                </div>
-              </div>
-
-              {/* Template Selection - Only shown when term base is active */}
               <div className="border-t pt-4">
                 <Label className="text-sm font-medium">Use Saved Template (Optional)</Label>
                 <Select value={data.selectedTemplate} onValueChange={handleSelectTemplate}>
@@ -384,7 +382,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId }: TermBaseStepP
                   <div className="pt-2">
                     <Button
                       className="bg-[#35b083] hover:bg-[#2d9970] h-8 rounded-md text-xs"
-                      onClick={handleSaveTermBaseConfig}
+                      onClick={handleSaveTermBase}
                       disabled={saving || !data.uploadedFileId || !data.sourceHeader || !data.targetHeader}
                     >
                       {saving ? "Saving..." : "Save Term Base Config"}

@@ -1,19 +1,29 @@
 "use client"
 
+import React, { useState, useEffect } from 'react'
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Mail, Building2, Globe, Award } from "lucide-react"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-
-import { Users, EllipsisVertical } from "lucide-react"
-
-import { User, ClientUserProfile, VendorUserProfile } from "@/types/user.types"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { 
+  Mail, 
+  Users, 
+  Filter as FilterIcon, 
+  Trash2, 
+  X,
+  Pencil,
+  MoreHorizontal
+} from "lucide-react"
+import { User } from "@/types/user.types"
+import { ConfirmationModal } from "./enhanced-users-table/confirmation-modal"
 
 interface UsersTableProps {
   users: User[]
   onEdit: (user: User) => void
   onDelete: (userId: number) => void
+  isLoading?: boolean
 }
 
 const getLanguageName = (code: string) => {
@@ -40,103 +50,301 @@ const getLanguageName = (code: string) => {
 
 const getRoleColor = (role?: string) => {
   switch (role) {
+    case "project_manager":
+      return "bg-purple-500/10 text-purple-700 border border-purple-200"
     case "manager":
-      return "bg-purple-100 text-purple-800"
+      return "bg-purple-500/10 text-purple-700 border border-purple-200"
     case "translator":
-      return "bg-blue-100 text-blue-800"
-    case "admin":
-      return "bg-green-100 text-green-800"
-    case "editor":
-      return "bg-orange-100 text-orange-800"
+      return "bg-blue-500/10 text-blue-700 border border-blue-200"
+    case "reviewer":
+      return "bg-emerald-500/10 text-emerald-700 border border-emerald-200"
+    case "vendor":
+      return "bg-orange-500/10 text-orange-700 border border-orange-200"
     default:
-      return "bg-gray-100 text-gray-600"
+      return "bg-gray-500/10 text-gray-700 border border-gray-200"
   }
 }
 
 const getRoleLabel = (role?: string) => {
   switch (role) {
+    case "project_manager":
+      return "Project Manager"
     case "manager":
-      return "Manager"
+      return "Project Manager"
     case "translator":
       return "Translator"
+    case "reviewer":
+      return "Reviewer"
     case "admin":
       return "Admin"
     case "editor":
       return "Editor"
+    case "vendor":
+      return "Translator"
+    case "client":
+      return "Client"
     default:
       return role || "Unknown"
   }
 }
 
+export function UsersTable({ users, onEdit, onDelete, isLoading = false }: UsersTableProps) {
+  const [showFilters, setShowFilters] = useState(false)
+  const [rowSelection, setRowSelection] = useState<{ [key: number]: boolean }>({})
+  const [editModalOpen, setEditModalOpen] = useState(false)
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false)
+  const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false)
+  const [selectedUser, setSelectedUser] = useState<User | null>(null)
+  // Filter states
+  const [nameFilter, setNameFilter] = useState("")
+  const [emailFilter, setEmailFilter] = useState("")
+  const [roleFilter, setRoleFilter] = useState("all")
+  const [statusFilter, setStatusFilter] = useState("all")
 
+  // Column filters state
+  const [columnFilters, setColumnFilters] = useState({
+    name: '',
+    email: '',
+    role: 'all'
+  })
 
+  // Filter users based on column filters
+  const filteredUsers = users.filter(user => {
+    const displayName = user.display_name || `${user.first_name} ${user.last_name}`.trim()
+    const nameMatch = !columnFilters.name || displayName.toLowerCase().includes(columnFilters.name.toLowerCase())
+    const emailMatch = !columnFilters.email || user.email.toLowerCase().includes(columnFilters.email.toLowerCase())
+    const roleMatch = columnFilters.role === 'all' || (user.role && user.role.toLowerCase() === columnFilters.role.toLowerCase())
+    
+    return nameMatch && emailMatch && roleMatch
+  })
 
-const getDetails = (user: User) => {
-  
-  if (user?.role === "client") {
-    if (user?.profile && "industry" in user.profile) {
-      return (
-        <div className="flex items-center gap-1">
-          <Building2 className="w-3 h-3 text-gray-400 flex-shrink-0" />
-          <span className="text-xs text-gray-600">
-            {(user.profile as ClientUserProfile).industry}
-          </span>
-        </div>
-      )
-    }
+  const selectedRows = Object.keys(rowSelection).filter(key => rowSelection[parseInt(key)])
+  const hasSelectedRows = selectedRows.length > 0
+
+  const handleEdit = (user: User) => {
+    setSelectedUser(user)
+    setEditModalOpen(true)
+    onEdit(user)
   }
-  else if (user?.role === "vendor") {
-    if (user?.profile && "language_specializations" in user.profile) {
-      const vendorProfile = user.profile as VendorUserProfile
-      const languages = vendorProfile.language_specializations
-      
-      if (languages && languages.length > 0) {
-        return (
-          <div className="flex items-center gap-1">
-            <Globe className="w-3 h-3 text-gray-400 flex-shrink-0" />
-            <div className="flex flex-wrap gap-1">
-              {languages.slice(0, 2).map((lang) => (
-                <Badge key={lang.id} variant="secondary" className="text-xs h-3 px-1 rounded">
-                  {lang.name}
-                </Badge>
-              ))}
-              {languages.length > 2 && (
-                <Badge variant="secondary" className="text-xs h-3 px-1 rounded">
-                  +{languages.length - 2}
-                </Badge>
-              )}
-            </div>
-          </div>
-        )
-      }
-    }
-  }
-  
-  return null
-}
 
-export function UsersTable({ users, onEdit, onDelete }: UsersTableProps) {
-  // console.debug(users)
+  const handleDelete = (user: User) => {
+    setSelectedUser(user)
+    setDeleteModalOpen(true)
+  }
+
+  const handleBulkDelete = () => {
+    setBulkDeleteModalOpen(true)
+  }
+
+  const clearAllFilters = () => {
+    setColumnFilters({
+      name: '',
+      email: '',
+      role: 'all'
+    })
+  }
+
+  const hasActiveFilters = Object.values(columnFilters).some(value => value !== '' && value !== 'all')
+
   return (
-    <Card className="rounded-lg">
-      <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="border-b border-gray-200 bg-gray-50">
-              <tr>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Name</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Email</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Role</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Details</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Projects</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Status</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Action</th>
-                
+    <div className="rounded-lg border bg-white shadow-sm overflow-hidden">
+      {/* Bulk Actions Toolbar */}
+      {hasSelectedRows && (
+        <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
+          <span className="text-sm text-gray-600">
+            {selectedRows.length} item{selectedRows.length > 1 ? 's' : ''} selected
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleBulkDelete}
+            className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete Selected
+          </Button>
+        </div>
+      )}
+
+      {/* Active Filters */}
+      {hasActiveFilters && (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200">
+          {Object.entries(columnFilters).map(([key, value]) => {
+            if (value && value !== 'all') {
+              return (
+                <Badge
+                  key={key}
+                  variant="outline"
+                  className="px-2 py-1 flex items-center gap-1 bg-gray-50"
+                >
+                  {key}: {value}
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setColumnFilters(prev => ({
+                        ...prev,
+                        [key]: key === 'role' ? 'all' : ''
+                      }))
+                    }}
+                    className="h-4 w-4 p-0 hover:bg-transparent ml-1"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </Badge>
+              )
+            }
+            return null
+          })}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearAllFilters}
+            className="text-sm text-gray-500 hover:text-gray-700"
+          >
+            Clear all
+          </Button>
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-gray-200 bg-gray-50">
+              <th className="w-[40px] px-4 py-3">
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
+                    checked={selectedRows.length === filteredUsers.length && filteredUsers.length > 0}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        const newSelection: { [key: number]: boolean } = {}
+                        filteredUsers.forEach((_, index) => {
+                          newSelection[index] = true
+                        })
+                        setRowSelection(newSelection)
+                      } else {
+                        setRowSelection({})
+                      }
+                    }}
+                  />
+                </div>
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                Name
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                Email
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                Role
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                <div className="flex items-center justify-between">
+                  Actions
+                  <Button
+                    variant={showFilters ? "secondary" : "outline"}
+                    size="sm"
+                    onClick={() => setShowFilters(!showFilters)}
+                    className={`h-7 w-7 p-0 bg-white hover:bg-gray-50 transition-all duration-200 ${showFilters ? 'shadow-sm ring-1 ring-gray-200 bg-gray-50' : ''}`}
+                  >
+                    <FilterIcon className="h-4 w-4 text-gray-600" />
+                  </Button>
+                </div>
+              </th>
+            </tr>
+
+            {/* Filter Row */}
+            {showFilters && (
+              <tr className="border-b border-gray-200 bg-white">
+                <td className="px-4 py-2"></td>
+                <td className="px-4 py-2">
+                  <Input
+                    placeholder="Name"
+                    value={columnFilters.name}
+                    onChange={(e) => setColumnFilters(prev => ({ ...prev, name: e.target.value }))}
+                    className="h-8 text-sm"
+                  />
+                </td>
+                <td className="px-4 py-2">
+                  <Input
+                    placeholder="Email"
+                    value={columnFilters.email}
+                    onChange={(e) => setColumnFilters(prev => ({ ...prev, email: e.target.value }))}
+                    className="h-8 text-sm"
+                  />
+                </td>
+                <td className="px-4 py-2">
+                  <Select value={columnFilters.role} onValueChange={(value) => setColumnFilters(prev => ({ ...prev, role: value }))}>
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Roles</SelectItem>
+                      <SelectItem value="manager">Manager</SelectItem>
+                      <SelectItem value="translator">Translator</SelectItem>
+                      <SelectItem value="vendor">Vendor</SelectItem>
+                      <SelectItem value="client">Client</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </td>
+                <td className="px-4 py-2"></td>
               </tr>
-            </thead>
-            <tbody>
-              {users.map((user) => (
-                <tr key={user.id} className="border-b border-gray-100 hover:bg-gray-50">
+            )}
+          </thead>
+          <tbody>
+            {isLoading ? (
+              // Loading skeletons for table rows
+              [...Array(8)].map((_, index) => (
+                <tr key={index} className="border-b border-gray-100">
+                  <td className="w-[40px] px-4 py-3">
+                    <Skeleton className="h-4 w-4 rounded" />
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-3 w-3 rounded" />
+                      <Skeleton className="h-4 w-32" />
+                    </div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-3 w-3 rounded" />
+                      <Skeleton className="h-4 w-40" />
+                    </div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <Skeleton className="h-6 w-20 rounded-full" />
+                  </td>
+                  <td className="px-3 py-2">
+                    <Skeleton className="h-6 w-16 rounded-full" />
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-1">
+                      <Skeleton className="h-8 w-8 rounded" />
+                      <Skeleton className="h-8 w-8 rounded" />
+                    </div>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              filteredUsers.map((user, index) => (
+                <tr key={user.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
+                  <td className="w-[40px] px-4 py-3">
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
+                        checked={!!rowSelection[index]}
+                        onChange={(e) => {
+                          setRowSelection(prev => ({
+                            ...prev,
+                            [index]: e.target.checked
+                          }))
+                        }}
+                      />
+                    </div>
+                  </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <Users className="w-3 h-3 text-[#35b083] flex-shrink-0" />
@@ -152,51 +360,75 @@ export function UsersTable({ users, onEdit, onDelete }: UsersTableProps) {
                     </div>
                   </td>
                   <td className="px-3 py-2">
-                    <Badge variant="secondary" className={`text-xs h-4 px-2 rounded-md uppercase ${getRoleColor(user.role)}`}>
+                    <Badge variant="secondary" className={`text-xs font-medium px-2.5 py-1 rounded-full ${getRoleColor(user.role)}`}>
                       {getRoleLabel(user.role)}
                     </Badge>
                   </td>
                   <td className="px-3 py-2">
-                    <div className="space-y-1">
-                      {getDetails(user)}
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEdit(user)}
+                        className="h-8 w-8 p-0 hover:bg-gray-100"
+                      >
+                        <Pencil className="h-4 w-4 text-gray-600" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDelete(user)}
+                        className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4 text-gray-600" />
+                      </Button>
                     </div>
                   </td>
-                  <td className="px-3 py-2">
-                    <Badge variant="secondary" className="bg-gray-100 text-xs h-4 px-2 rounded-md">
-                      {user.project_counter || 0}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-2">
-                    <Badge
-                      variant="secondary"
-                      className={`text-xs h-4 px-2 rounded-md uppercase ${
-                        user.status === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"
-                      }`}
-                    >
-                      {user.status || "active"}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-2">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-5 w-5 rounded-md">
-                          <EllipsisVertical className="w-3 h-3" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => onEdit(user)}>Edit User</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => onDelete(user.id)} className="text-red-600">
-                          Delete User
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Summary */}
+      <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
+        <div className="text-sm text-gray-600">
+          Showing <strong>{filteredUsers.length}</strong> of <strong>{users.length}</strong> users
         </div>
-      </CardContent>
-    </Card>
+      </div>
+
+      {/* Modals */}
+      <ConfirmationModal
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={() => {
+          if (selectedUser) {
+            onDelete(selectedUser.id)
+            setDeleteModalOpen(false)
+            setSelectedUser(null)
+          }
+        }}
+        title="Delete User"
+        message={`Are you sure you want to delete "${selectedUser?.display_name || `${selectedUser?.first_name} ${selectedUser?.last_name}`.trim()}"? This action cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
+      />
+
+      <ConfirmationModal
+        isOpen={bulkDeleteModalOpen}
+        onClose={() => setBulkDeleteModalOpen(false)}
+        onConfirm={() => {
+          const selectedUserIds = selectedRows.map(index => filteredUsers[parseInt(index)].id)
+          selectedUserIds.forEach(userId => onDelete(userId))
+          setBulkDeleteModalOpen(false)
+          setRowSelection({})
+        }}
+        title="Delete Selected Users"
+        message={`Are you sure you want to delete ${selectedRows.length} selected user${selectedRows.length > 1 ? 's' : ''}? This action cannot be undone.`}
+        confirmText="Delete All"
+        variant="danger"
+      />
+    </div>
   )
 }

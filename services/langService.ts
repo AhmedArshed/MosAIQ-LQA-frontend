@@ -18,5 +18,5 @@ export type LanguageResponse = {
 }
 
 export async function getLanguages(): Promise<LanguageResponse> {
-  return apiRequest('/languages/list', 'GET')
+  return apiRequest('/languages/list/', 'GET')
 }

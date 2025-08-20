@@ -101,41 +101,32 @@ export function StyleGuideStep({ jobId, data, onChange, projectId }: StyleGuideS
     }
   }
 
-  const handleFileSelect = async (newFiles: File[]) => {
-    // Only allow supported file types
-    const allowedTypes = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "text/plain"
-    ];
-    const filteredFiles = newFiles.filter(f => allowedTypes.includes(f.type));
-    if (filteredFiles.length === 0) return;
+  const handleFileSelect = async (file: File) => {
+    setUploading(true);
+    setUploadError(null);
 
-    // Upload each file and create style guide for each
-    const uploadedFiles: File[] = [];
-    for (const file of filteredFiles) {
-      try {
-        const uploadRes = await uploadDocument(file);
-        const fileId = uploadRes?.data?.id || uploadRes?.id;
-        if (fileId && jobId) {
-          await createStyleGuide(jobId, {
-            name: file.name,
-            file: fileId,
-            src: "upload"
-          });
-        }
-        uploadedFiles.push(file);
-      } catch (err) {
-        // Optionally handle upload error per file
+    try {
+      // Upload file to server
+      const uploadRes = await uploadDocument(file);
+      const uploadedFileId = uploadRes?.data?.id || uploadRes?.id;
+
+      if (!uploadedFileId) {
+        throw new Error("Failed to get uploaded file ID");
       }
+
+      // Update form data with uploaded file info
+      onChange({
+        ...data,
+        files: [...data.files, file],
+        uploadedFileIds: [...(data.uploadedFileIds || []), uploadedFileId],
+      });
+    } catch (err) {
+      console.error('File upload error:', err);
+      setUploadError("Failed to upload file. Please try again.");
+    } finally {
+      setUploading(false);
     }
-    const updatedFiles = [...data.files, ...uploadedFiles];
-    onChange({
-      ...data,
-      files: updatedFiles,
-    })
-  }
+  };
 
   const removeFile = (index: number) => {
     const updatedFiles = data.files.filter((_, i) => i !== index)

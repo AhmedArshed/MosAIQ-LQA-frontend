@@ -58,18 +58,8 @@ async function fetchProviders() {
   }
 
   const handleSubmitAgents = async () => {
-    // Only submit if both agents have provider and model selected
-    if (
-      data.agent1.provider && data.agent1.model &&
-      data.agent2.provider && data.agent2.model
-    ) {
-      try {
-        await createAiJob(jobId, data)
-        // Optionally show success or update UI
-      } catch (err) {
-        // Optionally handle error
-      }
-    }
+    // Store data locally without API call - will be submitted in final submission
+    // No API call needed here - data is already being stored via onChange
   }
 
   const getProviderName = (providerId: string) => {
@@ -134,35 +124,6 @@ async function fetchProviders() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label className="text-sm font-medium">Temperature</Label>
-              <Input
-                type="number"
-                min="0"
-                max="2"
-                step="0.1"
-                value={data.agent1.temperature}
-                onChange={(e) => handleAgentChange("agent1", "temperature", Number.parseFloat(e.target.value) || 1)}
-                className="mt-1 h-8 rounded-md"
-              />
-              <p className="text-xs text-gray-500 mt-1">Controls randomness (0-2, default: 1)</p>
-            </div>
-
-            <div>
-              <Label className="text-sm font-medium">Batch Size</Label>
-              <Input
-                type="number"
-                min="1"
-                max="100"
-                value={data.agent1.batchSize}
-                onChange={(e) => handleAgentChange("agent1", "batchSize", Number.parseInt(e.target.value) || 50)}
-                className="mt-1 h-8 rounded-md"
-              />
-              <p className="text-xs text-gray-500 mt-1">Number of segments per batch</p>
-            </div>
-          </div>
-
           {/* Configuration Preview */}
           {data.agent1.provider && data.agent1.model && (
             <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
@@ -173,12 +134,6 @@ async function fetchProviders() {
                 </div>
                 <div>
                   <strong>Model:</strong> {getModelName(data.agent1.provider, data.agent1.model)}
-                </div>
-                <div>
-                  <strong>Temperature:</strong> {data.agent1.temperature}
-                </div>
-                <div>
-                  <strong>Batch Size:</strong> {data.agent1.batchSize}
                 </div>
               </div>
             </div>
@@ -234,35 +189,6 @@ async function fetchProviders() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label className="text-sm font-medium">Temperature</Label>
-              <Input
-                type="number"
-                min="0"
-                max="2"
-                step="0.1"
-                value={data.agent2.temperature}
-                onChange={(e) => handleAgentChange("agent2", "temperature", Number.parseFloat(e.target.value) || 1)}
-                className="mt-1 h-8 rounded-md"
-              />
-              <p className="text-xs text-gray-500 mt-1">Controls randomness (0-2, default: 1)</p>
-            </div>
-
-            <div>
-              <Label className="text-sm font-medium">Batch Size</Label>
-              <Input
-                type="number"
-                min="1"
-                max="100"
-                value={data.agent2.batchSize}
-                onChange={(e) => handleAgentChange("agent2", "batchSize", Number.parseInt(e.target.value) || 50)}
-                className="mt-1 h-8 rounded-md"
-              />
-              <p className="text-xs text-gray-500 mt-1">Number of segments per batch</p>
-            </div>
-          </div>
-
           {/* Configuration Preview */}
           {data.agent2.provider && data.agent2.model && (
             <div className="bg-purple-50 p-3 rounded-lg border border-purple-200">
@@ -273,12 +199,6 @@ async function fetchProviders() {
                 </div>
                 <div>
                   <strong>Model:</strong> {getModelName(data.agent2.provider, data.agent2.model)}
-                </div>
-                <div>
-                  <strong>Temperature:</strong> {data.agent2.temperature}
-                </div>
-                <div>
-                  <strong>Batch Size:</strong> {data.agent2.batchSize}
                 </div>
               </div>
             </div>

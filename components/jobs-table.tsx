@@ -3,11 +3,17 @@
 import { useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontal, FileText, Globe } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X } from "lucide-react"
 import { StatusBadge } from "./status-badge"
 import { ProgressBar } from "./progress-bar"
-import { StagePipeline } from "./stage-pipeline"
+import { CompactStagePipeline } from "./compact-stage-pipeline"
 import { StagePopup } from "./stage-popup"
+import { ActionButtons } from "./jobs/enhanced-jobs-table/action-buttons"
+import { ConfirmationModal } from "./jobs/enhanced-jobs-table/confirmation-modal"
+import { EditModal } from "./jobs/enhanced-jobs-table/edit-modal"
 import Link from "next/link"
 
 interface StageData {
@@ -25,6 +31,8 @@ interface StageData {
 interface Job {
   id: string
   name: string
+  sourceLanguage: string
+  targetLanguage: string
   language: string
   stages: StageData[]
   status: "pending" | "in-progress" | "review" | "completed" | "on-hold"
@@ -48,19 +56,25 @@ interface JobsTableProps {
   jobs: Job[];
   pagination?: PaginationInfo;
   pageSizeOptions?: number[];
-  onPageChange?: (page: number) => void;
-  onPageSizeChange?: (size: number) => void;
+  onPaginationChange?: (page: number, pageSize: number) => void;
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   orderBy?: string;
   orderDirection?: 'asc' | 'desc';
   onOrderChange?: (orderBy: string, orderDirection: 'asc' | 'desc') => void;
+  isLoading?: boolean;
 }
 
-export function JobsTable({ jobs, pagination, pageSizeOptions, onPageChange, onPageSizeChange, searchValue, onSearchChange, orderBy, orderDirection, onOrderChange }: JobsTableProps) {
+export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChange, searchValue, onSearchChange, orderBy, orderDirection, onOrderChange, isLoading = false }: JobsTableProps) {
   const [selectedStage, setSelectedStage] = useState<StageData | null>(null);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
-  const [internalPageSize, setInternalPageSize] = useState(10);
+  const [showFilters, setShowFilters] = useState(false);
+  const [rowSelection, setRowSelection] = useState<Record<number, boolean>>({});
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<any>(null);
+  const [columnFilters, setColumnFilters] = useState<any[]>([]);
 
 
   const handleStageClick = (stage: StageData) => {
@@ -79,6 +93,47 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPageChange, onP
     }
   };
 
+  const selectedRows = Object.keys(rowSelection).length;
+  const hasSelectedRows = selectedRows > 0;
+
+  // Filter jobs based on column filters
+  const filteredJobs = jobs.filter(job => {
+    return columnFilters.every(filter => {
+      switch (filter.id) {
+        case 'name':
+          return job.name.toLowerCase().includes(filter.value.toLowerCase());
+        case 'language':
+          return job.language.toLowerCase().includes(filter.value.toLowerCase());
+        case 'stages':
+          return job.stages.some(stage => 
+            stage.name.toLowerCase().includes(filter.value.toLowerCase())
+          );
+        case 'status':
+          return job.status.toLowerCase() === filter.value.toLowerCase();
+        case 'progress':
+          return job.progress >= filter.value;
+        default:
+          return true;
+      }
+    });
+  });
+
+  const handleEdit = (job: any) => {
+    setSelectedJob(job);
+    setEditModalOpen(true);
+  };
+
+  const handleDelete = (job: any) => {
+    setSelectedJob(job);
+    setDeleteModalOpen(true);
+  };
+
+  const handleBulkDelete = () => {
+    setBulkDeleteModalOpen(true);
+  };
+
+
+
   const currentOrderBy = orderBy;
   const currentOrderDirection = orderDirection;
 
@@ -90,161 +145,492 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPageChange, onP
     <>
       <Card className="rounded-lg">
         <CardContent className="p-0">
-          {/* Search input */}
-          <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100 bg-gray-50">
-            <input
-              type="text"
-              className="border rounded px-2 py-1 text-sm w-full max-w-xs"
-              placeholder="Search jobs..."
-              value={searchValue}
-              onChange={e => {
-                if (onSearchChange) onSearchChange(e.target.value);
-              }}
-            />
-          </div>
-
-{/* Pagination Controls */}
-          {typeof window !== 'undefined' && (
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 px-4 py-3 border-t border-gray-100 bg-gray-50">
-              {/* Summary */}
-              <div className="text-xs text-gray-600">
-                {pagination ? (
-                  <>
-                    Showing <b>{(pagination.current_page - 1) * pagination.page_size + 1}</b>-
-                    <b>{Math.min(pagination.current_page * pagination.page_size, pagination.total_items)}</b> of <b>{pagination.total_items}</b> jobs
-                  </>
-                ) : (
-                  <>Showing all jobs</>
-                )}
-              </div>
-
-              {/* Page size selection */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs">Rows per page:</span>
-                <select
-                  className="border rounded px-1 py-0.5 text-xs"
-                  value={pagination?.page_size || internalPageSize}
-                  onChange={e => {
-                    const size = Number(e.target.value);
-                    setInternalPageSize(size);
-                    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
-                    if (typeof onPageSizeChange === 'function') onPageSizeChange(size);
-                  }}
-                >
-                  {(pageSizeOptions || [10, 20, 50, 100]).map(size => (
-                    <option key={size} value={size}>{size}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Pagination buttons */}
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-6 px-2 text-xs"
-                  disabled={!pagination || pagination.current_page === 1}
-                  onClick={() => onPageChange && pagination && onPageChange(1)}
-                >
-                  First
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-6 px-2 text-xs"
-                  disabled={!pagination || !pagination.has_previous}
-                  onClick={() => onPageChange && pagination && onPageChange(pagination.current_page - 1)}
-                >
-                  Prev
-                </Button>
-                <span className="text-xs px-2">
-                  Page <b>{pagination ? pagination.current_page : 1}</b> of <b>{pagination ? pagination.total_pages : 1}</b>
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-6 px-2 text-xs"
-                  disabled={!pagination || !pagination.has_next}
-                  onClick={() => onPageChange && pagination && onPageChange(pagination.current_page + 1)}
-                >
-                  Next
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-6 px-2 text-xs"
-                  disabled={!pagination || pagination.current_page === pagination.total_pages}
-                  onClick={() => onPageChange && pagination && onPageChange(pagination.total_pages)}
-                >
-                  Last
-                </Button>
-              </div>
+          {/* Bulk Actions Toolbar */}
+          {hasSelectedRows && (
+            <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
+              <span className="text-sm text-gray-600">
+                {selectedRows} item{selectedRows > 1 ? 's' : ''} selected
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBulkDelete}
+                className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete Selected
+              </Button>
             </div>
           )}
 
+
+
+          {/* Active Filters */}
+          {columnFilters.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200">
+              {columnFilters.map((filter) => (
+                <Badge
+                  key={filter.id}
+                  variant="outline"
+                  className="px-2 py-1 flex items-center gap-1 bg-gray-50"
+                >
+                  {filter.id}: {filter.value}
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setColumnFilters(prev => prev.filter(f => f.id !== filter.id));
+                    }}
+                    className="h-4 w-4 p-0 hover:bg-transparent ml-1"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </Badge>
+              ))}
+              {columnFilters.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setColumnFilters([]);
+                  }}
+                  className="text-sm text-gray-500 hover:text-gray-700"
+                >
+                  Clear all
+                </Button>
+              )}
+            </div>
+          )}
+
+          
+
+
+
+          
+
           <div className="overflow-x-auto">
             <table className="w-full h-[calc(100vh-800px)]">
-              <thead className="border-b border-gray-200 bg-gray-50">
-                <tr>
-                  <th
-                    className="text-left px-3 py-2 font-medium text-gray-600 text-xs cursor-pointer select-none hover:underline  w-[200px]"
-                    onClick={() => handleOrderClick('name')}
-                  >
-                    Job Name
-                    {currentOrderBy === 'name' && (
-                      <span className="ml-1 inline-block align-middle">
-                        {currentOrderDirection === 'asc' ? '▲' : '▼'}
-                      </span>
-                    )}
-                  </th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs  w-[200px]">Language</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs  w-[200px]">Stages</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs  w-[200px]">Status</th>
-                  <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs  w-[200px]">Progress</th>
-                  <th className="w-8"></th>
-                </tr>
+              <thead>
+                {(() => {
+                  const headerGroup = {
+                    headers: [
+                      { id: 'checkbox', isPlaceholder: false, column: { getCanSort: () => false } },
+                      { id: 'name', isPlaceholder: false, column: { getCanSort: () => true, getToggleSortingHandler: () => () => handleOrderClick('name') } },
+                      { id: 'language', isPlaceholder: false, column: { getCanSort: () => false } },
+                      { id: 'stages', isPlaceholder: false, column: { getCanSort: () => false } },
+                      { id: 'status', isPlaceholder: false, column: { getCanSort: () => false } },
+                      { id: 'progress', isPlaceholder: false, column: { getCanSort: () => false } },
+                      { id: 'actions', isPlaceholder: false, column: { getCanSort: () => false } }
+                    ]
+                  };
+
+                  return (
+                    <>
+                      {/* Column Headers */}
+                      <tr className="border-b border-gray-200 bg-gray-50">
+                        <th className="w-[40px] px-4 py-3">
+                          <div className="flex items-center">
+                                                         <input
+                               type="checkbox"
+                               className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
+                               checked={selectedRows === filteredJobs.length && filteredJobs.length > 0}
+                               onChange={(e) => {
+                                 if (e.target.checked) {
+                                   const newSelection: any = {};
+                                   filteredJobs.forEach((job, index) => {
+                                     newSelection[index] = true;
+                                   });
+                                   setRowSelection(newSelection);
+                                 } else {
+                                   setRowSelection({});
+                                 }
+                               }}
+                             />
+                          </div>
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                          <div className="flex items-center justify-between">
+                            <div
+                              className="cursor-pointer select-none flex items-center gap-1"
+                              onClick={() => handleOrderClick('name')}
+                            >
+                              Job Name
+                              {currentOrderBy === 'name' && (
+                                <span className="ml-1">▲</span>
+                              )}
+                            </div>
+                          </div>
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                          <div className="flex items-center justify-between">
+                            <div>Language</div>
+                          </div>
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                          <div className="flex items-center justify-between">
+                            <div>Stages</div>
+                          </div>
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                          <div className="flex items-center justify-between">
+                            <div>Status</div>
+                          </div>
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                          <div className="flex items-center justify-between">
+                            <div>Progress</div>
+                          </div>
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                          <div className="flex items-center justify-between">
+                            <div>Actions</div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 hover:bg-gray-100"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowFilters(!showFilters);
+                              }}
+                            >
+                              <FilterIcon className="h-4 w-4 text-gray-600" />
+                            </Button>
+                          </div>
+                        </th>
+                      </tr>
+                      {/* Filter Row */}
+                      {showFilters && (
+                        <tr className="border-b border-gray-200 bg-gray-50">
+                          <th className="w-[40px] px-4 py-2"></th> {/* Checkbox column */}
+                          <th className="px-4 py-2">
+                            <input
+                              type="text"
+                              className="border rounded px-2 py-1 text-xs w-full"
+                              placeholder="Filter by name..."
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value) {
+                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'name'), { id: 'name', value }]);
+                                } else {
+                                  setColumnFilters(prev => prev.filter(f => f.id !== 'name'));
+                                }
+                              }}
+                            />
+                          </th>
+                          <th className="px-4 py-2">
+                            <input
+                              type="text"
+                              className="border rounded px-2 py-1 text-xs w-full"
+                              placeholder="Filter by language..."
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value) {
+                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'language'), { id: 'language', value }]);
+                                } else {
+                                  setColumnFilters(prev => prev.filter(f => f.id !== 'language'));
+                                }
+                              }}
+                            />
+                          </th>
+                          <th className="px-4 py-2">
+                            <input
+                              type="text"
+                              className="border rounded px-2 py-1 text-xs w-full"
+                              placeholder="Filter by stages..."
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value) {
+                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'stages'), { id: 'stages', value }]);
+                                } else {
+                                  setColumnFilters(prev => prev.filter(f => f.id !== 'stages'));
+                                }
+                              }}
+                            />
+                          </th>
+                          <th className="px-4 py-2">
+                            <select
+                              className="border rounded px-2 py-1 text-xs w-full"
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value && value !== 'all') {
+                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'status'), { id: 'status', value }]);
+                                } else {
+                                  setColumnFilters(prev => prev.filter(f => f.id !== 'status'));
+                                }
+                              }}
+                            >
+                              <option value="all">All Statuses</option>
+                              <option value="pending">Pending</option>
+                              <option value="in-progress">In Progress</option>
+                              <option value="completed">Completed</option>
+                              <option value="on-hold">On Hold</option>
+                            </select>
+                          </th>
+                          <th className="px-4 py-2">
+                            <input
+                              type="number"
+                              min="0"
+                              max="100"
+                              className="border rounded px-2 py-1 text-xs w-full"
+                              placeholder="Min progress %"
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value) {
+                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'progress'), { id: 'progress', value: parseInt(value) }]);
+                                } else {
+                                  setColumnFilters(prev => prev.filter(f => f.id !== 'progress'));
+                                }
+                              }}
+                            />
+                          </th>
+                          <th className="px-4 py-2"></th> {/* Actions column */}
+                        </tr>
+                      )}
+                    </>
+                  );
+                })()}
               </thead>
               <tbody>
-                {displayJobs.map((job) => (
-                  <tr key={job.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-3 h-3 text-[#35b083] flex-shrink-0" />
-                        <Link href={`/jobs/${job.id}`} className="text-[#35b083] text-sm hover:underline text-left">
-                          {job.name}
-                        </Link>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <Globe className="w-3 h-3 text-gray-400 flex-shrink-0" />
-                        <span className="text-gray-900 text-sm">{job.language}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <StagePipeline stages={job.stages} onStageClick={handleStageClick} />
-                    </td>
-                    <td className="px-3 py-2">
-                      <StatusBadge status={job.status} />
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <ProgressBar progress={job.progress} className="w-12" />
-                        <span className="text-xs text-gray-600 w-8">{job.progress}%</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2"></td>
-                  </tr>
-                ))}
+                {isLoading ? (
+                  // Loading skeletons for table rows
+                  [...Array(8)].map((_, index) => (
+                    <tr key={index} className="border-b border-gray-100">
+                      <td className="w-[40px] px-4 py-3">
+                        <Skeleton className="h-4 w-4 rounded" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-3 w-3 rounded" />
+                          <Skeleton className="h-4 w-32" />
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-3 w-3 rounded" />
+                          <Skeleton className="h-4 w-24" />
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-1">
+                          {[...Array(5)].map((_, index) => (
+                            <div key={index} className="flex items-center">
+                              <Skeleton className="h-6 w-6 rounded-full" />
+                              {index < 4 && <Skeleton className="w-2 h-px mx-1" />}
+                            </div>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <Skeleton className="h-6 w-20 rounded-full" />
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <Skeleton className="h-2 w-12 rounded-full" />
+                          <Skeleton className="h-3 w-8" />
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-1">
+                          <Skeleton className="h-8 w-8 rounded" />
+                          <Skeleton className="h-8 w-8 rounded" />
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  filteredJobs.map((job, index) => (
+                    <tr key={job.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
+                      <td className="w-[40px] px-4 py-3">
+                        <div className="flex items-center">
+                          <input
+                            type="checkbox"
+                            className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
+                            checked={!!rowSelection[index]}
+                            onChange={(e) => {
+                              setRowSelection(prev => ({
+                                ...prev,
+                                [index]: e.target.checked
+                              }));
+                            }}
+                          />
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-3 h-3 text-[#35b083] flex-shrink-0" />
+                          <Link href={`/jobs/${job.id}`} className="text-[#35b083] text-sm hover:underline text-left">
+                            {job.name}
+                          </Link>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="flex items-center gap-2 cursor-help">
+                                <Globe className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                                <span className="text-gray-900 text-sm">
+                                  {job.sourceLanguage && job.targetLanguage 
+                                    ? `${job.sourceLanguage.substring(0, 3).toUpperCase()}/${job.targetLanguage.substring(0, 3).toUpperCase()}`
+                                    : job.language || 'N/A'
+                                  }
+                                </span>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <div className="text-xs">
+                                <div><strong>Source:</strong> {job.sourceLanguage || 'Not specified'}</div>
+                                <div><strong>Target:</strong> {job.targetLanguage || 'Not specified'}</div>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </td>
+                      <td className="px-3 py-2">
+                        <CompactStagePipeline stages={job.stages} onStageClick={handleStageClick} />
+                      </td>
+                      <td className="px-3 py-2">
+                        <StatusBadge status={job.status} />
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <ProgressBar progress={job.progress} className="w-12" />
+                          <span className="text-xs text-gray-600 w-8">{job.progress}%</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2">
+                        <ActionButtons
+                          onEdit={() => handleEdit(job)}
+                          onDelete={() => handleDelete(job)}
+                        />
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
 
-          
+          {/* Pagination Controls */}
+          {onPaginationChange && (
+            <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
+              <div className="text-sm text-gray-700">
+                Showing{' '}
+                <strong>
+                  {((pagination?.current_page || 1) - 1) * (pagination?.page_size || 10) + 1}
+                </strong>{' '}
+                to{' '}
+                <strong>
+                  {Math.min(
+                    (pagination?.current_page || 1) * (pagination?.page_size || 10),
+                    pagination?.total_items || filteredJobs.length
+                  )}
+                </strong>{' '}
+                <span className="hidden sm:inline">of</span>{' '}
+                <strong>{pagination?.total_items || filteredJobs.length}</strong>{' '}
+                <span className="hidden sm:inline">results</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 mr-4">
+                  <select
+                    value={pagination?.page_size || 10}
+                    onChange={(e) => {
+                      const newPageSize = Number(e.target.value)
+                      onPaginationChange(1, newPageSize)
+                    }}
+                    className="h-8 text-sm border-gray-200 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    {[10, 20, 30, 40, 50].map((pageSize) => (
+                      <option key={pageSize} value={pageSize}>
+                        {pageSize} rows
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <nav className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onPaginationChange(1, pagination?.page_size || 10)}
+                    disabled={pagination?.current_page === 1}
+                    className="h-8 w-8 p-0"
+                  >
+                    {'⏮'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onPaginationChange((pagination?.current_page || 1) - 1, pagination?.page_size || 10)}
+                    disabled={!pagination?.has_previous}
+                    className="h-8 w-8 p-0"
+                  >
+                    {'◀'}
+                  </Button>
+                  <span className="px-3 py-1 text-sm text-gray-700">
+                    Page {pagination?.current_page || 1} of {pagination?.total_pages || 1}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onPaginationChange((pagination?.current_page || 1) + 1, pagination?.page_size || 10)}
+                    disabled={!pagination?.has_next}
+                    className="h-8 w-8 p-0"
+                  >
+                    {'▶'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onPaginationChange(pagination?.total_pages || 1, pagination?.page_size || 10)}
+                    disabled={pagination?.current_page === pagination?.total_pages}
+                    className="h-8 w-8 p-0"
+                  >
+                    {'⏭'}
+                  </Button>
+                </nav>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
       <StagePopup stage={selectedStage} isOpen={isPopupOpen} onClose={() => setIsPopupOpen(false)} />
+
+      {/* Modals */}
+      <EditModal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        onSave={(data) => {
+          console.log('Saving job:', selectedJob?.id, data)
+          // Handle save logic here
+        }}
+        data={selectedJob}
+      />
+
+      <ConfirmationModal
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={() => {
+          console.log('Deleting job:', selectedJob?.id)
+          // Handle delete logic here
+        }}
+        title="Delete Job"
+        message={`Are you sure you want to delete "${selectedJob?.name}"? This action cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
+      />
+
+      <ConfirmationModal
+        isOpen={bulkDeleteModalOpen}
+        onClose={() => setBulkDeleteModalOpen(false)}
+        onConfirm={() => {
+          console.log('Deleting selected jobs:', Object.keys(rowSelection).map(index => jobs[parseInt(index)]?.id))
+          // Handle bulk delete logic here
+        }}
+        title="Delete Selected Jobs"
+        message={`Are you sure you want to delete ${selectedRows} selected job${selectedRows > 1 ? 's' : ''}? This action cannot be undone.`}
+        confirmText="Delete All"
+        variant="danger"
+      />
     </>
   );
 }

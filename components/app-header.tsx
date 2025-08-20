@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 // import { Button } from "@/components/ui/button"
 import { logout } from '@/store/features/auth/authSlice'
 import { logout as apiLogout } from '@/services/authService'
+import { useRouter } from 'next/navigation'
 
 interface AppHeaderProps {
   onToggleSidebar?: () => void
@@ -17,11 +18,11 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ onToggleSidebar, title = "Projects" }: AppHeaderProps) {
-
-
+  const router = useRouter()
   const dispatch = useAppDispatch()
-    const refreshToken = useAppSelector((state) => state.auth.refreshToken)
-    const accessToken = useAppSelector((state) => state.auth.token)
+  const refreshToken = useAppSelector((state) => state.auth.refreshToken)
+  const accessToken = useAppSelector((state) => state.auth.token)
+  const user = useAppSelector((state) => state.auth.user)
 
  const handleLogout =  async () => {
 
@@ -37,49 +38,44 @@ export function AppHeader({ onToggleSidebar, title = "Projects" }: AppHeaderProp
   }
 
   return (
-    <header className="bg-white border-b border-gray-200 px-4 py-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={onToggleSidebar}
-                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-6 w-6" 
-                  data-sidebar="trigger"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-panel-left"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg>
-                  <span className="sr-only">Toggle Sidebar</span>
-                </button>
-
-                  {/* <Menu className="w-4 h-4 text-gray-400" /> */}
-                  
-                  <h1 className="text-lg font-semibold text-gray-900">{title}</h1></div>
+    <header className="bg-white border-b border-gray-200 px-6 py-3 sticky top-0 z-50 shadow-sm">
+          <div className="flex items-center justify-between max-w-[1600px] mx-auto">
+            <div className="flex items-center gap-4">
+              <button 
+                onClick={onToggleSidebar}
+                className="inline-flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 p-2 transition-all duration-200" 
+                data-sidebar="trigger"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-panel-left"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg>
+                <span className="sr-only">Toggle Sidebar</span>
+              </button>
               
+              <div className="flex items-center">
+                <h1 className="text-xl font-semibold text-gray-900">{title}</h1>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              {/* <div className="relative">
-                <Search className="w-3 h-3 absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                <Input 
-                  placeholder="Search projects, clients..." 
-                  className="pl-7 h-8 w-64 text-sm"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div> */}
-              {/* <Button variant="ghost" size="icon" className="h-8 w-8">
-                <Bell className="w-4 h-4" />
-              </Button> */}
+
+            <div className="flex items-center">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Avatar className="h-7 w-7 cursor-pointer hover:ring-2 hover:ring-[#35b083] hover:ring-offset-2 transition-all">
-                    <AvatarFallback className="bg-[#35b083] text-white text-xs">M</AvatarFallback>
-                  </Avatar>
+                  <div className="flex items-center gap-2 hover:bg-gray-100 p-2 rounded-lg cursor-pointer transition-all duration-200">
+                    <Avatar className="h-8 w-8 cursor-pointer transition-all">
+                      <AvatarFallback className="bg-[#35b083] text-white">
+                        {user?.email?.charAt(0).toUpperCase() || 'U'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="hidden sm:block text-sm">
+                      <div className="font-medium text-gray-900">{user?.email?.split('@')[0]}</div>
+                      <div className="text-xs text-gray-500 capitalize">{user?.role}</div>
+                    </div>
+                  </div>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem className="cursor-pointer">
+                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push('/profile')}>
                     <User className="w-4 h-4 mr-2" />
                     Profile
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer">
+                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push('/settings')}>
                     <Settings className="w-4 h-4 mr-2" />
                     Settings
                   </DropdownMenuItem>

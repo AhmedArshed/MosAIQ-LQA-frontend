@@ -22,7 +22,7 @@ export async function login(email: string, password: string): Promise<LoginRespo
 // Fetch User Info
 // This endpoint returns the user's email and role
 export async function fetchUserInfo(token: string): Promise<UserInfoResponse> {
-  return apiRequest('/users/me', 'GET', undefined, token)
+  return apiRequest('/users/me/', 'GET', undefined, token)
 }
 
 

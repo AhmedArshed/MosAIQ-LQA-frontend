@@ -1,101 +1,383 @@
 "use client"
 
+import { useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { MoreHorizontal, Users, Mail, Building } from "lucide-react"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-
-import { Client }  from "@/services/clientService"
-
-// interface Client {
-//   id: string
-//   name: string
-//   industry: string
-//   email: string
-//   projectsCount?: number
-//   status?: "active" | "inactive"
-// }
+import { Skeleton } from "@/components/ui/skeleton"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { 
+  Filter as FilterIcon, 
+  Trash2, 
+  X,
+  Pencil,
+  MoreHorizontal,
+  Building2,
+  FileText
+} from "lucide-react"
+import Link from "next/link"
+import { ConfirmationModal } from '@/components/clients/confirmation-modal'
+import { Client } from '@/services/clientService'
 
 interface ClientsTableProps {
   clients: Client[]
   onEdit: (client: Client) => void
-  onDelete: (clientId: string) => void
+  onDelete: (client: Client) => void
+  isLoading?: boolean
 }
 
-export function ClientsTable({ clients, onEdit, onDelete }: ClientsTableProps) {
+export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: ClientsTableProps) {
+  const [showFilters, setShowFilters] = useState(false)
+  const [rowSelection, setRowSelection] = useState<Record<number, boolean>>({})
+  const [columnFilters, setColumnFilters] = useState<any[]>([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false)
+
+  // Filter states
+  const [nameFilter, setNameFilter] = useState("")
+  const [createdAtFilter, setCreatedAtFilter] = useState("")
+  const [roleFilter, setRoleFilter] = useState("all")
+
+  // Filter clients based on column filters
+  const filteredClients = clients.filter(client => {
+    const nameMatch = !nameFilter || client.name.toLowerCase().includes(nameFilter.toLowerCase())
+    const createdAtMatch = !createdAtFilter || client.created_at?.includes(createdAtFilter)
+    return nameMatch && createdAtMatch
+  })
+
+  const selectedRows = Object.keys(rowSelection).length
+  const hasSelectedRows = selectedRows > 0
+
+  const handleBulkDelete = () => {
+    setBulkDeleteModalOpen(true)
+  }
+
+  const handleBulkDeleteConfirm = () => {
+    // Get selected client IDs
+    const selectedClientIds = Object.keys(rowSelection)
+      .filter(index => rowSelection[parseInt(index)])
+      .map(index => filteredClients[parseInt(index)].id)
+    
+    // Call onDelete for each selected client
+    selectedClientIds.forEach(clientId => {
+      const client = filteredClients.find(c => c.id === clientId)
+      if (client) {
+        onDelete(client)
+      }
+    })
+    
+    setRowSelection({})
+    setBulkDeleteModalOpen(false)
+  }
+
+  const clearAllFilters = () => {
+    setNameFilter("")
+    setCreatedAtFilter("")
+    setColumnFilters([])
+  }
+
+  const hasActiveFilters = nameFilter !== "" || createdAtFilter !== ""
+
+  // Pagination
+  const totalItems = filteredClients.length
+  const totalPages = Math.ceil(totalItems / pageSize)
+  const startIndex = (currentPage - 1) * pageSize
+  const endIndex = startIndex + pageSize
+  const paginatedClients = filteredClients.slice(startIndex, endIndex)
+
+  if (isLoading) {
+    return (
+      <Card className="rounded-lg shadow-sm border-0 bg-white">
+        <CardContent className="p-6">
+          <div className="space-y-4">
+            <div className="grid grid-cols-4 gap-4">
+              {[...Array(4)].map((_, index) => (
+                <Skeleton key={index} className="h-4 w-24" />
+              ))}
+            </div>
+            {[...Array(5)].map((_, index) => (
+              <div key={index} className="grid grid-cols-4 gap-4">
+                <Skeleton className="h-8 w-32" />
+                <Skeleton className="h-8 w-24" />
+                <Skeleton className="h-8 w-16" />
+                <Skeleton className="h-8 w-20" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
-    <Card className="flex-1 flex flex-col">
-      <CardContent className="p-0 flex-1 flex flex-col">
-        <div className="overflow-auto max-h-[calc(100vh-200px)]">
+    <TooltipProvider>
+      <Card className="rounded-lg shadow-sm border-0 bg-white">
+        <CardContent className="p-0">
+          {/* Bulk Actions Toolbar */}
+          {hasSelectedRows && (
+            <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
+              <span className="text-sm text-gray-600">
+                {selectedRows} item{selectedRows > 1 ? 's' : ''} selected
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBulkDelete}
+                className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete Selected
+              </Button>
+            </div>
+          )}
+
+          {/* Active Filters */}
+          {hasActiveFilters && (
+            <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200">
+              {nameFilter && (
+                <Badge variant="outline" className="px-2 py-1 flex items-center gap-1 bg-gray-50">
+                  Name: {nameFilter}
+                  <Button
+                    variant="ghost"
+                    onClick={() => setNameFilter("")}
+                    className="h-4 w-4 p-0 hover:bg-transparent ml-1"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </Badge>
+              )}
+              {createdAtFilter && (
+                <Badge variant="outline" className="px-2 py-1 flex items-center gap-1 bg-gray-50">
+                  Created At: {createdAtFilter}
+                  <Button
+                    variant="ghost"
+                    onClick={() => setCreatedAtFilter("")}
+                    className="h-4 w-4 p-0 hover:bg-transparent ml-1"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </Badge>
+              )}
+              {hasActiveFilters && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearAllFilters}
+                  className="text-sm text-gray-500 hover:text-gray-700"
+                >
+                  Clear all
+                </Button>
+              )}
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="border-b border-gray-200 bg-gray-50 sticky top-0 z-10">
-              <tr>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Client Name</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Industry</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Email</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Projects</th>
-                <th className="text-left px-3 py-2 font-medium text-gray-600 text-xs">Status</th>
-                <th className="w-8"></th>
-              </tr>
+              <thead>
+                <tr className="border-b border-gray-200 bg-gray-50">
+                  <th className="w-[40px] px-4 py-3">
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
+                        checked={selectedRows === filteredClients.length && filteredClients.length > 0}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            const newSelection: Record<number, boolean> = {}
+                            filteredClients.forEach((_, index) => {
+                              newSelection[index] = true
+                            })
+                            setRowSelection(newSelection)
+                          } else {
+                            setRowSelection({})
+                          }
+                        }}
+                      />
+                    </div>
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                    Client Name
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                    Created At
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+
+                {/* Filter Row */}
+                {showFilters && (
+                  <tr className="border-b border-gray-200 bg-white">
+                    <th className="w-[40px] px-4 py-2"></th>
+                    <th className="px-4 py-2">
+                      <Input
+                        placeholder="Filter by name..."
+                        value={nameFilter}
+                        onChange={(e) => setNameFilter(e.target.value)}
+                        className="h-8 text-sm"
+                      />
+                    </th>
+                    <th className="px-4 py-2">
+                      <Input
+                        placeholder="Filter by date..."
+                        value={createdAtFilter}
+                        onChange={(e) => setCreatedAtFilter(e.target.value)}
+                        className="h-8 text-sm"
+                      />
+                    </th>
+                    <th className="px-4 py-2"></th>
+                  </tr>
+                )}
             </thead>
             <tbody>
-              {clients.map((client) => (
-                <tr key={client.id} className="border-b border-gray-100 hover:bg-gray-50">
+                {paginatedClients.map((client, index) => (
+                  <tr key={client.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
+                    <td className="w-[40px] px-4 py-3">
+                      <div className="flex items-center">
+                        <input
+                          type="checkbox"
+                          className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
+                          checked={!!rowSelection[index]}
+                          onChange={(e) => {
+                            setRowSelection(prev => ({
+                              ...prev,
+                              [index]: e.target.checked
+                            }))
+                          }}
+                        />
+                      </div>
+                    </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <Users className="w-3 h-3 text-[#35b083] flex-shrink-0" />
-                      <span className="text-[#35b083] text-sm font-medium">{client.user_info.display_name}</span>
+                        <Building2 className="w-3 h-3 text-[#35b083] flex-shrink-0" />
+                        <Link href={`/clients/${client.id}`} className="text-[#35b083] text-sm hover:underline text-left">
+                          {client.name}
+                        </Link>
                     </div>
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <Building className="w-3 h-3 text-gray-400 flex-shrink-0" />
-                      <span className="text-gray-900 text-sm uppercase">{client.industry}</span>
+                      <FileText className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                      <span className="text-gray-900 text-sm">
+                        {client.created_at ? new Date(client.created_at).toLocaleDateString() : "N/A"}
+                      </span>
                     </div>
                   </td>
                   <td className="px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-3 h-3 text-gray-400 flex-shrink-0" />
-                      <span className="text-gray-900 text-sm">{client.user_info.email}</span>
-                    </div>
-                  </td>
-                  <td className="px-3 py-2">
-                    <Badge variant="secondary" className="bg-gray-100 text-xs h-4 px-2 rounded-md">
-                      {client.project_count || 0}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-2">
-                    <Badge
-                      variant="secondary"
-                      className={`text-xs h-4 px-2 rounded-md uppercase ${
-                        client.status?.toLocaleLowerCase() === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"
-                      }`}
-                    >
-                      {client.status || "active"}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-2">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-5 w-5 rounded-md">
-                          <MoreHorizontal className="w-3 h-3" />
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onEdit(client)}
+                          className="h-8 w-8 p-0 hover:bg-gray-100"
+                        >
+                          <Pencil className="h-4 w-4 text-gray-600" />
                         </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => onEdit(client)}>Edit Client</DropdownMenuItem>
-                        {/* <DropdownMenuItem onClick={() => onDelete(client.id)} className="text-red-600">
-                          Delete Client
-                        </DropdownMenuItem> */}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onDelete(client)}
+                          className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4 text-gray-600" />
+                        </Button>
+                      </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+          {/* Pagination Controls */}
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
+            <div className="text-sm text-gray-700">
+              Showing{' '}
+              <strong>{startIndex + 1}</strong>{' '}
+              to{' '}
+              <strong>{Math.min(endIndex, totalItems)}</strong>{' '}
+              <span className="hidden sm:inline">of</span>{' '}
+              <strong>{totalItems}</strong>{' '}
+              <span className="hidden sm:inline">results</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 mr-4">
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    const newPageSize = Number(e.target.value)
+                    setPageSize(newPageSize)
+                    setCurrentPage(1)
+                  }}
+                  className="h-8 text-sm border-gray-200 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                >
+                  {[10, 20, 30, 40, 50].map((size) => (
+                    <option key={size} value={size}>
+                      {size} rows
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <nav className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(1)}
+                  disabled={currentPage === 1}
+                  className="h-8 w-8 p-0"
+                >
+                  {'⏮'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="h-8 w-8 p-0"
+                >
+                  {'◀'}
+                </Button>
+                <span className="px-3 py-1 text-sm text-gray-700">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="h-8 w-8 p-0"
+                >
+                  {'▶'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={currentPage === totalPages}
+                  className="h-8 w-8 p-0"
+                >
+                  {'⏭'}
+                </Button>
+              </nav>
+            </div>
+          </div>
       </CardContent>
     </Card>
+
+      {/* Bulk Delete Modal */}
+      <ConfirmationModal
+        isOpen={bulkDeleteModalOpen}
+        onClose={() => setBulkDeleteModalOpen(false)}
+        onConfirm={handleBulkDeleteConfirm}
+        title="Delete Selected Clients"
+        message={`Are you sure you want to delete ${selectedRows} selected client${selectedRows > 1 ? 's' : ''}? This action cannot be undone.`}
+        confirmText="Delete All"
+        variant="danger"
+      />
+    </TooltipProvider>
   )
 }

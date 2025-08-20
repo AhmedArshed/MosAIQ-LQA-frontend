@@ -5,8 +5,6 @@ import { useAppSelector } from '@/store/hooks'
 import { AppSidebar } from "@/components/app-sidebar"
 import { AppHeader }  from "@/components/app-header"
 
-
-
 interface ParentLayoutProps {
   children: React.ReactNode
   title?: string
@@ -35,11 +33,11 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
       <div 
         className={`transition-all duration-300 ease-in-out ${
           sidebarOpen 
-            ? 'translate-x-0 opacity-100 z-10' 
-            : '-translate-x-full opacity-0 w-0 -z-10'
+            ? 'w-64' 
+            : 'w-16'
         }`}
       >
-        <AppSidebar />
+        <AppSidebar isCollapsed={!sidebarOpen} />
       </div>
 
       {/* Main content area */}

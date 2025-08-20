@@ -1,168 +1,231 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect } from 'react'
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-// import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-// import { Search, Filter, Plus, Bell, Menu } from "lucide-react"
-import {  Filter, Plus } from "lucide-react"
-// import { AppSidebar } from "@/components/app-sidebar"
-import { ClientForm } from "@/components/clients/client-form"
-import { ClientsTable } from "@/components/clients/clients-table"
-import { getClients, Client , getClientStats, ClientStatsResponse }  from "@/services/clientService" // Adjust the import path as necessary
-import { errorNotify } from "@/components/CustomToaster"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Users, Building2, Plus, Edit, Trash2 } from "lucide-react"
+import { ClientsTable } from '@/components/clients/clients-table'
+import { CreateClientModal } from '@/components/clients/create-client-modal'
+import { EditClientModal } from '@/components/clients/edit-client-modal'
+import { ConfirmationModal } from '@/components/clients/confirmation-modal'
+import { getClients, getClientStats, createClient, updateClient, deleteClient, Client, CreateClientPayload, UpdateClientPayload } from '@/services/clientService'
+import { useToast } from '@/hooks/use-toast'
 
-interface ClientsPageProps {
-  onNavigate: (page: string) => void
-}
-
-export function ClientsPage({ onNavigate }: ClientsPageProps) {
-  const [showClientForm, setShowClientForm] = useState(false)
-  const [editingClient, setEditingClient] = useState<Client | null>(null)
+export default function ClientsPage() {
+  const { toast } = useToast()
   const [clients, setClients] = useState<Client[]>([])
-  const [clientStats, setClientStats] = useState<ClientStatsResponse | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [createModalOpen, setCreateModalOpen] = useState(false)
+  const [editModalOpen, setEditModalOpen] = useState(false)
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false)
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null)
 
+  // Calculate stats from clients data
+  const stats = {
+    total_clients: clients.length,
+    total_users: clients.length // This will need to be updated when user stats are available
+  }
 
+  // Fetch clients and stats on component mount
+  useEffect(() => {
+    fetchClients()
+  }, [])
 
   const fetchClients = async () => {
-    const clientsData = await getClients()
-    setClients(clientsData?.data || [])
-  }
-
-
-  const fetchClientStats = async () => {
     try {
-      const stats = await getClientStats();
-      setClientStats(stats || null);
+      setIsLoading(true)
+      const response = await getClients()
+      setClients(response.data)
     } catch (error) {
-      console.error("Failed to fetch client stats:", error);
-      errorNotify("Failed to fetch client stats");
+      toast({
+        title: "Error",
+        description: "Failed to fetch clients",
+        variant: "destructive",
+      })
+      console.error('Error fetching clients:', error)
+    } finally {
+      setIsLoading(false)
     }
   }
 
+  const handleCreateClient = async (clientData: { name: string }) => {
+    try {
+      await createClient(clientData)
+      await fetchClients()
+      setCreateModalOpen(false)
+      toast({
+        title: "Success",
+        description: "Client created successfully",
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create client",
+        variant: "destructive",
+      })
+      console.error('Error creating client:', error)
+    }
+  }
 
-
-  useEffect(() => {
-    
-
-    fetchClients()
-
-    fetchClientStats()
-  }, [])
-    
-  const handleAddClient = (clientData: Client) => {
-    if (editingClient) {
-      setClients(clients.map((c) => (c.id === editingClient.id ? { ...clientData, id: editingClient.id } : c)))
-      setEditingClient(null)
-    } else {
-      const newClient = {
-        ...clientData,
-        id: Date.now().toString(),
-        projectsCount: 0,
-        status: "active" as const,
+  const handleEditClient = async (clientData: { name: string }) => {
+    if (selectedClient) {
+      try {
+        const payload: UpdateClientPayload = {
+          name: clientData.name
+        }
+        
+        await updateClient(selectedClient.id, payload)
+        await fetchClients() // Refresh the list
+        setEditModalOpen(false)
+        setSelectedClient(null)
+        toast({
+          title: "Success",
+          description: "Client updated successfully",
+        })
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to update client",
+          variant: "destructive",
+        })
+        console.error('Error updating client:', error)
       }
-      setClients([newClient, ...clients])
     }
-    setShowClientForm(false)
   }
 
-  const handleEditClient = (client: Client) => {
-    setEditingClient(client)
-    setShowClientForm(true)
+  const handleDeleteClient = async () => {
+    if (selectedClient) {
+      try {
+        await deleteClient(selectedClient.id)
+        await fetchClients() // Refresh the list
+        setDeleteModalOpen(false)
+        setSelectedClient(null)
+        toast({
+          title: "Success",
+          description: "Client deleted successfully",
+        })
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Failed to delete client",
+          variant: "destructive",
+        })
+        console.error('Error deleting client:', error)
+      }
+    }
   }
 
-  const handleDeleteClient = (clientId: string) => {
-    setClients(clients.filter((c) => String(c.id) !== String(clientId)))
+  const handleEdit = (client: Client) => {
+    setSelectedClient(client)
+    setEditModalOpen(true)
   }
 
-  const activeClients = clients.filter((c) => c.status?.toLocaleLowerCase() === "active").length
-  const totalProjects = clients.reduce((sum, c) => sum + (c.project_count || 0), 0)
+  const handleDelete = (client: Client) => {
+    setSelectedClient(client)
+    setDeleteModalOpen(true)
+  }
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      
-
-      {/* Main Content */}
-      {/* Content */}
-        <main className="flex-1 p-3">
-          {/* Controls */}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                <span className="text-sm text-gray-600">All Clients</span>
-                <Badge variant="secondary" className="bg-gray-100 text-xs h-4 px-2 rounded-md">
-                  {clients.length}
-                </Badge>
+    <main className="flex-1 p-4 bg-gradient-to-br from-blue-50/30 via-purple-50/20 to-pink-50/30 min-h-screen">
+      {/* Combined Summary Cards and Create Button */}
+      <div className="mb-6 flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
+          <Card className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-0 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-blue-600" />
               </div>
-              <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-                <Filter className="w-3 h-3 mr-1" />
-                Filter
-              </Button>
+              <div>
+                {isLoading ? (
+                  <div className="space-y-1">
+                    <Skeleton className="h-5 w-12" />
+                    <Skeleton className="h-3 w-16" />
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-2xl font-bold text-gray-900">{stats.total_clients}</p>
+                    <p className="text-sm text-gray-600">Total Clients</p>
+                  </>
+                )}
+              </div>
             </div>
-            <Button
-              className="bg-[#35b083] hover:bg-[#2d9970] h-6 text-xs rounded-md"
-              onClick={() => setShowClientForm(true)}
-            >
-              <Plus className="w-3 h-3 mr-1" />
-              Add Client
-            </Button>
-          </div>
+          </Card>
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            <Card className="p-2 rounded-lg">
-              <CardContent className="p-0">
-                <div className="text-lg font-bold text-gray-900">{clientStats?.data?.overview?.total_clients}</div>
-                <div className="text-xs text-gray-600">Total Clients</div>
-              </CardContent>
-            </Card>
-            <Card className="p-2 rounded-lg">
-              <CardContent className="p-0">
-                <div className="text-lg font-bold text-gray-900">{clientStats?.data?.overview?.active_clients}</div>
-                <div className="text-xs text-gray-600">Active Clients</div>
-              </CardContent>
-            </Card>
-            <Card className="p-2 rounded-lg">
-              <CardContent className="p-0">
-                <div className="text-lg font-bold text-gray-900">{clientStats?.data?.projects?.total_projects}</div>
-                <div className="text-xs text-gray-600">Total Projects</div>
-              </CardContent>
-            </Card>
-          </div>
+          <Card className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-0 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                <Users className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                {isLoading ? (
+                  <div className="space-y-1">
+                    <Skeleton className="h-5 w-12" />
+                    <Skeleton className="h-3 w-16" />
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-2xl font-bold text-gray-900">{stats.total_users}</p>
+                    <p className="text-sm text-gray-600">Total Users</p>
+                    <p className="text-xs text-gray-500 mt-1">Across all clients</p>
+                  </>
+                )}
+              </div>
+            </div>
+          </Card>
+        </div>
 
-          {/* Clients Table */}
-          <ClientsTable clients={clients} onEdit={handleEditClient} onDelete={handleDeleteClient} />
-        </main>
+        {/* Create Client Button */}
+        <div className="md:self-start">
+          <Button
+            onClick={() => setCreateModalOpen(true)}
+            className="bg-[#35b083] hover:bg-[#2d9970] text-white"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Create Client
+          </Button>
+        </div>
+      </div>
 
-      {/* Client Form Modal */}
-      <ClientForm
-        isOpen={showClientForm}
-        onClose={() => {
-          setShowClientForm(false)
-          setEditingClient(null)
-        }}
-        onSubmit={handleAddClient}
-        client={editingClient}
+      {/* Clients Table */}
+      <ClientsTable
+        clients={clients}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        isLoading={isLoading}
       />
-    </div>
+
+      {/* Modals */}
+      <CreateClientModal
+        isOpen={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        onSubmit={handleCreateClient}
+      />
+
+      <EditClientModal
+        isOpen={editModalOpen}
+        onClose={() => {
+          setEditModalOpen(false)
+          setSelectedClient(null)
+        }}
+        onSubmit={handleEditClient}
+        client={selectedClient}
+      />
+
+      <ConfirmationModal
+        isOpen={deleteModalOpen}
+        onClose={() => {
+          setDeleteModalOpen(false)
+          setSelectedClient(null)
+        }}
+        onConfirm={handleDeleteClient}
+        title="Delete Client"
+        message={`Are you sure you want to delete "${selectedClient?.name}"? This action cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
+      />
+    </main>
   )
-}
-
-
-// export default ClientsPage;
-
-
-// pages/restricted.tsx
-// import { useEffect } from 'react'
-// import { useRouter } from 'next/router'
-// import { useRouter } from 'next/router'
-
-
-export default function RestrictedPage() {
-  useEffect(() => {
-    window.location.href = '/projects';
-  }, [])
-  return null
 }

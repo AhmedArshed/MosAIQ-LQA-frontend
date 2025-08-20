@@ -10,7 +10,7 @@ import { StyleGuideStep } from "@/components/job-creation/style-guide-step"
 import { ChooseModelsStep } from "@/components/job-creation/choose-models-step"
 // import { AppSidebar } from "@/components/app-sidebar"
 import { StepNavigation } from "@/components/job-creation/step-navigation"
-import { createJob } from "@/services/jobService" // or correct path
+import { updateJobSourceFile, updateJobTermBaseConfig, createAiJob, uploadDocument } from "@/services/jobService" // or correct path
 // import { Alert, AlertDescription } from "@/components/ui/alert"
 // import { X, AlertCircle, Loader2 } from "lucide-react"
 // import { getErrorMessage } from "@/lib/errorUtils"
@@ -56,28 +56,30 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
     targetLanguage: job?.target_language || "",
 
     // Step 2: File Upload
-    file: null,
+    file: null as File | null,
     sourceColumn: "",
     targetColumn: "",
     includeHiddenRows: false,
     excludeLocked: false,
-    headers: [],
+    headers: [] as string[],
+    uploadedFileId: undefined as number | undefined,
 
     // Step 3: Term Base
     termBase: {
       isActive: false,
-      file: null,
+      file: null as File | null,
       sourceHeader: "",
       targetHeader: "",
       fuzzyScore: 75,
       minimumFuzzyLength: 5,
-      headers: [],
+      headers: [] as string[],
       selectedTemplate: "",
+      uploadedFileId: undefined as number | undefined,
     },
 
     // Step 4: Style Guide
     styleGuide: {
-      files: [],
+      files: [] as File[],
       styleGuidePrompt: "",
       selectedTemplate: "",
       isGenerating: false,
@@ -174,33 +176,112 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
 
 
 
-  const submitStepOneForm = async () => {
-    if (!isStepValid(0)) return
+  const handleNext = async () => {
+    if (currentStep < steps.length - 1) {
+      setCurrentStep(currentStep + 1)
+    } else {
+      // Final step - submit all data
+      await handleFinalSubmission()
+    }
+  }
+
+  const handleFinalSubmission = async () => {
+    if (!isStepValid(currentStep)) return
 
     try {
       setIsSubmitting(true)
       setSubmitError(null)
-      setCurrentStep(currentStep + 1)
+
+      const jobId = job.id
+
+      // 1. Upload source file if present
+      let sourceFileId: number | undefined
+      if (formData.file) {
+        const uploadRes = await uploadDocument(formData.file)
+        sourceFileId = uploadRes?.data?.id || uploadRes?.id
+      }
+
+      // 2. Update job source file if file was uploaded
+      if (sourceFileId) {
+        const sourceFilePayload = {
+          file: sourceFileId,
+          name: formData.file?.name || "source-file",
+          src_column: formData.sourceColumn,
+          trg_column: formData.targetColumn,
+          is_include_hidden_rows: !!formData.includeHiddenRows,
+          job: jobId,
+        }
+        await updateJobSourceFile(sourceFilePayload)
+      }
+
+      // 3. Upload term base file if active
+      let termBaseFileId: number | undefined
+      if (formData.termBase.isActive && formData.termBase.file) {
+        const uploadRes = await uploadDocument(formData.termBase.file)
+        termBaseFileId = uploadRes?.data?.id || uploadRes?.id
+      }
+
+      // 4. Update term base if file was uploaded
+      if (termBaseFileId) {
+        const termBasePayload = {
+          file: termBaseFileId,
+          name: formData.termBase.file?.name || "term-base",
+          src_header: formData.termBase.sourceHeader,
+          trg_header: formData.termBase.targetHeader,
+          fuzzy_score: formData.termBase.fuzzyScore,
+          minimum_fuzzy_length: formData.termBase.minimumFuzzyLength,
+          job: jobId,
+        }
+        await updateJobTermBaseConfig(jobId, termBasePayload)
+      }
+
+      // 5. Create AI job with models
+      const aiJobPayload = {
+        agent1: {
+          provider: formData.models.agent1.provider,
+          model: formData.models.agent1.model,
+          temperature: formData.models.agent1.temperature,
+          batch_size: formData.models.agent1.batchSize,
+        },
+        agent2: {
+          provider: formData.models.agent2.provider,
+          model: formData.models.agent2.model,
+          temperature: formData.models.agent2.temperature,
+          batch_size: formData.models.agent2.batchSize,
+        },
+      }
+      await createAiJob(jobId, aiJobPayload)
+
+      // Success - redirect to project page
+      const router = useRouter()
+      router.push(`/projects/${job.project?.id}`)
+      
     } catch (error) {
       let userFriendlyMessage = "An unexpected error occurred. Please try again."
-      if (error?.payload?.error?.details) {
-        userFriendlyMessage = error.payload.error.details
+      
+      if (error && typeof error === 'object') {
+        const errorObj = error as any
+        
+        if (errorObj?.payload?.error?.details) {
+          const errorDetails = errorObj.payload.error.details
+          const errorMessage = errorObj.payload.message
+          
+          if (errorDetails?.missing_fields && Array.isArray(errorDetails.missing_fields)) {
+            const missingFields = errorDetails.missing_fields.join(', ')
+            userFriendlyMessage = `❌ Missing Required Fields\n\nPlease fill in the following required fields: ${missingFields}`
+          } else if (errorMessage) {
+            userFriendlyMessage = `❌ Job Creation Failed\n\n${errorMessage}`
+          }
+        } else if (errorObj.message) {
+          userFriendlyMessage = `❌ Job Creation Failed\n\n${errorObj.message}`
+        }
       }
+      
       setSubmitError(userFriendlyMessage)
     } finally {
       setIsSubmitting(false)
     }
   }
-
-  const handleNext = async () => {
-  if (currentStep === 0) {
-    submitStepOneForm()
-  } else if (currentStep < steps.length - 1) {
-    setCurrentStep(currentStep + 1)
-  } else {
-    onSubmit(formData) // Final submission
-  }
-}
 
   const handleBack = () => {
     if (currentStep > 0) {
@@ -233,11 +314,23 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
     }
   }
 
+  const handleStepClick = (stepIndex: number) => {
+    // Allow navigation to completed steps or current step
+    // Users can navigate back to any previous step to review or modify
+    if (stepIndex <= currentStep) {
+      setCurrentStep(stepIndex)
+    }
+  }
+
   const CurrentStepComponent = steps[currentStep].component
 
   return (
     <div className="flex h-screen bg-gray-50">
-      <StepNavigation currentStep={currentStep} steps={steps} />
+      <StepNavigation 
+        currentStep={currentStep} 
+        steps={steps} 
+        onStepClick={handleStepClick}
+      />
       <div className="flex-1 flex flex-col">
         <main className="flex-1 p-4 overflow-auto">
           <div className="max-w-3xl">

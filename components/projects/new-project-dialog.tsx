@@ -172,7 +172,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   <SelectContent>
                     {clients.map((client) => (
                       <SelectItem key={client.id} value={client.id.toString()}>
-                        {client.display_name} - {client.industry}
+                        {client.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

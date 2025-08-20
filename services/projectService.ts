@@ -150,8 +150,13 @@ export async function getProjects(params?: GetProjectsParams): Promise<ProjectLi
   return apiRequest(url, 'GET');
 }
 
-export async function getProject(id: number): Promise<Project> {
-  return apiRequest(`/projects/${id}`, 'GET')
+export async function getProject(id: string): Promise<Project> {
+  const url = `/projects/${id}/`
+  return apiRequest(url, 'GET');
+}
+
+export async function getProjectById(id: string): Promise<Project> {
+  return apiRequest(`/projects/${id}/`, 'GET')
 }
 
 
@@ -159,25 +164,24 @@ export async function getProject(id: number): Promise<Project> {
 
 
 export async function createProject(projectData: CreateProjectPayload): Promise<Project> {
-  return apiRequest('/projects/create', 'POST', projectData)
+  return apiRequest('/projects/create/', 'POST', projectData)
 }
 
 
-export async function createTermBaseTemplate(projectId : number , payload: CreateTermBaseTemplatePayload): Promise<any> {
+export async function createTermBaseTemplate(projectId: string, payload: CreateTermBaseTemplatePayload): Promise<any> {
   return apiRequest(`/projects/${projectId}/term-base-template/create/`, 'POST', payload)
 }
 
 
-export async function getProjectTermBaseTemplates(projectId: number): Promise<ProjectTermBaseTemplateListResponse> {
+export async function getProjectTermBaseTemplates(projectId: string): Promise<ProjectTermBaseTemplateListResponse> {
   return apiRequest(`/projects/${projectId}/term-base-template/list/`, 'GET')
 }
 
-export async function getProjectStyleGuideTemplates(projectId: number): Promise<ProjectStyleGuideTemplateListResponse> {
+export async function getProjectStyleGuideTemplates(projectId: string): Promise<ProjectStyleGuideTemplateListResponse> {
   return apiRequest(`/projects/${projectId}/style-guide-template/list/`, 'GET')
 }
 
-
-export async function getRecentProjects(): Promise<RecentProjects> {
+export async function getUserProjectVisits(): Promise<RecentProjects> {
   return apiRequest('/user-project-visits/', 'GET')
 }
 

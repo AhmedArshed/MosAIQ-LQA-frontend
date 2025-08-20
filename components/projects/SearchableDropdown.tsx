@@ -32,11 +32,11 @@ export function SearchableDropdown({
     ? clients.find((c) => c.id === selectedClientId)
     : undefined;
   const selectedLabel = selectedClient
-    ? selectedClient.user_info?.display_name || selectedClient.display_name || `Client #${selectedClient.id}`
+    ? selectedClient.name || `Client #${selectedClient.id}`
     : "All Clients";
 
   const filteredClients = clients.filter((client) => {
-    const name = client.user_info?.display_name || client.display_name || "";
+    const name = client.name || "";
     return name.toLowerCase().includes(query.toLowerCase());
   });
 
@@ -91,7 +91,7 @@ export function SearchableDropdown({
             <div className="px-3 py-2 text-sm text-gray-400">No results</div>
           ) : (
             filteredClients.map((client) => {
-              const name = client.user_info?.display_name || client.display_name || `Client #${client.id}`;
+              const name = client.name || `Client #${client.id}`;
               return (
                 <div
                   key={client.id}

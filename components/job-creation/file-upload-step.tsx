@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Upload, FileText, X } from "lucide-react"
-import { uploadDocument, updateJobSourceFile } from "@/services/jobService" // Adjust the import path as necessary
+import { uploadDocument } from "@/services/jobService" // Adjust the import path as necessary
 
 
 import Papa from "papaparse";
@@ -102,32 +102,41 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
   }
 
   const handleFileSelect = async (file: File) => {
-  setUploading(true)
-  setUploadError(null)
-  try {
-    // Read actual headers
-    let headers: string[] = []
-    if (/\.(csv|tsv|xlsx)$/i.test(file.name)) {
-      headers = await readHeaders(file)
-    }
-    const uploadRes = await uploadDocument(file)
-    const uploadedFileId = uploadRes?.data?.id || uploadRes?.id || null
+    setUploading(true)
+    setUploadError(null)
 
-    onChange({
-      ...data,
-      file,
-      headers: headers || [],
-      sourceColumn: "",
-      targetColumn: "",
-      excludeLocked: false,
-      uploadedFileId,
-    })
-  } catch (err) {
-    setUploadError("Failed to upload file. Please try again.")
-  } finally {
-    setUploading(false)
+    try {
+      // Read headers for column mapping
+      let headers: string[] = []
+      if (/\.(csv|tsv|xlsx)$/i.test(file.name)) {
+        headers = await readHeaders(file)
+      }
+
+      // Upload file to server
+      const uploadRes = await uploadDocument(file)
+      const uploadedFileId = uploadRes?.data?.id || uploadRes?.id
+
+      if (!uploadedFileId) {
+        throw new Error("Failed to get uploaded file ID")
+      }
+
+      // Update form data with uploaded file info
+      onChange({
+        ...data,
+        file,
+        headers: headers || [],
+        sourceColumn: "",
+        targetColumn: "",
+        excludeLocked: false,
+        uploadedFileId: uploadedFileId,
+      })
+    } catch (err) {
+      console.error('File upload error:', err)
+      setUploadError("Failed to upload file. Please try again.")
+    } finally {
+      setUploading(false)
+    }
   }
-}
 
 
   const removeFile = () => {
@@ -140,34 +149,6 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
       excludeLocked: false,
       uploadedFileId: undefined,
     })
-  }
-
-  const handleSaveSourceFile = async () => {
-    setSaving(true)
-    setSaveError(null)
-    setSaveSuccess(false)
-    try {
-      // Validate required fields
-      if (!data.uploadedFileId || !data.sourceColumn || !data.targetColumn) {
-        setSaveError("Please upload a file and select both source and target columns.")
-        setSaving(false)
-        return
-      }
-      const payload = {
-        file: data.uploadedFileId,
-        name: data.file?.name || "source-file",
-        src_column: data.sourceColumn,
-        trg_column: data.targetColumn,
-        is_include_hidden_rows: !!data.includeHiddenRows,
-        job: jobId,
-      }
-      await updateJobSourceFile(payload)
-      setSaveSuccess(true)
-    } catch (err) {
-      setSaveError("Failed to save source file. Please try again.")
-    } finally {
-      setSaving(false)
-    }
   }
 
   return (
@@ -289,7 +270,26 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
             <div className="pt-2">
               <Button
                 className="bg-[#35b083] hover:bg-[#2d9970] h-8 rounded-md text-xs"
-                onClick={handleSaveSourceFile}
+                onClick={() => {
+                  // This button is now only for saving the source file locally
+                  // The actual API call will happen at the final submission
+                  setSaving(true);
+                  setSaveError(null);
+                  setSaveSuccess(false);
+                  try {
+                    if (!data.uploadedFileId || !data.sourceColumn || !data.targetColumn) {
+                      setSaveError("Please upload a file and select both source and target columns.");
+                      setSaving(false);
+                      return;
+                    }
+                    // No API call here, just update state
+                    setSaveSuccess(true);
+                  } catch (err) {
+                    setSaveError("Failed to save source file. Please try again.");
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
                 disabled={saving || !data.uploadedFileId || !data.sourceColumn || !data.targetColumn}
               >
                 {saving ? "Saving..." : "Save Source File"}

@@ -14,17 +14,17 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { X, AlertCircle, Loader2 } from "lucide-react"
 
 import { User } from "@/types/user.types"
-import { createManagerUser , createClientUser, createVendorUser } from "@/services/userService"
+import { createUserGlobal, updateUser } from '@/services/userService'
 import { getLanguages } from "@/services/langService"
 import { getErrorMessage } from "@/lib/errorUtils"
+import { successNotify } from "@/components/CustomToaster"
 import type { ManagerUserPayload } from "@/types/user.types"
-import { successNotify } from "@/components/CustomToaster" // Adjust the import path as necessary
 
 interface FormData {
   name: string
   email: string
   password: string
-  role: "manager" | "translator" | "admin" | "editor" | "client" | "vendor"
+  role: "project_manager" | "client" | "translator" | "reviewer" | "admin"
   languages?: string[]
   speciality?: string
   industry?: string
@@ -113,7 +113,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
     name: user?.first_name || "",
     email: user?.email || "",
     password: "",
-    role: "manager",
+    role: "project_manager",
     languages: [],
     speciality: "",
     industry: "",
@@ -124,29 +124,58 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
   // API state management
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
   const [availableLanguageSpecializations, setAvailableLanguageSpecializations] = useState<Array<{id: number, name: string, code: string}>>([])
   const [isLoadingLanguages, setIsLoadingLanguages] = useState(false)
 
-  // Fetch available languages when component mounts or when vendor role is selected
+  // Update form data when user prop changes (for editing)
   useEffect(() => {
-    if (formData.role === "vendor") {
-      const fetchLanguages = async () => {
-        setIsLoadingLanguages(true)
-        try {
-          const response = await getLanguages()
-          setAvailableLanguageSpecializations(response.data || [])
-        } catch (error) {
-          console.error("Failed to fetch languages:", error)
-          // Fallback to empty array if API fails
-          setAvailableLanguageSpecializations([])
-        } finally {
-          setIsLoadingLanguages(false)
+    if (user) {
+      // Map the user's role to the form role format
+      const mapRoleToForm = (role?: string) => {
+        switch (role) {
+          case "manager":
+            return "project_manager"
+          case "vendor":
+            return "translator"
+          case "translator":
+            return "translator"
+          case "reviewer":
+            return "reviewer"
+          case "client":
+            return "project_manager" // Map client to project_manager
+          case "admin":
+            return "project_manager" // Map admin to project_manager
+          default:
+            return "project_manager"
         }
       }
-      
-      fetchLanguages()
+
+      setFormData({
+        name: user.display_name || `${user.first_name} ${user.last_name}`.trim() || "",
+        email: user.email || "",
+        password: "",
+        role: mapRoleToForm(user.role) as "project_manager" | "translator" | "reviewer",
+        languages: [],
+        speciality: "",
+        industry: "",
+        language_specializations: [],
+        locale: "",
+      })
+    } else {
+      setFormData({
+        name: "",
+        email: "",
+        password: "",
+        role: "project_manager",
+        languages: [],
+        speciality: "",
+        industry: "",
+        language_specializations: [],
+        locale: "",
+      })
     }
-  }, [formData.role])
+  }, [user])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -155,51 +184,26 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
 
     try {
       if (formData.name && formData.email && formData.role) {
-        // If creating a manager user, use API
-        if (formData.role === "manager" && !user) {
-          const managerPayload: ManagerUserPayload = {
-            display_name: formData.name,
-            email: formData.email,
-            password: formData.password || "" // Note: API has typo "passwod"
-          }
-          
-          await createManagerUser(managerPayload)
-          // Success - show notification and close the form
-          successNotify("Manager user created successfully!")
-          handleClose()
-          window.location.reload() // Reload to reflect changes
-        } else if (formData.role === "client" && !user) {
-          const clientPayload = {
-            display_name: formData.name,
-            email: formData.email,
-            password: formData.password || "",
-            industry: formData.industry || ""
-          }
-          
-          await createClientUser(clientPayload)
-          // Success - show notification and close the form
-          successNotify("Client user created successfully!")
-          handleClose()
-          window.location.reload() // Reload to reflect changes
-        } else if (formData.role === "vendor" && !user) {
-          const vendorPayload = {
-            display_name: formData.name,
-            email: formData.email,
-            password: formData.password || "",
-            locale: formData.locale || "",
-            language_specializations: formData.language_specializations || []
-          }
-          
-          await createVendorUser(vendorPayload)
-          // Success - show notification and close the form
-          successNotify("Vendor user created successfully!")
-          handleClose()
-          window.location.reload() // Reload to reflect changes
-        } else {
-          // For other roles or editing, this needs to be implemented
-          console.log("Form submission not yet implemented for role:", formData.role)
-          handleClose()
+        const userPayload = {
+          name: formData.name,
+          email: formData.email,
+          role: formData.role
         }
+        
+        if (user) {
+          // Update existing user
+          await updateUser(user.id, userPayload)
+          successNotify("User updated successfully!")
+        } else {
+          // Create new user
+          await createUserGlobal(userPayload)
+          successNotify("User created successfully!")
+        }
+        
+        setEmailError(null) // Clear email error on success
+        handleClose()
+        // Call onSubmit to update parent component
+        onSubmit(user || {} as User)
       }
     } catch (error) {
       let userFriendlyMessage = "An unexpected error occurred. Please try again."
@@ -223,19 +227,21 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
             const emailError = errorDetails.email[0]
             if (emailError.toLowerCase().includes('already exists')) {
               userFriendlyMessage = "❌ Email Already Registered\n\nThis email address is already in use. Please try with a different email address."
+              setEmailError("This email address is already registered. Please use a different email.")
             } else {
               userFriendlyMessage = `❌ Email Error\n\n${emailError}`
+              setEmailError(emailError)
             }
           } else if (errorDetails?.password && Array.isArray(errorDetails.password)) {
             userFriendlyMessage = `❌ Password Error\n\n${errorDetails.password[0]}`
-          } else if (errorDetails?.display_name && Array.isArray(errorDetails.display_name)) {
-            userFriendlyMessage = `❌ Name Error\n\n${errorDetails.display_name[0]}`
-          } else if (errorDetails?.industry && Array.isArray(errorDetails.industry)) {
-            userFriendlyMessage = `❌ Industry Error\n\n${errorDetails.industry[0]}`
+          } else if (errorDetails?.name && Array.isArray(errorDetails.name)) {
+            userFriendlyMessage = `❌ Name Error\n\n${errorDetails.name[0]}`
+          } else if (errorDetails?.role && Array.isArray(errorDetails.role)) {
+            userFriendlyMessage = `❌ Role Error\n\n${errorDetails.role[0]}`
           }
           // Handle general validation errors
           else if (errorMessage) {
-            userFriendlyMessage = `❌ Registration Failed\n\n${errorMessage}`
+            userFriendlyMessage = `❌ ${user ? 'Update' : 'Registration'} Failed\n\n${errorMessage}`
           }
         }
         // Fallback for old error format or different structure
@@ -246,14 +252,16 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
             const emailError = errorData.email[0]
             if (emailError.includes('already exists')) {
               userFriendlyMessage = "❌ Email Already Registered\n\nThis email address is already in use. Please try with a different email address."
+              setEmailError("This email address is already registered. Please use a different email.")
             } else {
               userFriendlyMessage = `❌ Email Error\n\n${emailError}`
+              setEmailError(emailError)
             }
           }
         }
         // Handle general error message
         else if (errorObj.message) {
-          userFriendlyMessage = `❌ Registration Failed\n\n${errorObj.message}`
+          userFriendlyMessage = `❌ ${user ? 'Update' : 'Registration'} Failed\n\n${errorObj.message}`
         }
         // Fallback to basic error message parsing
         else {
@@ -273,7 +281,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
       name: "",
       email: "",
       password: "",
-      role: "manager",
+      role: "project_manager",
       languages: [],
       speciality: "",
       industry: "",
@@ -281,47 +289,22 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
       locale: "",
     })
     setSubmitError(null) // Clear error when closing
+    setEmailError(null) // Clear email error when closing
     onClose()
-  }
-
-  const handleLanguageToggle = (languageCode: string) => {
-    const updatedLanguages = formData.languages?.includes(languageCode)
-      ? formData.languages.filter((lang) => lang !== languageCode)
-      : [...(formData.languages || []), languageCode]
-
-    setFormData({ ...formData, languages: updatedLanguages })
-  }
-
-  const removeLanguage = (languageCode: string) => {
-    setFormData({
-      ...formData,
-      languages: formData.languages?.filter((lang) => lang !== languageCode) || [],
-    })
-  }
-
-  const getLanguageName = (code: string) => {
-    return availableLanguages.find((lang) => lang.code === code)?.name || code
   }
 
   const getRoleLabel = (role: string) => {
     switch (role) {
-      case "manager":
-        return "Manager"
+      case "project_manager":
+        return "Project Manager"
       case "translator":
         return "Translator"
-      case "admin":
-        return "Admin"
-      case "editor":
-        return "Editor"
+      case "reviewer":
+        return "Reviewer"
       default:
         return role
     }
   }
-
-  const needsLanguages = formData.role === "translator"
-  const needsSpeciality = formData.role === "translator"
-  const needsVendorSpecializations = formData.role === "vendor"
-  const needsLocale = formData.role === "vendor"
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -362,34 +345,34 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
               id="email"
               type="email"
               value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              onChange={(e) => {
+                setFormData({ ...formData, email: e.target.value })
+                setEmailError(null) // Clear email error when user types
+              }}
               placeholder="Enter email address"
-              className="mt-1 h-8 rounded-md"
+              className={`mt-1 h-8 rounded-md ${emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
               required
+              disabled={!!user} // Disable when editing
+              readOnly={!!user} // Make readonly when editing
             />
-          </div>
-
-
-          <div>
-            <Label htmlFor="password" className="text-sm font-medium">
-              Password
-            </Label>
-            <Input
-              id="password"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              placeholder="Enter password"
-              className="mt-1 h-8 rounded-md"
-              required
-              type="password"
-            />
+            {emailError && (
+              <p className="text-xs text-red-600 mt-1 flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" />
+                {emailError}
+              </p>
+            )}
+            {user && !emailError && (
+              <p className="text-xs text-gray-500 mt-1">
+                Email cannot be changed for existing users
+              </p>
+            )}
           </div>
 
           <div>
             <Label className="text-sm font-medium">Role *</Label>
             <Select
               value={formData.role}
-              onValueChange={(value: "manager" | "translator" | "admin" | "editor" | "client" | "vendor") =>
+              onValueChange={(value: "project_manager" | "translator" | "reviewer") =>
                 setFormData({ ...formData, role: value })
               }
             >
@@ -397,189 +380,12 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="manager">Manager</SelectItem>
-                {/* <SelectItem value="translator">Translator</SelectItem> */}
-                {/* <SelectItem value="admin">Admin</SelectItem> */}
-                {/* <SelectItem value="editor">Editor</SelectItem> */}
-                <SelectItem value="client">Client</SelectItem>
-                <SelectItem value="vendor">Vendor</SelectItem>
+                <SelectItem value="project_manager">Project Manager</SelectItem>
+                <SelectItem value="translator">Translator</SelectItem>
+                <SelectItem value="reviewer">Reviewer</SelectItem>
               </SelectContent>
             </Select>
           </div>
-
-          {formData.role === "client" && (
-            <div>
-              <Label className="text-sm font-medium">
-                Industry *
-              </Label>
-              <Select
-                value={formData.industry || ""}
-                onValueChange={(value) => setFormData({ ...formData, industry: value })}
-              >
-                <SelectTrigger className="mt-1 h-8 rounded-md">
-                  <SelectValue placeholder="Select industry" />
-                </SelectTrigger>
-                <SelectContent>
-                  {industries.map((industry) => (
-                    <SelectItem key={industry} value={industry}>
-                      {industry}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {needsLocale && (
-            <div>
-              <Label className="text-sm font-medium">
-                Locale *
-              </Label>
-              <Select
-                value={formData.locale || ""}
-                onValueChange={(value) => setFormData({ ...formData, locale: value })}
-              >
-                <SelectTrigger className="mt-1 h-8 rounded-md">
-                  <SelectValue placeholder="Select locale" />
-                </SelectTrigger>
-                <SelectContent>
-                  {localeOptions.map((locale) => (
-                    <SelectItem key={locale.code} value={locale.code}>
-                      {locale.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {needsVendorSpecializations && (
-            <div>
-              <Label className="text-sm font-medium">Language Specializations * (Select multiple)</Label>
-              {isLoadingLanguages ? (
-                <div className="mt-2 flex items-center justify-center p-4 border rounded-md">
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  <span className="text-sm text-gray-500">Loading languages...</span>
-                </div>
-              ) : (
-                <div className="mt-2 max-h-32 overflow-y-auto border rounded-md p-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    {availableLanguageSpecializations.map((lang) => (
-                      <div key={lang.id} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`spec-${lang.id}`}
-                          checked={formData.language_specializations?.includes(lang.id) || false}
-                          onCheckedChange={(checked) => {
-                            const current = formData.language_specializations || []
-                            const updated = checked 
-                              ? [...current, lang.id]
-                              : current.filter(id => id !== lang.id)
-                            setFormData({ ...formData, language_specializations: updated })
-                          }}
-                        />
-                        <Label htmlFor={`spec-${lang.id}`} className="text-sm cursor-pointer">
-                          {lang.name}
-                        </Label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {formData.language_specializations && formData.language_specializations.length > 0 && (
-                <div className="mt-2">
-                  <Label className="text-xs text-gray-500">Selected Specializations:</Label>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {formData.language_specializations.map((langId) => {
-                      const lang = availableLanguageSpecializations.find(l => l.id === langId)
-                      return lang ? (
-                        <Badge
-                          key={langId}
-                          variant="secondary"
-                          className="bg-[#35b083]/10 text-[#35b083] text-xs h-5 px-2 rounded-md flex items-center gap-1"
-                        >
-                          {lang.name}
-                          <button 
-                            type="button" 
-                            onClick={() => {
-                              const updated = formData.language_specializations?.filter(id => id !== langId) || []
-                              setFormData({ ...formData, language_specializations: updated })
-                            }} 
-                            className="hover:text-red-600"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </Badge>
-                      ) : null
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {needsSpeciality && (
-            <div>
-              <Label className="text-sm font-medium">Speciality</Label>
-              <Select
-                value={formData.speciality}
-                onValueChange={(value) => setFormData({ ...formData, speciality: value })}
-              >
-                <SelectTrigger className="mt-1 h-8 rounded-md">
-                  <SelectValue placeholder="Select speciality" />
-                </SelectTrigger>
-                <SelectContent>
-                  {specialities.map((speciality) => (
-                    <SelectItem key={speciality} value={speciality}>
-                      {speciality}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {needsLanguages && (
-            <div>
-              <Label className="text-sm font-medium">Languages * (Select multiple)</Label>
-              <div className="mt-2 max-h-32 overflow-y-auto border rounded-md p-2">
-                <div className="grid grid-cols-2 gap-2">
-                  {availableLanguages.map((language) => (
-                    <div key={language.code} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={language.code}
-                        checked={formData.languages?.includes(language.code) || false}
-                        onCheckedChange={() => handleLanguageToggle(language.code)}
-                      />
-                      <Label htmlFor={language.code} className="text-sm cursor-pointer">
-                        {language.name}
-                      </Label>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {formData.languages && formData.languages.length > 0 && (
-                <div className="mt-2">
-                  <Label className="text-xs text-gray-500">Selected Languages:</Label>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {formData.languages.map((langCode) => (
-                      <Badge
-                        key={langCode}
-                        variant="secondary"
-                        className="bg-[#35b083]/10 text-[#35b083] text-xs h-5 px-2 rounded-md flex items-center gap-1"
-                      >
-                        {getLanguageName(langCode)}
-                        <button type="button" onClick={() => removeLanguage(langCode)} className="hover:text-red-600">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
           </form>
         </div>
         
@@ -595,11 +401,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
               isSubmitting ||
               !formData.name ||
               !formData.email ||
-              !formData.password ||
-              !formData.role ||
-              (formData.role === "client" && !formData.industry) ||
-              (formData.role === "vendor" && (!formData.locale || !formData.language_specializations || formData.language_specializations.length === 0)) ||
-              (needsLanguages && (!formData.languages || formData.languages.length === 0))
+              !formData.role
             }
           >
             {isSubmitting ? (

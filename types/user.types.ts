@@ -125,3 +125,25 @@ export type VendorUserCreateResponse = {
     language_specializations: LanguageSpecialization[]
     locale: string
 }
+
+export type UserRegisterPayload = {
+  name: string
+  email: string
+  role: string
+  client_id?: number
+}
+
+export type UserRegisterResponse = {
+  id: number
+  email: string
+  name: string
+  role: string
+  is_active: boolean
+  date_joined: string
+}
+
+export type GlobalUserCreatePayload = {
+  name: string
+  email: string
+  role: "project_manager" | "translator" | "reviewer"
+}

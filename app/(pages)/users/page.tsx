@@ -2,28 +2,19 @@
 
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Search, Filter, Plus, Bell, Menu } from "lucide-react"
-// import { AppSidebar } from "./components/app-sidebar"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Plus, Users, UserCheck, UserX, Building2, Globe, Award } from "lucide-react"
 import { UserForm } from "@/components/users/user-form"
 import { UsersTable } from "@/components/users/users-table"
-// import { useTitle } from '@/contexts/TitleContext'
-import {  errorNotify } from "@/components/CustomToaster"
-
-import { getUsers ,  getUserStats  } from "@/services/userService"
-
+import { errorNotify } from "@/components/CustomToaster"
+import { getUsers, getUserStats, deleteUser } from "@/services/userService"
 import { User, UserStats } from "@/types/user.types"
-
-
 import { CustomToaster } from "@/components/CustomToaster"
-
-
-// React Query User List Hook
-
-import { useUserList } from '@/reactQuery/hooks/useUserList';
+import { useUserList } from '@/reactQuery/hooks/useUserList'
+import { useToast } from "@/hooks/use-toast"
+import { useAppSelector } from "@/store/hooks"
 
 interface UsersPageProps {
   onNavigate: (page: string) => void
@@ -31,96 +22,43 @@ interface UsersPageProps {
 
 function UsersPage({ onNavigate }: UsersPageProps) {
   const [showUserForm, setShowUserForm] = useState(false)
-
-
-  const { data, isLoading, isError } = useUserList(1);
-
-
-
-
-
-  const [users, setUsers] = useState<User[]>([])
+  const { data: users, isLoading: usersLoading, isError, refetch } = useUserList(1)
   const [stats, setStats] = useState<UserStats | null>(null)
-
+  const [statsLoading, setStatsLoading] = useState(true)
   const [editingUser, setEditingUser] = useState<User | null>(null)
-  // const [users, setUsers] = useState<User[]>([
-  //   {
-  //     id: "1",
-  //     name: "John Smith",
-  //     email: "john.smith@company.com",
-  //     role: "pm",
-  //     projectsCount: 12,
-  //     status: "active",
-  //   },
-  //   {
-  //     id: "2",
-  //     name: "Sarah Johnson",
-  //     email: "sarah@reviewers.com",
-  //     role: "translator",
-  //     languages: ["en", "fr", "de"],
-  //     speciality: "Technical",
-  //     projectsCount: 8,
-  //     status: "active",
-  //   },
-  //   {
-  //     id: "3",
-  //     name: "TransLingo Agency",
-  //     email: "contact@translingo.com",
-  //     role: "vendor",
-  //     languages: ["en", "es", "pt", "it"],
-  //     company: "TransLingo Inc.",
-  //     speciality: "Marketing",
-  //     projectsCount: 15,
-  //     status: "active",
-  //   },
-  //   {
-  //     id: "4",
-  //     name: "Marie Dubois",
-  //     email: "marie@freelance.com",
-  //     role: "translator",
-  //     languages: ["fr", "en"],
-  //     speciality: "Legal",
-  //     projectsCount: 6,
-  //     status: "active",
-  //   },
-  //   {
-  //     id: "5",
-  //     name: "TechCorp Inc.",
-  //     email: "contact@techcorp.com",
-  //     role: "client",
-  //     company: "TechCorp Inc.",
-  //     projectsCount: 5,
-  //     status: "active",
-  //   },
-  //   {
-  //     id: "6",
-  //     name: "Hans Mueller",
-  //     email: "hans@germanexpert.de",
-  //     role: "translator",
-  //     languages: ["de", "en"],
-  //     speciality: "Technical",
-  //     projectsCount: 4,
-  //     status: "active",
-  //   },
-  // ])
+  const { toast } = useToast()
+  
+  // Get current user from auth state
+  const currentUser = useAppSelector((state) => state.auth.user)
 
+  // Filter out current user from the list
+  const filteredUsers = users?.filter(user => user.email !== currentUser?.email) || []
 
-//   const { setTitle } = useTitle()
+  // Helper function to get role count from filtered users data
+  const getRoleCount = (role: string) => {
+    if (!filteredUsers) return 0
+    
+    // Map role names to match the API response
+    const roleMapping: { [key: string]: string } = {
+      'manager': 'project_manager',
+      'translator': 'translator', 
+      'reviewer': 'reviewer'
+    }
+    
+    const apiRole = roleMapping[role] || role
+    return filteredUsers.filter(user => user.role === apiRole).length
+  }
 
   const handleAddUser = (userData: User) => {
-    if (editingUser) {
-      setUsers(users.map((u) => (u.id === editingUser.id ? { ...userData, id: editingUser.id } : u)))
-      setEditingUser(null)
-    } else {
-      const newUser = {
-        ...userData,
-        id: Date.now().toString(),
-        projectsCount: 0,
-        status: "active" as const,
-      }
-      setUsers([newUser, ...users])
-    }
+    // Close the form
     setShowUserForm(false)
+    setEditingUser(null)
+    
+    // Refresh the users list after adding/editing
+    refetch()
+    
+    // Also refresh stats to update role counts
+    fetchUserStats()
   }
 
   const handleEditUser = (user: User) => {
@@ -128,173 +66,156 @@ function UsersPage({ onNavigate }: UsersPageProps) {
     setShowUserForm(true)
   }
 
-  const handleDeleteUser = (userId: number) => {
-    setUsers(users.filter((u) => u.id !== userId))
+  const handleDeleteUser = async (userId: number) => {
+    try {
+      await deleteUser(userId)
+      toast({
+        title: "Success",
+        description: "User deleted successfully",
+      })
+      // Refresh the users list after deletion
+      refetch()
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete user",
+        variant: "destructive",
+      })
+      console.error('Error deleting user:', error)
+    }
   }
-
-  // Helper function to get role count from API data
-  const getRoleCount = (role: string) => {
-    if (!stats?.role_distribution) return 0
-    const roleData = stats.role_distribution.find((r: any) => r.role === role)
-    return roleData?.count || 0
-  }
-
-  // const activeUsers = users.filter((u) => u.status === "active").length
-  const totalProjects = users.reduce((sum, u) => sum + (u.project_counter || 0), 0)
-  // const usersByRole = {
-  //   manager: users.filter((u) => u.role === "manager").length,
-  //   translator: users.filter((u) => u.role === "translator").length,
-  //   admin: users.filter((u) => u.role === "admin").length,
-  //   editor: users.filter((u) => u.role === "editor").length,
-  // }
-
-
 
   const fetchUserStats = async () => {
     try {
-      const data = await getUserStats() // API call to fetch users
-      setStats(data?.data) // Set stats in state
+      setStatsLoading(true)
+      const data = await getUserStats()
+      setStats(data?.data)
     } catch (error: any) {
-
       let message = 'An unexpected error occurred while fetching user stats.'
 
-      // Axios error
       if (error.response) {
-        // Server responded with a status other than 2xx
         message =
           error.response.data?.detail ||
           error.response.data?.message ||
           `Error ${error.response.status}: ${error.response.statusText}`
       } else if (error.request) {
-        // Request made but no response received
         message = 'No response from server. Please check your internet connection.'
       } else if (error.message) {
-        // Something else happened
         message = error.message
       }
 
       errorNotify(message)
       console.error('User Stats Fetch Error:', error)
+    } finally {
+      setStatsLoading(false)
     }
   }
-
-
-
-const fetchUsers = async () => {
-  try {
-    const data = await getUsers() // API call
-    setUsers(data?.data) // Set data in state
-  } catch (error: any) {
-    let message = 'An unexpected error occurred while listing users.'
-
-    // Axios error
-    if (error.response) {
-      // Server responded with a status other than 2xx
-      message =
-        error.response.data?.detail ||
-        error.response.data?.message ||
-        `Error ${error.response.status}: ${error.response.statusText}`
-    } else if (error.request) {
-      // Request made but no response received
-      message = 'No response from server. Please check your internet connection.'
-    } else if (error.message) {
-      // Something else happened
-      message = error.message
-    }
-
-    errorNotify(message)
-    console.error('Project Fetch Error:', error)
-  }
-}
-
 
   useEffect(() => {
-    // fetchUsers()
     fetchUserStats()
-  },[])
+  }, [])
 
-
-  if (isLoading) return <div>Loading...</div>;
-  if (isError) return <div>Error loading users</div>;
+  if (isError) return <div>Error loading users</div>
 
   return (
     <div className="flex h-screen bg-gray-50">
       <CustomToaster />
-      {/* Sidebar */}
-      {/* <AppSidebar currentPage="users" onNavigate={onNavigate} /> */}
-
+      
       {/* Main Content */}
       <div className="flex-1 flex flex-col">
-        {/* Header */}
-        
-
         {/* Content */}
-        <main className="flex-1 p-3">
-          {/* Controls */}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                <span className="text-sm text-gray-600">All Users</span>
-                <Badge variant="secondary" className="bg-gray-100 text-xs h-4 px-2 rounded-md">
-                  {stats?.overview?.total_users}
-                </Badge>
-              </div>
-              <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-                <Filter className="w-3 h-3 mr-1" />
-                Filter
-              </Button>
+        <main className="flex-1 p-6">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Users</h1>
+              <p className="text-gray-600 mt-1">Manage your users and their permissions</p>
             </div>
             <Button
-              className="bg-[#35b083] hover:bg-[#2d9970] h-6 text-xs rounded-md"
+              className="bg-[#35b083] hover:bg-[#2d9970] text-white"
               onClick={() => setShowUserForm(true)}
             >
-              <Plus className="w-3 h-3 mr-1" />
+              <Plus className="w-4 h-4 mr-2" />
               Add User
             </Button>
           </div>
 
-          {/* Stats Cards */}
-          <div className="grid grid-cols-6 gap-3 mb-4">
-            <Card className="p-2 rounded-lg">
-              <CardContent className="p-0">
-                <div className="text-lg font-bold text-gray-900">{stats?.overview?.total_users}</div>
-                <div className="text-xs text-gray-600">Total Users</div>
-              </CardContent>
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            {/* Project Managers */}
+            <Card className="p-4 bg-gradient-to-r from-purple-50 to-violet-50 border-0 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                  <Award className="w-5 h-5 text-purple-600" />
+                </div>
+                <div>
+                  {statsLoading ? (
+                    <div className="space-y-1">
+                      <Skeleton className="h-5 w-12" />
+                      <Skeleton className="h-3 w-16" />
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-2xl font-bold text-gray-900">{getRoleCount("manager")}</p>
+                      <p className="text-sm text-gray-600">Project Managers</p>
+                    </>
+                  )}
+                </div>
+              </div>
             </Card>
-            <Card className="p-2 rounded-lg">
-              <CardContent className="p-0">
-                <div className="text-lg font-bold text-purple-600">{getRoleCount("manager")}</div>
-                <div className="text-xs text-gray-600">Managers</div>
-              </CardContent>
+
+            {/* Translators */}
+            <Card className="p-4 bg-gradient-to-r from-blue-50 to-cyan-50 border-0 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <Globe className="w-5 h-5 text-blue-600" />
+                </div>
+                <div>
+                  {statsLoading ? (
+                    <div className="space-y-1">
+                      <Skeleton className="h-5 w-12" />
+                      <Skeleton className="h-3 w-16" />
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-2xl font-bold text-gray-900">{getRoleCount("translator")}</p>
+                      <p className="text-sm text-gray-600">Translators</p>
+                    </>
+                  )}
+                </div>
+              </div>
             </Card>
-            <Card className="p-2 rounded-lg">
-              <CardContent className="p-0">
-                <div className="text-lg font-bold text-blue-600">{getRoleCount("translator")}</div>
-                <div className="text-xs text-gray-600">Translators</div>
-              </CardContent>
-            </Card>
-            <Card className="p-2 rounded-lg">
-              <CardContent className="p-0">
-                <div className="text-lg font-bold text-green-600">{getRoleCount("vendor")}</div>
-                <div className="text-xs text-gray-600">Vendors</div>
-              </CardContent>
-            </Card>
-            <Card className="p-2 rounded-lg">
-              <CardContent className="p-0">
-                <div className="text-lg font-bold text-orange-600">{getRoleCount("client")}</div>
-                <div className="text-xs text-gray-600">Clients</div>
-              </CardContent>
-            </Card>
-            <Card className="p-2 rounded-lg">
-              <CardContent className="p-0">
-                <div className="text-lg font-bold text-gray-900">{stats?.overview?.total_projects || totalProjects}</div>
-                <div className="text-xs text-gray-600">Total Projects</div>
-              </CardContent>
+
+            {/* Reviewers */}
+            <Card className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-0 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                  <UserCheck className="w-5 h-5 text-green-600" />
+                </div>
+                <div>
+                  {statsLoading ? (
+                    <div className="space-y-1">
+                      <Skeleton className="h-5 w-12" />
+                      <Skeleton className="h-3 w-16" />
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-2xl font-bold text-gray-900">{getRoleCount("reviewer")}</p>
+                      <p className="text-sm text-gray-600">Reviewers</p>
+                    </>
+                  )}
+                </div>
+              </div>
             </Card>
           </div>
 
           {/* Users Table */}
-          <UsersTable users={data} onEdit={handleEditUser} onDelete={handleDeleteUser} />
+          <UsersTable 
+            users={filteredUsers} 
+            onEdit={handleEditUser} 
+            onDelete={handleDeleteUser}
+            isLoading={usersLoading}
+          />
         </main>
       </div>
 
@@ -312,5 +233,4 @@ const fetchUsers = async () => {
   )
 }
 
-
-export default UsersPage;
+export default UsersPage

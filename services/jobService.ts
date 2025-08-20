@@ -124,11 +124,8 @@ export async function createJob(jobPayloadData: JobBasicStepPayload): Promise<Jo
   return apiRequest('/jobs/create/', 'POST', jobPayloadData)
 }
 
-
-
-
 export async function getJobDetails(jobId: number): Promise<JobDetailsResponse> {
-  return apiRequest(`/jobs/${jobId}`, 'GET');
+  return apiRequest(`/jobs/${jobId}/`, 'GET');
 }
 
 export async function uploadDocument(file: File): Promise<any> {
@@ -138,33 +135,32 @@ formData.append('name', Math.random().toString(36).substring(2, 12));
   return apiRequest('/documents/upload/', 'POST', formData);
 }
 
-
 export async function updateJobSourceFile(payload: SourceFileUpdatePayload): Promise<any> {
   return apiRequest('/jobs/source-file-update/', 'POST', payload);
 }
 
-
-
-
-
 export async function updateJobTermBaseConfig(jobId: number, payload: CreateTermBasePayload): Promise<any> {
   return apiRequest(`/jobs/${jobId}/term-base/update/`, 'POST', payload);
 }
-
 
 // Create Style Guide For A Job
 export async function createStyleGuide(jobId: number, payload: CreateStyleGuidePayload): Promise<any> {
   return apiRequest(`/jobs/${jobId}/style-guide/create/`, 'POST', payload);
 }
 
-
 export async function getAiProviders(): Promise<aiProvider> {
   return apiRequest('/ai-providers/list/', 'GET');
 }
 
-
-
-
 export async function createAiJob(jobId: number, payload: JobAgentConfigPayload): Promise<any> {
   return apiRequest(`/jobs/${jobId}/agent/create/`, 'POST', payload);
+}
+
+export async function getJobStats(): Promise<{
+  total_jobs: number;
+  in_progress: number;
+  completed: number;
+  pending: number;
+}> {
+  return apiRequest('/jobs/stats/', 'GET')
 }

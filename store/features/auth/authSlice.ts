@@ -11,7 +11,7 @@ const initialState: AuthState = {
   isAuthenticated: false,
   token: null,
   user: null,
-  refreshToken: null,
+  refreshToken: null
 }
 
 const authSlice = createSlice({
