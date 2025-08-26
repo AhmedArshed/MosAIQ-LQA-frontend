@@ -1,15 +1,25 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Trash2, Eye } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
 interface ActionButtonsProps {
   onEdit: () => void
   onDelete: () => void
+  onReview: () => void
 }
 
-export function ActionButtons({ onEdit, onDelete }: ActionButtonsProps) {
+export function ActionButtons({ onEdit, onDelete, onReview }: ActionButtonsProps) {
   return (
     <div className="flex items-center gap-2">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={onReview}
+        className="h-8 w-8 p-0 hover:bg-blue-50 hover:text-blue-600"
+        title="Review LQA"
+      >
+        <Eye className="h-4 w-4 text-gray-600" />
+      </Button>
       <Button
         variant="ghost"
         size="sm"
