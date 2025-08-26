@@ -178,7 +178,7 @@ export async function getProjectTermBaseTemplates(projectId: string): Promise<Pr
 }
 
 export async function getProjectStyleGuideTemplates(projectId: string): Promise<ProjectStyleGuideTemplateListResponse> {
-  return apiRequest(`/projects/${projectId}/style-guide-template/list/`, 'GET')
+  return apiRequest(`/projects/${projectId}/style-guide/list/`, 'GET')
 }
 
 export async function getUserProjectVisits(): Promise<RecentProjects> {

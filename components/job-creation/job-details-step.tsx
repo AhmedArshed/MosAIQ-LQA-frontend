@@ -30,6 +30,8 @@ interface JobDetailsStepProps {
     excludeLocked: boolean;
     headers: string[];
     uploadedFileId?: number;
+    selectedSheet?: string;
+    sheets?: string[];
   };
   onChange: (data: any) => void;
 }
@@ -172,6 +174,7 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
       // Upload file to server
       const uploadRes = await uploadDocument(file);
       const uploadedFileId = uploadRes?.data?.id || uploadRes?.id;
+      const sheets = uploadRes?.data?.sheets || uploadRes?.sheets || [];
 
       if (!uploadedFileId) {
         throw new Error("Failed to get uploaded file ID");
@@ -188,6 +191,8 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
         targetColumn: "",
         excludeLocked: false,
         uploadedFileId: uploadedFileId,
+        sheets: sheets,
+        selectedSheet: sheets.length > 0 ? sheets[0] : undefined,
       });
     } catch (err) {
       console.error('File upload error:', err);
@@ -217,6 +222,61 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
         <p className="text-sm text-gray-600">Upload your file and configure basic job settings</p>
       </CardHeader>
       <CardContent className="space-y-6">
+        {/* Language Selection - Moved above file upload */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="sourceLanguage" className="text-sm font-medium text-gray-700">
+              Source Language *
+            </Label>
+            <Select
+              value={String(data.sourceLanguage)}
+              onValueChange={(value) => onChange({ ...data, sourceLanguage: value })}
+              disabled={loading || !!error}
+            >
+              <SelectTrigger className="h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]">
+                <SelectValue placeholder={loading ? "Loading..." : error ? error : "Select source language"} />
+              </SelectTrigger>
+              <SelectContent>
+                {languages.map((lang) => (
+                  <SelectItem 
+                    key={lang.id} 
+                    value={String(lang.id)}
+                    disabled={String(lang.id) === String(data.targetLanguage)}
+                  >
+                    {lang.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="targetLanguage" className="text-sm font-medium text-gray-700">
+              Target Language *
+            </Label>
+            <Select
+              value={String(data.targetLanguage)}
+              onValueChange={(value) => onChange({ ...data, targetLanguage: value })}
+              disabled={loading || !!error}
+            >
+              <SelectTrigger className="h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]">
+                <SelectValue placeholder={loading ? "Loading..." : error ? error : "Select target language"} />
+              </SelectTrigger>
+              <SelectContent>
+                {languages.map((lang) => (
+                  <SelectItem 
+                    key={lang.id} 
+                    value={String(lang.id)}
+                    disabled={String(lang.id) === String(data.sourceLanguage)}
+                  >
+                    {lang.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         {/* File Upload Section */}
         <div className="space-y-3">
           <Label className="text-sm font-medium text-gray-700">Source File *</Label>
@@ -291,53 +351,6 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
           )}
         </div>
 
-        {/* Language Selection - Moved right after file upload */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="sourceLanguage" className="text-sm font-medium text-gray-700">
-              Source Language *
-            </Label>
-            <Select
-              value={String(data.sourceLanguage)}
-              onValueChange={(value) => onChange({ ...data, sourceLanguage: value })}
-              disabled={loading || !!error}
-            >
-              <SelectTrigger className="h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]">
-                <SelectValue placeholder={loading ? "Loading..." : error ? error : "Select source language"} />
-              </SelectTrigger>
-              <SelectContent>
-                {languages.map((lang) => (
-                  <SelectItem key={lang.id} value={String(lang.id)}>
-                    {lang.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="targetLanguage" className="text-sm font-medium text-gray-700">
-              Target Language *
-            </Label>
-            <Select
-              value={String(data.targetLanguage)}
-              onValueChange={(value) => onChange({ ...data, targetLanguage: value })}
-              disabled={loading || !!error}
-            >
-              <SelectTrigger className="h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]">
-                <SelectValue placeholder={loading ? "Loading..." : error ? error : "Select target language"} />
-              </SelectTrigger>
-              <SelectContent>
-                {languages.map((lang) => (
-                  <SelectItem key={lang.id} value={String(lang.id)}>
-                    {lang.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
         {/* Column Mapping for Tabular Files */}
         {needsColumnMapping && data.headers.length > 0 && (
           <div className="space-y-4 border-t pt-6">
@@ -355,7 +368,11 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
                   </SelectTrigger>
                   <SelectContent>
                     {data.headers.map((header) => (
-                      <SelectItem key={header} value={header}>
+                      <SelectItem 
+                        key={header} 
+                        value={header}
+                        disabled={header === data.targetColumn}
+                      >
                         {header}
                       </SelectItem>
                     ))}
@@ -371,7 +388,11 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
                   </SelectTrigger>
                   <SelectContent>
                     {data.headers.map((header) => (
-                      <SelectItem key={header} value={header}>
+                      <SelectItem 
+                        key={header} 
+                        value={header}
+                        disabled={header === data.sourceColumn}
+                      >
                         {header}
                       </SelectItem>
                     ))}
@@ -402,14 +423,6 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
               : 'opacity-0 max-h-0 translate-y-2 overflow-hidden'
           }`}
         >
-          {showJobTitle && (
-            <div className="mb-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span className="text-sm text-green-700 font-medium">All required fields completed! You can now add a job name.</span>
-              </div>
-            </div>
-          )}
           <div className="space-y-2">
             <Label htmlFor="jobName" className="text-sm font-medium text-gray-700">
               Job Name *

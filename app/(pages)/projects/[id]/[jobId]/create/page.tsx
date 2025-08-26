@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Upload, Database, Palette, Bot } from "lucide-react"
+import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Upload, Database, Palette, Bot, Users } from "lucide-react"
 import { JobDetailsStep } from "@/components/job-creation/job-details-step"
 import { FileUploadStep } from "@/components/job-creation/file-upload-step"
 import { TermBaseStep } from "@/components/job-creation/term-base-step"
 import { StyleGuideStep } from "@/components/job-creation/style-guide-step"
+import { HumansConfigStep } from "@/components/job-creation/humans-config-step"
 import { ChooseModelsStep } from "@/components/job-creation/choose-models-step"
 // import { AppSidebar } from "@/components/app-sidebar"
 import { StepNavigation } from "@/components/job-creation/step-navigation"
@@ -100,6 +101,12 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
         batchSize: 50,
       },
     },
+
+    // Step 5: Humans Config
+    humans: {
+      translator: "",
+      reviewer: "",
+    },
   })
 
   const steps = [
@@ -108,12 +115,6 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
       subtitle: "Basic job information",
       icon: FileText,
       component: JobDetailsStep,
-    },
-    {
-      title: "File Upload",
-      subtitle: "Upload source files",
-      icon: Upload,
-      component: FileUploadStep,
     },
     {
       title: "Term Base",
@@ -128,7 +129,13 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
       component: StyleGuideStep,
     },
     {
-      title: "Choose Models",
+      title: "Human Config",
+      subtitle: "Configure human review",
+      icon: Users,
+      component: HumansConfigStep,
+    },
+    {
+      title: "AI Configuration",
       subtitle: "Configure AI agents",
       icon: Bot,
       component: ChooseModelsStep,
@@ -140,28 +147,12 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
       case 0:
         return formData.jobName && formData.sourceLanguage && formData.targetLanguage
       case 1:
-        const needsMapping =
-          formData.file &&
-          [".xlsx", ".csv", ".tsv"].some((ext) => formData.file?.name.toLowerCase().endsWith(ext.substring(1)))
-        const isXliff =
-          formData.file &&
-          [".mqxliff", ".mxliff", ".sdlxliff"].some((ext) =>
-            formData.file?.name.toLowerCase().endsWith(ext.substring(1)),
-          )
-
-        if (needsMapping) {
-          return formData.file && formData.sourceColumn && formData.targetColumn
-        } else if (isXliff) {
-          return formData.file // XLIFF files only need the file, excludeLocked is optional
-        } else {
-          return formData.file
-        }
-      case 2:
         if (!formData.termBase.isActive) return true
         return formData.termBase.file && formData.termBase.sourceHeader && formData.termBase.targetHeader
+      case 2:
+        return true // Style Guide is always valid for now
       case 3:
-        // return formData.styleGuide.styleGuidePrompt.trim().length > 0
-        return true
+        return formData.humans.translator && formData.humans.reviewer
       case 4:
         return (
           formData.models.agent1.provider &&
@@ -290,10 +281,12 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
   }
 
   const updateFormData = (stepData: any) => {
-    if (currentStep === 2) {
+    if (currentStep === 1) {
       setFormData({ ...formData, termBase: stepData })
-    } else if (currentStep === 3) {
+    } else if (currentStep === 2) {
       setFormData({ ...formData, styleGuide: stepData })
+    } else if (currentStep === 3) {
+      setFormData({ ...formData, humans: stepData })
     } else if (currentStep === 4) {
       setFormData({ ...formData, models: stepData })
     } else {
@@ -303,10 +296,12 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
 
   const getStepData = () => {
     switch (currentStep) {
-      case 2:
+      case 1:
         return formData.termBase
-      case 3:
+      case 2:
         return formData.styleGuide
+      case 3:
+        return formData.humans
       case 4:
         return formData.models
       default:

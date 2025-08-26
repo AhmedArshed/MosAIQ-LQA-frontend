@@ -2,13 +2,13 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Upload, Database, Palette, Bot, FolderOpen } from "lucide-react"
+import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Upload, Database, Palette, Bot, FolderOpen, Users } from "lucide-react"
 import { JobDetailsStep } from "./components/job-creation/job-details-step"
 import { FileUploadStep } from "./components/job-creation/file-upload-step"
 import { TermBaseStep } from "./components/job-creation/term-base-step"
 import { StyleGuideStep } from "./components/job-creation/style-guide-step"
+import { WorkflowStep } from "./components/job-creation/humans-config-step"
 import { ChooseModelsStep } from "./components/job-creation/choose-models-step"
-import { AdvancedSettingsStep } from "./components/job-creation/advanced-settings-step"
 import { StepNavigation } from "./components/job-creation/step-navigation"
 import { useRouter } from 'next/navigation'
 import { Badge } from "@/components/ui/badge"
@@ -18,7 +18,18 @@ interface JobCreationFlowProps {
   project: {
     id: number
     project_name: string
-    client: string
+    client: {
+      id: number
+      user_info: {
+        id: number
+        email: string
+        first_name: string
+        last_name: string
+      }
+      industry: string
+    }
+    source_languages: Array<{ id: number; name: string; code: string }>
+    target_languages: Array<{ id: number; name: string; code: string }>
   }
   onBack: () => void
   onSubmit: (data: any) => void
@@ -63,7 +74,14 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       isGenerating: false,
     },
 
-    // Step 4: Choose Models
+    // Step 4: Workflow
+    humanConfig: {
+      translator: "",
+      reviewer: "",
+      arbitrator: "",
+    },
+
+    // Step 5: Choose Models
     models: {
       agent1: {
         provider: "",
@@ -79,10 +97,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       },
     },
 
-    // Step 5: Advanced Settings
-    advancedSettings: {
-      // Placeholder for future advanced settings
-    },
+
   })
 
   const steps = [
@@ -105,29 +120,30 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       component: StyleGuideStep,
     },
     {
-      title: "AI Processing",
+      title: "Workflow",
+      subtitle: "Assign translators & reviewers",
+      icon: Users,
+      component: WorkflowStep,
+    },
+    {
+      title: "AI Configuration",
       subtitle: "Configure AI agents",
       icon: Bot,
       component: ChooseModelsStep,
-    },
-    {
-      title: "Workflow",
-      subtitle: "Fine-tune AI settings",
-      icon: Upload,
-      component: AdvancedSettingsStep,
     },
   ]
 
   const isStepValid = (step: number) => {
     switch (step) {
       case 0:
-        // Check if file upload, source language, and target language are filled
+        // Check if file upload, source language, target language, and column mapping are filled
         const hasFile = formData.file !== null
         const hasLanguages = formData.sourceLanguage && formData.targetLanguage
+        const hasColumnMapping = formData.sourceColumn && formData.targetColumn
         
-        // If all three are filled, also check for job name
+        // If file and languages are filled, also check for job name and column mapping
         if (hasFile && hasLanguages) {
-          return formData.jobName.trim().length > 0
+          return formData.jobName.trim().length > 0 && hasColumnMapping
         }
         
         // Otherwise, just check the basic requirements
@@ -136,17 +152,20 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
         if (!formData.termBase.isActive) return true
         return formData.termBase.file && formData.termBase.sourceHeader && formData.termBase.targetHeader
       case 2:
-        return formData.styleGuide.styleGuidePrompt.trim().length > 0
+        // Valid if either a template is selected OR there's a style guide prompt
+        const hasTemplate = !!formData.styleGuide.selectedTemplate
+        const hasPrompt = formData.styleGuide.styleGuidePrompt.trim().length > 0
+        console.log('Style Guide validation:', { hasTemplate, hasPrompt, selectedTemplate: formData.styleGuide.selectedTemplate, promptLength: formData.styleGuide.styleGuidePrompt.trim().length })
+        return hasTemplate || hasPrompt
       case 3:
+        return formData.humanConfig.translator && formData.humanConfig.reviewer
+      case 4:
         return (
           formData.models.agent1.provider &&
           formData.models.agent1.model &&
           formData.models.agent2.provider &&
           formData.models.agent2.model
         )
-      case 4:
-        // Advanced Settings step is always valid for now (empty)
-        return true
       default:
         return false
     }
@@ -175,35 +194,92 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
   }
 
   const handleFinalSubmission = async () => {
-    if (!isStepValid(currentStep)) return
+    console.log('handleFinalSubmission called')
+    console.log('Current step:', currentStep)
+    console.log('Is step valid:', isStepValid(currentStep))
+    
+    if (!isStepValid(currentStep)) {
+      console.log('Step validation failed')
+      return
+    }
 
     try {
+      console.log('Starting job creation...')
       setIsSubmitting(true)
       setSubmitError(null)
 
+      console.log('Form data for job creation:', formData)
+      console.log('Source column:', formData.sourceColumn)
+      console.log('Target column:', formData.targetColumn)
+      
       // Create job with all collected data
       const payload = {
-        name: formData.jobName,
-        source_language: formData.sourceLanguage,
-        target_language: formData.targetLanguage,
-        project: project.id,
+        job_name: formData.jobName,
+        source_language_id: Number(formData.sourceLanguage),
+        target_language_id: Number(formData.targetLanguage),
+        source_column: formData.sourceColumn,
+        target_column: formData.targetColumn,
+        file_upload_id: formData.uploadedFileId || 0,
+        ai1_provider_id: Number(formData.models.agent1.provider),
+        ai1_model_id: Number(formData.models.agent1.model),
+        ai2_provider_id: Number(formData.models.agent2.provider),
+        ai2_model_id: Number(formData.models.agent2.model),
+        project_id: project.id,
+        // Optional fields
+        ...(formData.termBase.selectedTemplate && { term_base_id: Number(formData.termBase.selectedTemplate) }),
+        ...(formData.styleGuide.selectedTemplate && { style_guide_id: Number(formData.styleGuide.selectedTemplate) }),
+        ...(formData.humanConfig.reviewer && { reviewer_id: Number(formData.humanConfig.reviewer) }),
+        ...(formData.humanConfig.translator && { translator_id: Number(formData.humanConfig.translator) }),
+        ...(formData.humanConfig.arbitrator && { arbitrator_id: Number(formData.humanConfig.arbitrator) }),
       }
 
+      console.log('Creating job with payload:', payload)
+
+      // Validate required fields
+      const requiredFields = [
+        'job_name', 'source_language_id', 'target_language_id', 
+        'source_column', 'target_column', 'file_upload_id', 
+        'ai1_provider_id', 'ai1_model_id', 'ai2_provider_id', 'ai2_model_id',
+        'project_id'
+      ]
+      
+      const missingFields = requiredFields.filter(field => !payload[field as keyof typeof payload])
+      if (missingFields.length > 0) {
+        console.log('Missing fields in payload:', missingFields)
+        console.log('Current payload:', payload)
+        throw new Error(`Missing required fields: ${missingFields.join(', ')}`)
+      }
+
+      // Additional validation for file upload
+      if (!formData.uploadedFileId) {
+        throw new Error('File upload ID is required. Please ensure a file has been uploaded.')
+      }
+
+      console.log('About to call createJob API...')
       const response = await createJob(payload)
+      console.log('Job creation response:', response)
 
       // Call the parent onSubmit with the created job data
+      const jobId = response?.data?.id || response?.id
       onSubmit({
         ...formData,
-        jobId: response.id,
+        jobId: jobId,
       })
 
     } catch (error) {
+      console.error('Job creation error:', error)
+      
       let userFriendlyMessage = "An unexpected error occurred. Please try again."
 
       if (error?.payload?.error?.details) {
         userFriendlyMessage = error.payload.error.details
+      } else if (error?.message) {
+        userFriendlyMessage = error.message
+      } else if (typeof error === 'string') {
+        userFriendlyMessage = error
       }
 
+      console.log('Setting error message:', userFriendlyMessage)
       setSubmitError(userFriendlyMessage)
     } finally {
       setIsSubmitting(false)
@@ -222,6 +298,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       console.log('Moving to step:', currentStep + 1);
     } else {
       // Final step - create job
+      console.log('On final step, calling handleFinalSubmission...')
       await handleFinalSubmission()
     }
   }
@@ -235,15 +312,19 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
   }
 
   const updateFormData = (stepData: any) => {
+    console.log('updateFormData called for step:', currentStep)
+    console.log('Step data received:', stepData)
+    
     if (currentStep === 1) {
       setFormData({ ...formData, termBase: stepData })
     } else if (currentStep === 2) {
       setFormData({ ...formData, styleGuide: stepData })
     } else if (currentStep === 3) {
-      setFormData({ ...formData, models: stepData })
+      setFormData({ ...formData, humanConfig: stepData })
     } else if (currentStep === 4) {
-      setFormData({ ...formData, advancedSettings: stepData })
+      setFormData({ ...formData, models: stepData })
     } else {
+      console.log('Updating step 0 data:', stepData)
       setFormData({ ...formData, ...stepData })
     }
   }
@@ -267,9 +348,9 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
     } else if (currentStep === 2) {
       return formData.styleGuide
     } else if (currentStep === 3) {
-      return formData.models
+      return formData.humanConfig
     } else if (currentStep === 4) {
-      return formData.advancedSettings
+      return formData.models
     } else {
       return formData
     }
@@ -354,17 +435,9 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
           <div className="w-full">
             {submitError && (
               <div className="bg-red-50 border border-red-400 text-red-700 px-4 py-3 rounded mb-6 shadow-sm">
-                <ul className="mt-2 pl-4 list-disc text-sm text-red-700">
-                  {Object.entries(submitError).map(([field, errors]: [string, any]) => (
-                    <li key={field}>
-                      <span className="font-semibold capitalize">{field.replace(/_/g, " ")}:</span>{" "}
-                      {Array.isArray(errors) ? errors.join(", ") : String(errors)}
-                      <span className="block text-gray-600 mt-1">
-                        {field === "name" && "Please choose a different job name. Job names must be unique."}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="text-sm text-red-700">
+                  {submitError}
+                </div>
               </div>
             )}
 
@@ -374,6 +447,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
                 data={getStepData()} 
                 onChange={updateFormData}
                 jobId={formData.jobId}
+                project={project}
               />
             </div>
 

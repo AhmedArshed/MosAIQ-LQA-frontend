@@ -58,10 +58,12 @@ interface FileUploadStepProps {
     includeHiddenRows: boolean
     excludeLocked: boolean
     headers: string[]
-    uploadedFileId?: number // must be number for API
+    uploadedFileId?: number
+    selectedSheet?: string
+    sheets?: string[]
   }
   onChange: (data: any) => void
-  jobId: number // <-- add jobId prop
+  jobId: number
 }
 
 export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
@@ -115,6 +117,7 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
       // Upload file to server
       const uploadRes = await uploadDocument(file)
       const uploadedFileId = uploadRes?.data?.id || uploadRes?.id
+      const sheets = uploadRes?.data?.sheets || uploadRes?.sheets || []
 
       if (!uploadedFileId) {
         throw new Error("Failed to get uploaded file ID")
@@ -129,6 +132,8 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
         targetColumn: "",
         excludeLocked: false,
         uploadedFileId: uploadedFileId,
+        sheets: sheets,
+        selectedSheet: sheets.length > 0 ? sheets[0] : undefined,
       })
     } catch (err) {
       console.error('File upload error:', err)
@@ -148,6 +153,8 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
       targetColumn: "",
       excludeLocked: false,
       uploadedFileId: undefined,
+      sheets: [],
+      selectedSheet: undefined,
     })
   }
 
@@ -223,6 +230,28 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
           <div className="space-y-3 border-t pt-3">
             <h4 className="text-sm font-medium text-gray-900">Column Mapping</h4>
 
+            {/* Sheet Selection */}
+            {data.sheets && data.sheets.length > 1 && (
+              <div>
+                <Label className="text-sm font-medium">Select Sheet *</Label>
+                <Select 
+                  value={data.selectedSheet} 
+                  onValueChange={(value) => onChange({ ...data, selectedSheet: value })}
+                >
+                  <SelectTrigger className="mt-1 h-8 rounded-md">
+                    <SelectValue placeholder="Select sheet" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {data.sheets.map((sheet) => (
+                      <SelectItem key={sheet} value={sheet}>
+                        {sheet}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-sm font-medium">Source Column *</Label>
@@ -257,16 +286,30 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
               </div>
             </div>
 
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="includeHidden"
-                checked={data.includeHiddenRows}
-                onCheckedChange={(checked) => onChange({ ...data, includeHiddenRows: checked as boolean })}
-              />
-              <Label htmlFor="includeHidden" className="text-sm">
-                Include hidden rows
-              </Label>
+            {/* Additional Options */}
+            <div className="space-y-2">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="includeHidden"
+                  checked={data.includeHiddenRows}
+                  onCheckedChange={(checked) => onChange({ ...data, includeHiddenRows: checked as boolean })}
+                />
+                <Label htmlFor="includeHidden" className="text-sm">
+                  Include Hidden Rows
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="excludeLocked"
+                  checked={data.excludeLocked}
+                  onCheckedChange={(checked) => onChange({ ...data, excludeLocked: checked as boolean })}
+                />
+                <Label htmlFor="excludeLocked" className="text-sm">
+                  Exclude Locked Segments
+                </Label>
+              </div>
             </div>
+
             <div className="pt-2">
               <Button
                 className="bg-[#35b083] hover:bg-[#2d9970] h-8 rounded-md text-xs"

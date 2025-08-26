@@ -3,10 +3,22 @@ import { apiRequest } from './api'
 
 
 export type JobBasicStepPayload = {
-    name: string
-    source_language: number
-    target_language: number
-    project : number
+    job_name: string
+    source_language_id: number
+    target_language_id: number
+    source_column: string
+    target_column: string
+    file_upload_id: number
+    ai1_provider_id: number
+    ai1_model_id: number
+    ai2_provider_id: number
+    ai2_model_id: number
+    project_id: number
+    term_base_id?: number
+    style_guide_id?: number
+    reviewer_id?: number
+    translator_id?: number
+    arbitrator_id?: number
 }
 
 
@@ -79,25 +91,62 @@ export type CreateStyleGuidePayload = {
 
 }
 
+export type StyleGuideUploadPayload = {
+  files: File[];
+  client_id: number;
+  source_language_id: number;
+  target_language_id: number;
+}
 
-export type aiProvider = {
-  data : {
-    id: number
-    name: string
-    created_at: string
-    updated_at: string
-    api_base_url: string
-    api_version: string
-    api_key: string
-    models: {
-      id: number
-      name: string
-      status: string
-      created_at: string
-      updated_at: string
-    }[]
+export type StyleGuideUploadResponse = {
+  success: boolean;
+  data?: {
+    id: number;
+    name: string;
+    files: Array<{
+      id: number;
+      name: string;
+      url: string;
+    }>;
+  };
+  message?: string;
+}
+
+export type StyleGuideUpdatePayload = {
+  is_saved: boolean;
+}
+
+export type StyleGuideUpdateResponse = {
+  success: boolean;
+  message?: string;
+}
+
+
+export type AiProvider = {
+  id: number
+  name: string
+  name_display: string
+  api_base_url: string
+  api_version: string
+  status: string
+  status_display: string
+  created_at: string
+  updated_at: string
+}
+
+export type AiProvidersResponse = {
+  status: string
+  message: string
+  data: {
+    count: number
+    next: string | null
+    previous: string | null
+    results: AiProvider[]
   }
-
+  meta: {
+    timestamp: string
+    request_id: string
+  }
 }
 
 
@@ -131,8 +180,84 @@ export async function getJobDetails(jobId: number): Promise<JobDetailsResponse> 
 export async function uploadDocument(file: File): Promise<any> {
   const formData = new FormData();
   formData.append('file', file);
-formData.append('name', Math.random().toString(36).substring(2, 12));
-  return apiRequest('/documents/upload/', 'POST', formData);
+  formData.append('name', Math.random().toString(36).substring(2, 12));
+  return apiRequest('/lqa/file-upload/', 'POST', formData);
+}
+
+export type TermBaseUploadPayload = {
+  file: File
+  client_id: number
+  source_language_id: number
+  target_language_id: number
+  custom_name?: string
+}
+
+export async function uploadTermBase(payload: TermBaseUploadPayload): Promise<any> {
+  const formData = new FormData();
+  formData.append('file', payload.file);
+  formData.append('client_id', payload.client_id.toString());
+  formData.append('source_language_id', payload.source_language_id.toString());
+  formData.append('target_language_id', payload.target_language_id.toString());
+  if (payload.custom_name) {
+    formData.append('custom_name', payload.custom_name);
+  }
+  console.log('Uploading term base with payload:', {
+    client_id: payload.client_id,
+    source_language_id: payload.source_language_id,
+    target_language_id: payload.target_language_id,
+    custom_name: payload.custom_name,
+    file_name: payload.file.name
+  });
+  return apiRequest('/term-base/upload/', 'POST', formData);
+}
+
+export type TermBaseListParams = {
+  client_id: number
+  source_language_id: number
+  target_language_id: number
+  include_data?: boolean
+}
+
+export type TermBase = {
+  id: number
+  name: string
+  version: string
+  entry_count: number
+  created_at: string
+  created_by: string
+  is_saved: boolean
+}
+
+export type TermBaseListResponse = {
+  success: boolean
+  client_id: string
+  source_language_id: string
+  target_language_id: string
+  available_term_bases: TermBase[]
+  count: number
+}
+
+export async function getTermBases(params: TermBaseListParams): Promise<TermBaseListResponse> {
+  const queryParams = new URLSearchParams({
+    client_id: String(params.client_id),
+    source_language_id: String(params.source_language_id),
+    target_language_id: String(params.target_language_id),
+  })
+  if (params.include_data) {
+    queryParams.append('include_data', 'true')
+  }
+  return apiRequest(`/term-base/list/?${queryParams.toString()}`, 'GET')
+}
+
+export type TermBaseUpdateTermsPayload = {
+  term_base_id: number
+  src_header: string
+  trg_header: string
+  is_saved: boolean
+}
+
+export async function updateTermBaseTerms(payload: TermBaseUpdateTermsPayload): Promise<any> {
+  return apiRequest('/term-base/update-terms/', 'PUT', payload)
 }
 
 export async function updateJobSourceFile(payload: SourceFileUpdatePayload): Promise<any> {
@@ -148,8 +273,88 @@ export async function createStyleGuide(jobId: number, payload: CreateStyleGuideP
   return apiRequest(`/jobs/${jobId}/style-guide/create/`, 'POST', payload);
 }
 
-export async function getAiProviders(): Promise<aiProvider> {
+// Upload Style Guide Files
+export async function uploadStyleGuide(payload: StyleGuideUploadPayload): Promise<StyleGuideUploadResponse> {
+  const formData = new FormData();
+  
+  // Append multiple files
+  payload.files.forEach((file) => {
+    formData.append('files', file);
+  });
+  
+  // Append required parameters
+  formData.append('client_id', payload.client_id.toString());
+  formData.append('source_language_id', payload.source_language_id.toString());
+  formData.append('target_language_id', payload.target_language_id.toString());
+  
+  console.log('Uploading style guide files:', {
+    client_id: payload.client_id,
+    source_language_id: payload.source_language_id,
+    target_language_id: payload.target_language_id,
+    file_count: payload.files.length,
+    file_names: payload.files.map(f => f.name)
+  });
+  
+  return apiRequest('/style-guide/upload/', 'POST', formData);
+}
+
+// Update Style Guide (Save Template)
+export async function updateStyleGuide(styleGuideId: number, payload: StyleGuideUpdatePayload): Promise<StyleGuideUpdateResponse> {
+  console.log('Updating style guide template:', {
+    style_guide_id: styleGuideId,
+    is_saved: payload.is_saved
+  });
+  
+  return apiRequest(`/style-guide/update/${styleGuideId}/`, 'PUT', payload);
+}
+
+export async function getAiProviders(): Promise<AiProvidersResponse> {
   return apiRequest('/ai-providers/list/', 'GET');
+}
+
+export type AiModelsParams = {
+  provider_name: string;
+}
+
+export type AiModel = {
+  id: number;
+  name: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type AiModelsResponse = {
+  status: string;
+  message: string;
+  data: {
+    provider: {
+      id: number;
+      name: string;
+      name_display: string;
+      status: string;
+    };
+    models: {
+      count: number;
+      next: string | null;
+      previous: string | null;
+      results: AiModel[];
+    };
+  };
+  meta: {
+    timestamp: string;
+    request_id: string;
+  };
+}
+
+export async function getAiModels(params: AiModelsParams): Promise<AiModelsResponse> {
+  const queryParams = new URLSearchParams({
+    provider_name: params.provider_name,
+  });
+  
+  console.log('Fetching AI models for provider:', params.provider_name);
+  
+  return apiRequest(`/ai-providers/models/?${queryParams.toString()}`, 'GET');
 }
 
 export async function createAiJob(jobId: number, payload: JobAgentConfigPayload): Promise<any> {

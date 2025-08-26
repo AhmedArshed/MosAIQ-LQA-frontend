@@ -35,7 +35,7 @@ export type User = {
     first_name: string
     last_name: string
     display_name?: string
-    role?:  "manager" | "admin" | "client" | "vendor"
+    role?:  "manager" | "admin" | "client" | "vendor" | "translator" | "reviewer"
     project_counter?: number
     status?: "active" | "inactive"
     profile: UserBasicProfile | VendorUserProfile | ClientUserProfile

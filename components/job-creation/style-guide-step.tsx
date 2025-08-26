@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Upload, FileText, X, Sparkles, Save } from "lucide-react"
-import { uploadDocument, createStyleGuide } from "@/services/jobService"
+import { uploadDocument, createStyleGuide, uploadStyleGuide, updateStyleGuide } from "@/services/jobService"
 import { getProjectStyleGuideTemplates } from "@/services/projectService"
 
 interface StyleGuideStepProps {
@@ -20,9 +20,18 @@ interface StyleGuideStepProps {
     styleGuidePrompt: string
     selectedTemplate: string
     isGenerating: boolean
+    uploadedFileIds?: number[]
   }
   onChange: (data: any) => void
-  jobId : number
+  jobId: number
+  project?: {
+    id: number
+    client: {
+      id: number
+    }
+    source_languages: Array<{ id: number }>
+    target_languages: Array<{ id: number }>
+  }
 }
 
 // Mock saved templates
@@ -33,6 +42,7 @@ const mockTemplates = [
     prompt:
       "Use formal, professional tone. Avoid contractions. Use third person perspective. Maintain consistent terminology for technical terms. Follow AP style guide for punctuation and capitalization.",
     createdAt: "2024-01-15",
+    createdBy: "admin@gmail.com",
   },
   {
     id: "2",
@@ -40,6 +50,7 @@ const mockTemplates = [
     prompt:
       "Use conversational, friendly tone. Include contractions where natural. Use active voice. Keep sentences concise and engaging. Use brand-specific terminology consistently.",
     createdAt: "2024-01-10",
+    createdBy: "admin@gmail.com",
   },
   {
     id: "3",
@@ -47,38 +58,42 @@ const mockTemplates = [
     prompt:
       "Use clear, precise language. Define technical terms on first use. Use numbered lists for procedures. Maintain consistent formatting. Use imperative mood for instructions.",
     createdAt: "2024-01-05",
+    createdBy: "admin@gmail.com",
   },
 ]
 
-export function StyleGuideStep({ jobId, data, onChange, projectId }: StyleGuideStepProps & { projectId?: number }) {
+export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideStepProps) {
   const [dragActive, setDragActive] = useState(false)
   const [showSaveDialog, setShowSaveDialog] = useState(false)
   const [templateName, setTemplateName] = useState("")
   const [savedTemplates, setSavedTemplates] = useState(mockTemplates)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
 
   useEffect(() => {
     async function fetchTemplates() {
-      if (!projectId) return
+      if (!project?.id) return
       try {
-        const res = await getProjectStyleGuideTemplates(projectId)
+        const res = await getProjectStyleGuideTemplates(project.id.toString())
         // Map API response to template format
-        const mapTemplate = (t: any) => ({
-          id: String(t.id),
-          name: t.name,
-          prompt: t.prompt || t.text || "",
-          createdAt: t.createdAt || t.created_at || new Date().toISOString().split("T")[0]
-        })
+              const mapGlossary = (t: any) => ({
+        id: String(t.id),
+        name: t.name,
+        prompt: t.prompt || t.text || "",
+        createdAt: t.createdAt || t.created_at || new Date().toISOString().split("T")[0],
+        createdBy: t.createdBy || t.created_by || t.created_by_name || 'Unknown'
+      })
         if (Array.isArray(res)) {
-          setSavedTemplates(res.map(mapTemplate))
+          setSavedTemplates(res.map(mapGlossary))
         } else if (Array.isArray(res?.data)) {
-          setSavedTemplates(res.data.map(mapTemplate))
+          setSavedTemplates(res.data.map(mapGlossary))
         }
       } catch (err) {
         setSavedTemplates(mockTemplates)
       }
     }
     fetchTemplates()
-  }, [projectId])
+  }, [project?.id])
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault()
@@ -101,28 +116,49 @@ export function StyleGuideStep({ jobId, data, onChange, projectId }: StyleGuideS
     }
   }
 
-  const handleFileSelect = async (file: File) => {
+  const handleFileSelect = async (files: File[]) => {
+    if (!project) {
+      setUploadError("Project data is required for upload");
+      return;
+    }
+
     setUploading(true);
     setUploadError(null);
 
     try {
-      // Upload file to server
-      const uploadRes = await uploadDocument(file);
-      const uploadedFileId = uploadRes?.data?.id || uploadRes?.id;
+      // Upload files using the new style guide API
+      const uploadRes = await uploadStyleGuide({
+        files: files,
+        client_id: typeof project.client === 'object' ? project.client.id : project.client,
+        source_language_id: project.source_languages[0]?.id || 0,
+        target_language_id: project.target_languages[0]?.id || 0,
+      });
 
-      if (!uploadedFileId) {
-        throw new Error("Failed to get uploaded file ID");
+      if (!uploadRes.success) {
+        throw new Error(uploadRes.message || "Failed to upload style guide files");
       }
 
-      // Update form data with uploaded file info
+      // Update form data with uploaded files
       onChange({
         ...data,
-        files: [...data.files, file],
-        uploadedFileIds: [...(data.uploadedFileIds || []), uploadedFileId],
+        files: [...data.files, ...files],
+        uploadedFileIds: [...(data.uploadedFileIds || []), ...(uploadRes.data?.files?.map(f => f.id) || [])],
       });
+
+      // If we have a style guide ID from the upload response, save it as template
+      if (uploadRes.data?.id) {
+        try {
+          await updateStyleGuide(uploadRes.data.id, {
+            is_saved: true
+          });
+          console.log('Uploaded style guide saved as template:', uploadRes.data.id);
+        } catch (err) {
+          console.error('Error saving uploaded style guide as template:', err);
+        }
+      }
     } catch (err) {
-      console.error('File upload error:', err);
-      setUploadError("Failed to upload file. Please try again.");
+      console.error('Style guide upload error:', err);
+      setUploadError("Failed to upload style guide files. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -156,43 +192,60 @@ export function StyleGuideStep({ jobId, data, onChange, projectId }: StyleGuideS
   const handleSaveTemplate = async () => {
     if (!templateName.trim() || !data.styleGuidePrompt.trim()) return
 
-    // Call createStyleGuide with text payload
     try {
-      await createStyleGuide(jobId, {
+      // First create the style guide
+      const createResponse = await createStyleGuide(jobId, {
         src: "text",
         text: data.styleGuidePrompt,
         name: templateName
       })
+
+      // If creation is successful and we have a style guide ID, save it as template
+      if (createResponse?.data?.id) {
+        const styleGuideId = createResponse.data.id;
+        
+        // Save as template using the new API
+        await updateStyleGuide(styleGuideId, {
+          is_saved: true
+        });
+
+        console.log('Style guide saved as template successfully:', styleGuideId);
+      }
+
+      const newGlossary = {
+        id: createResponse?.data?.id?.toString() || Date.now().toString(),
+        name: templateName,
+        prompt: data.styleGuidePrompt,
+        createdAt: new Date().toISOString().split("T")[0],
+        createdBy: "Current User",
+      }
+
+      setSavedTemplates([newGlossary, ...savedTemplates])
+      setTemplateName("")
+      setShowSaveDialog(false)
     } catch (err) {
-      // Optionally handle error
+      console.error('Error saving style guide template:', err);
+      // Optionally handle error - could show a toast notification here
     }
-
-    const newTemplate = {
-      id: Date.now().toString(),
-      name: templateName,
-      prompt: data.styleGuidePrompt,
-      createdAt: new Date().toISOString().split("T")[0],
-    }
-
-    setSavedTemplates([newTemplate, ...savedTemplates])
-    setTemplateName("")
-    setShowSaveDialog(false)
   }
 
-  const handleSelectTemplate = async (templateId: string) => {
-    const template = savedTemplates.find((t) => t.id === templateId)
-    if (template) {
-      onChange({
-        ...data,
-        selectedTemplate: templateId,
-        styleGuidePrompt: template.prompt,
-      })
-      // Call createStyleGuide with template payload
-      try {
-        await createStyleGuide(jobId, {
-          src: "template",
-          style_guide: Number(templateId)
+  const handleSelectGlossary = async (glossaryId: string) => {
+    console.log('Glossary selected:', glossaryId)
+    const glossary = savedTemplates.find((t) => t.id === glossaryId)
+    if (glossary) {
+      console.log('Glossary found:', glossary)
+              onChange({
+          ...data,
+          selectedTemplate: glossaryId,
+          styleGuidePrompt: glossary.prompt,
         })
+        // Call createStyleGuide with glossary payload
+        try {
+          await createStyleGuide(jobId, {
+            name: glossary.name,
+            src: "glossary",
+            style_guide: Number(glossaryId)
+          })
       } catch (err) {
         // Optionally handle error
       }
@@ -214,24 +267,26 @@ export function StyleGuideStep({ jobId, data, onChange, projectId }: StyleGuideS
       {/* Template Selection */}
       <Card className="rounded-lg">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Use Saved Template</CardTitle>
+          <CardTitle className="text-base">Use Saved Style Guide</CardTitle>
         </CardHeader>
         <CardContent>
           <div>
-            <Label className="text-sm font-medium">Select Template (Optional)</Label>
-            <Select value={data.selectedTemplate} onValueChange={handleSelectTemplate}>
-              <SelectTrigger className="mt-1 h-8 rounded-md">
-                <SelectValue placeholder="Choose a saved style guide template" />
+            <Label className="text-sm font-medium">Select Style Guide (Optional)</Label>
+            <Select value={data.selectedTemplate} onValueChange={handleSelectGlossary}>
+              <SelectTrigger className="mt-1 h-10 rounded-md">
+                <SelectValue placeholder="Choose a saved style guide" />
               </SelectTrigger>
               <SelectContent>
-                {savedTemplates.map((template) => (
-                  <SelectItem key={template.id} value={template.id}>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{template.name}</span>
-                      <span className="text-xs text-gray-500">Created: {template.createdAt}</span>
-                    </div>
-                  </SelectItem>
-                ))}
+                                  {savedTemplates.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{template.name}</span>
+                        <span className="text-xs text-gray-500">
+                          Created: {template.createdAt} by {template.createdBy || 'Unknown'}
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
           </div>
@@ -254,10 +309,16 @@ export function StyleGuideStep({ jobId, data, onChange, projectId }: StyleGuideS
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          {uploadError && (
+            <div className="bg-red-50 border border-red-400 text-red-700 px-4 py-2 rounded text-sm">
+              {uploadError}
+            </div>
+          )}
+          
           <div
             className={`border-2 border-dashed rounded-lg p-4 text-center transition-colors ${
               dragActive ? "border-[#35b083] bg-[#35b083]/5" : "border-gray-300"
-            }`}
+            } ${uploading ? "opacity-50 pointer-events-none" : ""}`}
             onDragEnter={handleDrag}
             onDragLeave={handleDrag}
             onDragOver={handleDrag}
@@ -278,6 +339,15 @@ export function StyleGuideStep({ jobId, data, onChange, projectId }: StyleGuideS
               </label>
             </p>
             <p className="text-xs text-gray-500">Supported: PDF, DOC, DOCX, TXT</p>
+            
+            {uploading && (
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center justify-center gap-2">
+                  <div className="w-4 h-4 border-2 border-[#35b083] border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-sm text-gray-600">Uploading style guide files...</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {data.files.length > 0 && (
@@ -354,20 +424,20 @@ export function StyleGuideStep({ jobId, data, onChange, projectId }: StyleGuideS
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm" className="h-7 text-xs rounded-md bg-transparent">
                     <Save className="w-3 h-3 mr-1" />
-                    Save as Template
+                    Save as Style Guide
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
-                    <DialogTitle>Save Style Guide Template</DialogTitle>
+                    <DialogTitle>Save Style Guide</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
-                      <Label className="text-sm font-medium">Template Name</Label>
+                      <Label className="text-sm font-medium">Style Guide Name</Label>
                       <Input
                         value={templateName}
                         onChange={(e) => setTemplateName(e.target.value)}
-                        placeholder="Enter template name"
+                        placeholder="Enter style guide name"
                         className="mt-1 h-8 rounded-md"
                       />
                     </div>
@@ -386,7 +456,7 @@ export function StyleGuideStep({ jobId, data, onChange, projectId }: StyleGuideS
                         disabled={!templateName.trim()}
                         className="bg-[#35b083] hover:bg-[#2d9970] h-8 rounded-md"
                       >
-                        Save Template
+                        Save Style Guide
                       </Button>
                     </div>
                   </div>
