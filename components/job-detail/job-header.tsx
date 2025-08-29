@@ -27,7 +27,7 @@ export function JobHeader({ job, onBack }: JobHeaderProps) {
           </Button>
           <div>
             <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
-              <span>Jobs</span>
+              <span>Translation Projects</span>
               <span>›</span>
               <span className="text-gray-900 font-medium">Job Details</span>
             </div>

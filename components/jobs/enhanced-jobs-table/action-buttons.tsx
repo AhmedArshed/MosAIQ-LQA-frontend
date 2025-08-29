@@ -1,41 +1,85 @@
-import { Pencil, Trash2, Eye } from 'lucide-react'
+import { Pencil, Trash2, Eye, UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface ActionButtonsProps {
   onEdit: () => void
   onDelete: () => void
   onReview: () => void
+  onTranslator?: () => void
 }
 
-export function ActionButtons({ onEdit, onDelete, onReview }: ActionButtonsProps) {
+export function ActionButtons({ onEdit, onDelete, onReview, onTranslator }: ActionButtonsProps) {
   return (
-    <div className="flex items-center gap-2">
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onReview}
-        className="h-8 w-8 p-0 hover:bg-blue-50 hover:text-blue-600"
-        title="Review LQA"
-      >
-        <Eye className="h-4 w-4 text-gray-600" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onEdit}
-        className="h-8 w-8 p-0 hover:bg-gray-100"
-      >
-        <Pencil className="h-4 w-4 text-gray-600" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onDelete}
-        className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
-      >
-        <Trash2 className="h-4 w-4 text-gray-600" />
-      </Button>
-    </div>
+    <TooltipProvider>
+      <div className="flex items-center gap-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onReview}
+              className="h-8 w-8 p-0 hover:bg-blue-50 hover:text-blue-600"
+            >
+              <Eye className="h-4 w-4 text-gray-600" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+            <p>Review LQA - Open LQA reviewer interface</p>
+          </TooltipContent>
+        </Tooltip>
+        
+        {onTranslator && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onTranslator}
+                className="h-8 w-8 p-0 hover:bg-green-50 hover:text-green-600"
+              >
+                <UserCheck className="h-4 w-4 text-gray-600" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+              <p>Translator Review - Open translator interface</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+        
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onEdit}
+              className="h-8 w-8 p-0 hover:bg-gray-100"
+            >
+              <Pencil className="h-4 w-4 text-gray-600" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+            <p>Edit Job - Modify job details and settings</p>
+          </TooltipContent>
+        </Tooltip>
+        
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onDelete}
+              className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+            >
+              <Trash2 className="h-4 w-4 text-gray-600" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+            <p>Delete Job - Remove job from the system</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </TooltipProvider>
   )
 } 

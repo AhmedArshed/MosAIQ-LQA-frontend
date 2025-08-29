@@ -1,0 +1,62 @@
+"use client"
+
+import { TranslatorReviewer } from '@/components/job-reviewer/TranslatorReviewer'
+import { useParams } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { CustomToaster } from "@/components/CustomToaster"
+import { useAppSelector } from '@/store/hooks'
+
+export default function TranslatorReviewPage() {
+  const params = useParams()
+  const jobId = params.id as string
+  const pathname = usePathname()
+  const router = useRouter()
+  const { isAuthenticated, token } = useAppSelector((state) => state.auth)
+  const [isClient, setIsClient] = useState(false)
+
+  // Handle client-side rendering
+  useEffect(() => {
+    setIsClient(true)
+  }, [])
+
+  // Handle authentication for translator page
+  useEffect(() => {
+    if (isClient && (!isAuthenticated || !token)) {
+      router.replace('/login')
+      return
+    }
+  }, [isAuthenticated, token, router, isClient])
+
+  // Show loading while client-side rendering or authentication check
+  if (!isClient || !isAuthenticated || !token) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Mock data - replace with actual API calls
+  const jobData = {
+    jobId: jobId,
+    jobName: "Sample Translation Job",
+    fileName: "LQE_Samples_FR_before SME.xlsx"
+  }
+
+  return (
+    <>
+      <CustomToaster />
+      <div className="h-screen w-screen overflow-hidden">
+        <TranslatorReviewer 
+          jobId={jobData.jobId}
+          jobName={jobData.jobName}
+          fileName={jobData.fileName}
+        />
+      </div>
+    </>
+  )
+} 

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/progress-bar'
 import { StagePipeline } from '@/components/stage-pipeline'
-import { ActionButtons } from '../../projects/enhanced-table/action-buttons'
+import { ActionButtons } from './action-buttons'
 
 interface StageData {
   name: string
@@ -129,6 +129,9 @@ export const jobColumns: ColumnDef<Job>[] = [
           }}
           onDelete={() => {
             console.log('Delete job:', job.id)
+          }}
+          onReview={() => {
+            window.location.href = `/jobs/${job.id}/review`
           }}
         />
       )

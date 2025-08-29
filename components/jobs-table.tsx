@@ -6,12 +6,11 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X } from "lucide-react"
+import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, Pencil } from "lucide-react"
 import { StatusBadge } from "./status-badge"
-import { ProgressBar } from "./progress-bar"
 import { CompactStagePipeline } from "./compact-stage-pipeline"
 import { StagePopup } from "./stage-popup"
-import { ActionButtons } from "./jobs/enhanced-jobs-table/action-buttons"
+import { StageDropdown } from "./jobs/enhanced-jobs-table/stage-dropdown"
 import { ConfirmationModal } from "./jobs/enhanced-jobs-table/confirmation-modal"
 import { EditModal } from "./jobs/enhanced-jobs-table/edit-modal"
 import Link from "next/link"
@@ -36,7 +35,6 @@ interface Job {
   language: string
   stages: StageData[]
   status: "pending" | "in-progress" | "review" | "completed" | "on-hold"
-  progress: number
 }
 
 interface PaginationInfo {
@@ -49,8 +47,6 @@ interface PaginationInfo {
   next_page: number | null;
   previous_page: number | null;
 }
-
-
 
 interface JobsTableProps {
   jobs: Job[];
@@ -75,7 +71,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [columnFilters, setColumnFilters] = useState<any[]>([]);
-
 
   const handleStageClick = (stage: StageData) => {
     setSelectedStage(stage);
@@ -110,8 +105,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
           );
         case 'status':
           return job.status.toLowerCase() === filter.value.toLowerCase();
-        case 'progress':
-          return job.progress >= filter.value;
         default:
           return true;
       }
@@ -132,7 +125,26 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
     setBulkDeleteModalOpen(true);
   };
 
-
+  const handleStageAction = (stage: StageData) => {
+    // Handle different stage actions based on stage name
+    switch (stage.name.toLowerCase()) {
+      case 'reviewer 1':
+        window.open(`/review/${selectedJob?.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+        break;
+      case 'translator':
+        window.open(`/translator/${selectedJob?.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+        break;
+      case 'reviewer 2':
+        window.open(`/reviewer2/${selectedJob?.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+        break;
+      case 'arbitrator':
+        // Handle arbitrator action
+        console.log('Arbitrator action for job:', selectedJob?.id)
+        break;
+      default:
+        console.log('Unknown stage:', stage.name)
+    }
+  };
 
   const currentOrderBy = orderBy;
   const currentOrderDirection = orderDirection;
@@ -162,8 +174,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
               </Button>
             </div>
           )}
-
-
 
           {/* Active Filters */}
           {columnFilters.length > 0 && (
@@ -201,13 +211,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
             </div>
           )}
 
-          
-
-
-
-          
-
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto pb-20">
             <table className="w-full h-[calc(100vh-800px)]">
               <thead>
                 {(() => {
@@ -218,7 +222,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       { id: 'language', isPlaceholder: false, column: { getCanSort: () => false } },
                       { id: 'stages', isPlaceholder: false, column: { getCanSort: () => false } },
                       { id: 'status', isPlaceholder: false, column: { getCanSort: () => false } },
-                      { id: 'progress', isPlaceholder: false, column: { getCanSort: () => false } },
                       { id: 'actions', isPlaceholder: false, column: { getCanSort: () => false } }
                     ]
                   };
@@ -229,22 +232,22 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       <tr className="border-b border-gray-200 bg-gray-50">
                         <th className="w-[40px] px-4 py-3">
                           <div className="flex items-center">
-                                                         <input
-                               type="checkbox"
-                               className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
-                               checked={selectedRows === filteredJobs.length && filteredJobs.length > 0}
-                               onChange={(e) => {
-                                 if (e.target.checked) {
-                                   const newSelection: any = {};
-                                   filteredJobs.forEach((job, index) => {
-                                     newSelection[index] = true;
-                                   });
-                                   setRowSelection(newSelection);
-                                 } else {
-                                   setRowSelection({});
-                                 }
-                               }}
-                             />
+                            <input
+                              type="checkbox"
+                              className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
+                              checked={selectedRows === filteredJobs.length && filteredJobs.length > 0}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  const newSelection: any = {};
+                                  filteredJobs.forEach((job, index) => {
+                                    newSelection[index] = true;
+                                  });
+                                  setRowSelection(newSelection);
+                                } else {
+                                  setRowSelection({});
+                                }
+                              }}
+                            />
                           </div>
                         </th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
@@ -273,11 +276,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Status</div>
-                          </div>
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
-                          <div className="flex items-center justify-between">
-                            <div>Progress</div>
                           </div>
                         </th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
@@ -365,23 +363,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               <option value="on-hold">On Hold</option>
                             </select>
                           </th>
-                          <th className="px-4 py-2">
-                            <input
-                              type="number"
-                              min="0"
-                              max="100"
-                              className="border rounded px-2 py-1 text-xs w-full"
-                              placeholder="Min progress %"
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                if (value) {
-                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'progress'), { id: 'progress', value: parseInt(value) }]);
-                                } else {
-                                  setColumnFilters(prev => prev.filter(f => f.id !== 'progress'));
-                                }
-                              }}
-                            />
-                          </th>
                           <th className="px-4 py-2"></th> {/* Actions column */}
                         </tr>
                       )}
@@ -423,16 +404,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         <Skeleton className="h-6 w-20 rounded-full" />
                       </td>
                       <td className="px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <Skeleton className="h-2 w-12 rounded-full" />
-                          <Skeleton className="h-3 w-8" />
-                        </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-1">
-                          <Skeleton className="h-8 w-8 rounded" />
-                          <Skeleton className="h-8 w-8 rounded" />
-                        </div>
+                        <Skeleton className="h-8 w-8 rounded" />
                       </td>
                     </tr>
                   ))
@@ -493,15 +465,84 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
-                          <ProgressBar progress={job.progress} className="w-12" />
-                          <span className="text-xs text-gray-600 w-8">{job.progress}%</span>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    window.open(`/review/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                                  }}
+                                  className="h-8 w-8 p-0 hover:bg-blue-50 hover:text-blue-600"
+                                >
+                                  <Eye className="h-4 w-4 text-gray-600" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+                                <p>Review LQA - Open LQA reviewer interface</p>
+                              </TooltipContent>
+                            </Tooltip>
+                            
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    window.open(`/translator/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                                  }}
+                                  className="h-8 w-8 p-0 hover:bg-green-50 hover:text-green-600"
+                                >
+                                  <UserCheck className="h-4 w-4 text-gray-600" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+                                <p>Translator Review - Open translator interface</p>
+                              </TooltipContent>
+                            </Tooltip>
+                            
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEdit(job)}
+                                  className="h-8 w-8 p-0 hover:bg-gray-100"
+                                >
+                                  <Pencil className="h-4 w-4 text-gray-600" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+                                <p>Edit Job - Modify job details and settings</p>
+                              </TooltipContent>
+                            </Tooltip>
+                            
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDelete(job)}
+                                  className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 className="h-4 w-4 text-gray-600" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+                                <p>Delete Job - Remove job from the system</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                          
+                          <StageDropdown
+                            stages={job.stages}
+                            onStageClick={(stage) => {
+                              setSelectedJob(job);
+                              handleStageAction(stage);
+                            }}
+                          />
                         </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <ActionButtons
-                          onEdit={() => handleEdit(job)}
-                          onDelete={() => handleDelete(job)}
-                        />
                       </td>
                     </tr>
                   ))

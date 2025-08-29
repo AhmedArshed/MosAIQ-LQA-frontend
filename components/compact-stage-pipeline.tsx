@@ -31,6 +31,29 @@ const FIXED_STAGES = [
 ]
 
 export function CompactStagePipeline({ stages, onStageClick }: CompactStagePipelineProps) {
+  const getCurrentStage = () => {
+    // Find the first stage that is in-progress
+    const inProgressStage = stages.find(s => s.status === 'in-progress')
+    if (inProgressStage) {
+      return inProgressStage
+    }
+    
+    // If no in-progress stage, find the first pending stage
+    const pendingStage = stages.find(s => s.status === 'pending')
+    if (pendingStage) {
+      return pendingStage
+    }
+    
+    // If all stages are completed, return the last stage
+    const completedStages = stages.filter(s => s.status === 'completed')
+    if (completedStages.length > 0) {
+      return completedStages[completedStages.length - 1]
+    }
+    
+    // Fallback to first stage
+    return stages[0] || null
+  }
+
   const getStageStatus = (stageName: string) => {
     const stage = stages.find(s => s.name === stageName)
     return stage?.status || 'pending'
@@ -62,56 +85,58 @@ export function CompactStagePipeline({ stages, onStageClick }: CompactStagePipel
     }
   }
 
+  const currentStage = getCurrentStage()
+  
+  if (!currentStage) {
+    return <div className="text-sm text-gray-500">No stages available</div>
+  }
+
+  // Find the fixed stage configuration for the current stage
+  const fixedStageConfig = FIXED_STAGES.find(fs => fs.name === currentStage.name)
+  
+  if (!fixedStageConfig) {
+    return <div className="text-sm text-gray-500">{currentStage.name}</div>
+  }
+
+  const StageIcon = fixedStageConfig.icon
+  const status = currentStage.status
+
   return (
     <TooltipProvider>
-      <div className="flex items-center gap-1">
-        {FIXED_STAGES.map((fixedStage, index) => {
-          const status = getStageStatus(fixedStage.name)
-          const stage = stages.find(s => s.name === fixedStage.name)
-          const StageIcon = fixedStage.icon
-          
-          return (
-            <div key={fixedStage.key} className="flex items-center">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    className={`flex items-center justify-center w-6 h-6 rounded-full border transition-all hover:scale-110 ${getStageColor(status, fixedStage)} ${
-                      onStageClick ? 'cursor-pointer' : 'cursor-default'
-                    }`}
-                    onClick={() => stage && onStageClick?.(stage)}
-                    disabled={!onStageClick}
-                  >
-                    {getStageIcon(status, StageIcon, fixedStage)}
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-xs">
-                  <div className="space-y-1">
-                    <div className="font-medium">{fixedStage.name}</div>
-                    {stage && (
-                      <>
-                        <div className="text-xs text-gray-500">
-                          Tasks: {stage.completedTasks}/{stage.totalTasks}
-                        </div>
-                        {stage.agents.length > 0 && (
-                          <div className="text-xs text-gray-500">
-                            Agents: {stage.agents.map(agent => 
-                              `${agent.name} (${agent.completed}/${agent.total})`
-                            ).join(', ')}
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </TooltipContent>
-              </Tooltip>
-
-              {/* Pipeline connector */}
-              {index < FIXED_STAGES.length - 1 && (
-                <div className="w-2 h-px bg-gray-300 mx-1"></div>
+      <div className="flex items-center gap-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              className={`flex items-center justify-center w-6 h-6 rounded-full border transition-all hover:scale-110 ${getStageColor(status, fixedStageConfig)} ${
+                onStageClick ? 'cursor-pointer' : 'cursor-default'
+              }`}
+              onClick={() => onStageClick?.(currentStage)}
+              disabled={!onStageClick}
+            >
+              {getStageIcon(status, StageIcon, fixedStageConfig)}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="max-w-xs">
+            <div className="space-y-1">
+              <div className="font-medium">{currentStage.name}</div>
+              <div className="text-xs text-gray-500">
+                Status: {status.charAt(0).toUpperCase() + status.slice(1)}
+              </div>
+              <div className="text-xs text-gray-500">
+                Tasks: {currentStage.completedTasks}/{currentStage.totalTasks}
+              </div>
+              {currentStage.agents.length > 0 && (
+                <div className="text-xs text-gray-500">
+                  Agents: {currentStage.agents.map(agent => 
+                    `${agent.name} (${agent.completed}/${agent.total})`
+                  ).join(', ')}
+                </div>
               )}
             </div>
-          )
-        })}
+          </TooltipContent>
+        </Tooltip>
+        
+        <span className="text-sm font-medium text-gray-700">{currentStage.name}</span>
       </div>
     </TooltipProvider>
   )

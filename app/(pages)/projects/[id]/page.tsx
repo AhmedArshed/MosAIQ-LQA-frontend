@@ -83,17 +83,34 @@ function ProjectDetails() {
     jobsRaw = [
       {
         id: 'dummy-1',
-        name: 'Sample Job',
+        name: 'Sample Job 1',
         source_language: { name: 'English' },
+        target_language: { name: 'French' },
         stages: [
-          { name: 'AI Processing', status: 'completed', totalTasks: 10, completedTasks: 10, agents: [{ name: 'Agent 1', completed: 5, total: 5 }] },
-          { name: 'Human Review', status: 'pending', totalTasks: 5, completedTasks: 0, agents: [{ name: 'Reviewer', completed: 0, total: 5 }] }
+          { name: 'Reviewer 1', status: 'completed', totalTasks: 10, completedTasks: 10, agents: [{ name: 'Reviewer 1', completed: 10, total: 10 }] },
+          { name: 'Translator', status: 'in-progress', totalTasks: 5, completedTasks: 3, agents: [{ name: 'Translator', completed: 3, total: 5 }] },
+          { name: 'Reviewer 2', status: 'pending', totalTasks: 5, completedTasks: 0, agents: [{ name: 'Reviewer 2', completed: 0, total: 5 }] },
+          { name: 'Arbitrator', status: 'pending', totalTasks: 5, completedTasks: 0, agents: [{ name: 'Arbitrator', completed: 0, total: 5 }] }
         ],
         status: 'in-progress',
         progress: 66,
       },
+      {
+        id: 'dummy-2',
+        name: 'Sample Job 2',
+        source_language: { name: 'Spanish' },
+        target_language: { name: 'German' },
+        stages: [
+          { name: 'Reviewer 1', status: 'completed', totalTasks: 10, completedTasks: 10, agents: [{ name: 'Reviewer 1', completed: 10, total: 10 }] },
+          { name: 'Translator', status: 'completed', totalTasks: 5, completedTasks: 5, agents: [{ name: 'Translator', completed: 5, total: 5 }] },
+          { name: 'Reviewer 2', status: 'in-progress', totalTasks: 5, completedTasks: 2, agents: [{ name: 'Reviewer 2', completed: 2, total: 5 }] },
+          { name: 'Arbitrator', status: 'pending', totalTasks: 5, completedTasks: 0, agents: [{ name: 'Arbitrator', completed: 0, total: 5 }] }
+        ],
+        status: 'in-progress',
+        progress: 85,
+      },
     ];
-    pagination = { current_page: 1, page_size: 10, total_pages: 1, total_items: 1, has_next: false, has_previous: false, next_page: null, previous_page: null };
+    pagination = { current_page: 1, page_size: 10, total_pages: 1, total_items: 2, has_next: false, has_previous: false, next_page: null, previous_page: null };
   }
 
   const stats = {
@@ -105,7 +122,7 @@ function ProjectDetails() {
 
   // Map ProjectJob to Job for JobsTable
   const jobs = jobsRaw.map((job) => ({
-    id: String(job.id),
+    id: typeof job.id === 'number' ? String(job.id) : job.id,
     name: job.name,
     sourceLanguage: (job as any).source_language?.name || '',
     targetLanguage: (job as any).target_language?.name || '',
@@ -141,7 +158,7 @@ function ProjectDetails() {
   useEffect(() => {
     const fetchProject = async () => {
       try {
-        const projectData = await getProject(parseInt(params.id as string))
+        const projectData = await getProject(params.id as string)
         setProject(projectData)
         // Set title when you already have the data
         setTitle(`Project: ${projectData.project_name}`)
