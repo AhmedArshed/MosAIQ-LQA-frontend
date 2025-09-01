@@ -1,4 +1,4 @@
-import { Pencil, Trash2, Eye, UserCheck } from 'lucide-react'
+import { Pencil, Trash2, Eye, UserCheck, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -8,9 +8,10 @@ interface ActionButtonsProps {
   onDelete: () => void
   onReview: () => void
   onTranslator?: () => void
+  onReviewer2?: () => void
 }
 
-export function ActionButtons({ onEdit, onDelete, onReview, onTranslator }: ActionButtonsProps) {
+export function ActionButtons({ onEdit, onDelete, onReview, onTranslator, onReviewer2 }: ActionButtonsProps) {
   return (
     <TooltipProvider>
       <div className="flex items-center gap-2">
@@ -45,6 +46,24 @@ export function ActionButtons({ onEdit, onDelete, onReview, onTranslator }: Acti
             <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
               <p>Translator Review - Open translator interface</p>
             </TooltipContent>
+          </Tooltip>
+        )}
+        
+        {onReviewer2 && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onReviewer2}
+                className="h-8 w-8 p-0 hover:bg-purple-50 hover:text-purple-600"
+              >
+                <User className="h-4 w-4 text-gray-600" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+              <p>Reviewer 2 - Open second reviewer interface</p>
+              </TooltipContent>
           </Tooltip>
         )}
         

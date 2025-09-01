@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { MoreHorizontal, CheckCircle, Circle } from 'lucide-react'
+import { MoreHorizontal, CheckCircle, Circle, Eye, UserCheck, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
@@ -17,10 +17,21 @@ interface StageData {
 
 interface StageDropdownProps {
   stages: StageData[]
+  jobId: string
   onStageClick?: (stage: StageData) => void
+  onReview?: () => void
+  onTranslator?: () => void
+  onReviewer2?: () => void
 }
 
-export function StageDropdown({ stages, onStageClick }: StageDropdownProps) {
+export function StageDropdown({ 
+  stages, 
+  jobId, 
+  onStageClick, 
+  onReview, 
+  onTranslator, 
+  onReviewer2 
+}: StageDropdownProps) {
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -69,7 +80,16 @@ export function StageDropdown({ stages, onStageClick }: StageDropdownProps) {
     setIsOpen(false)
   }
 
-
+  const handleActionClick = (action: 'review' | 'translator' | 'reviewer2') => {
+    const url = action === 'review' 
+      ? `/review/${jobId}` 
+      : action === 'translator' 
+        ? `/translator/${jobId}` 
+        : `/reviewer2/${jobId}`
+    
+    window.open(url, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+    setIsOpen(false)
+  }
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -83,26 +103,60 @@ export function StageDropdown({ stages, onStageClick }: StageDropdownProps) {
       </Button>
 
       {isOpen && (
-        <Card className="absolute right-0 top-full mt-1 w-48 py-1 shadow-lg border border-gray-200 rounded-lg z-50 max-h-64 overflow-y-auto bg-white">
+        <Card className="absolute right-0 top-full mt-1 w-56 py-1 shadow-lg border border-gray-200 rounded-lg z-50 max-h-80 overflow-y-auto bg-white">
           <div className="space-y-1">
-            {stages && stages.length > 0 ? (
-              stages.map((stage, index) => (
+            {/* Action Buttons Section */}
+            <div className="px-3 py-2 border-b border-gray-100">
+              <div className="text-xs font-medium text-gray-500 mb-2">Actions</div>
+              <div className="space-y-1">
                 <button
-                  key={index}
-                  onClick={() => handleStageClick(stage)}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 transition-colors"
+                  onClick={() => handleActionClick('review')}
+                  className="w-full px-2 py-1.5 text-left text-sm hover:bg-blue-50 flex items-center gap-2 transition-colors rounded"
                 >
-                  {getStageIcon(stage.status)}
-                  <span className={getStageTextColor(stage.status)}>
-                    {stage.name}
-                  </span>
+                  <Eye className="h-3 w-3 text-blue-600" />
+                  <span className="text-blue-700">Review LQA</span>
                 </button>
-              ))
-            ) : (
-              <div className="px-3 py-2 text-sm text-gray-500">
-                No stages available
+                <button
+                  onClick={() => handleActionClick('translator')}
+                  className="w-full px-2 py-1.5 text-left text-sm hover:bg-green-50 flex items-center gap-2 transition-colors rounded"
+                >
+                  <UserCheck className="h-3 w-3 text-green-600" />
+                  <span className="text-green-700">Translator Review</span>
+                </button>
+                <button
+                  onClick={() => handleActionClick('reviewer2')}
+                  className="w-full px-2 py-1.5 text-left text-sm hover:bg-purple-50 flex items-center gap-2 transition-colors rounded"
+                >
+                  <User className="h-3 w-3 text-purple-600" />
+                  <span className="text-purple-700">Reviewer 2</span>
+                </button>
               </div>
-            )}
+            </div>
+
+            {/* Stages Section */}
+            <div className="px-3 py-2">
+              <div className="text-xs font-medium text-gray-500 mb-2">Stages</div>
+              {stages && stages.length > 0 ? (
+                <div className="space-y-1">
+                  {stages.map((stage, index) => (
+                    <button
+                      key={index}
+                      onClick={() => handleStageClick(stage)}
+                      className="w-full px-2 py-1.5 text-left text-sm hover:bg-gray-50 flex items-center gap-2 transition-colors rounded"
+                    >
+                      {getStageIcon(stage.status)}
+                      <span className={getStageTextColor(stage.status)}>
+                        {stage.name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="px-2 py-1.5 text-sm text-gray-500">
+                  No stages available
+                </div>
+              )}
+            </div>
           </div>
         </Card>
       )}

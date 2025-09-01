@@ -213,6 +213,7 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
                     <CommentSection 
                       segmentId={currentSegment.segmentId}
                       currentSegment={currentSegment}
+                      userRole="reviewer2"
                     />
                   </div>
 

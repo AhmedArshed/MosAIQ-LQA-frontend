@@ -75,7 +75,7 @@ export function ActionButtons({
               variant="outline"
               size="lg"
               onClick={onEdit}
-              className="flex items-center gap-3 px-8 py-4 text-gray-700 bg-gray-50 border-gray-200 hover:bg-gray-100 hover:border-gray-300 hover:text-gray-800 transition-all duration-200 shadow-sm hover:shadow-md font-semibold"
+              className="flex items-center gap-3 px-8 py-4 text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-100 hover:border-amber-300 hover:text-amber-800 transition-all duration-200 shadow-sm hover:shadow-md font-semibold"
               title="Edit (E)"
             >
               <Pencil className="h-5 w-5" />

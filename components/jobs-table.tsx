@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, Pencil } from "lucide-react"
+import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, Pencil, User } from "lucide-react"
 import { StatusBadge } from "./status-badge"
 import { CompactStagePipeline } from "./compact-stage-pipeline"
 import { StagePopup } from "./stage-popup"
@@ -471,42 +471,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  onClick={() => {
-                                    window.open(`/review/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                                  }}
-                                  className="h-8 w-8 p-0 hover:bg-blue-50 hover:text-blue-600"
-                                >
-                                  <Eye className="h-4 w-4 text-gray-600" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
-                                <p>Review LQA - Open LQA reviewer interface</p>
-                              </TooltipContent>
-                            </Tooltip>
-                            
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    window.open(`/translator/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                                  }}
-                                  className="h-8 w-8 p-0 hover:bg-green-50 hover:text-green-600"
-                                >
-                                  <UserCheck className="h-4 w-4 text-gray-600" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
-                                <p>Translator Review - Open translator interface</p>
-                              </TooltipContent>
-                            </Tooltip>
-                            
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
                                   onClick={() => handleEdit(job)}
                                   className="h-8 w-8 p-0 hover:bg-gray-100"
                                 >
@@ -537,6 +501,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                           
                           <StageDropdown
                             stages={job.stages}
+                            jobId={job.id}
                             onStageClick={(stage) => {
                               setSelectedJob(job);
                               handleStageAction(stage);

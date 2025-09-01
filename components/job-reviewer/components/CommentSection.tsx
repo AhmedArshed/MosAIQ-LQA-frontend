@@ -16,6 +16,7 @@ interface Comment {
 interface CommentSectionProps {
   segmentId: string
   currentSegment: any
+  userRole?: 'reviewer1' | 'translator' | 'reviewer2'
 }
 
 // Mock comments data
@@ -41,13 +42,37 @@ const MOCK_COMMENTS: Comment[] = [
     role: 'reviewer1',
     content: 'Perfect! The changes look much better now.',
     timestamp: '2024-01-15 02:15 PM'
+  },
+  {
+    id: '4',
+    author: 'Translator',
+    role: 'translator',
+    content: 'I have reviewed the segment and made the necessary corrections. The terminology is now consistent throughout.',
+    timestamp: '2024-01-15 03:20 PM'
+  },
+  {
+    id: '5',
+    author: 'Translator',
+    role: 'translator',
+    content: 'Please note that I have also improved the flow of the translation to make it more natural in the target language.',
+    timestamp: '2024-01-15 04:15 PM'
   }
 ]
 
-export function CommentSection({ segmentId, currentSegment }: CommentSectionProps) {
+export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer2' }: CommentSectionProps) {
   const [comments, setComments] = useState<Comment[]>(MOCK_COMMENTS)
   const [newComment, setNewComment] = useState('')
   const [isReplying, setIsReplying] = useState(false)
+
+  // Filter comments based on user role
+  const filteredComments = comments.filter(comment => {
+    if (userRole === 'reviewer2') {
+      // Reviewer 2 only sees translator comments
+      return comment.role === 'translator'
+    }
+    // Other roles see all comments
+    return true
+  })
 
   const handleAddComment = () => {
     if (newComment.trim()) {
@@ -132,7 +157,7 @@ export function CommentSection({ segmentId, currentSegment }: CommentSectionProp
       <CardContent className="space-y-4">
         {/* Comments List */}
         <div className="space-y-3 max-h-48 overflow-y-auto">
-          {comments.map((comment) => (
+          {filteredComments.map((comment) => (
             <div
               key={comment.id}
               className={`p-3 rounded-lg border ${

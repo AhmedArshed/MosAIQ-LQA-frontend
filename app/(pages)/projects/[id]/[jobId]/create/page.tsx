@@ -7,7 +7,7 @@ import { JobDetailsStep } from "@/components/job-creation/job-details-step"
 import { FileUploadStep } from "@/components/job-creation/file-upload-step"
 import { TermBaseStep } from "@/components/job-creation/term-base-step"
 import { StyleGuideStep } from "@/components/job-creation/style-guide-step"
-import { HumansConfigStep } from "@/components/job-creation/humans-config-step"
+import { WorkflowStep } from "@/components/job-creation/humans-config-step"
 import { ChooseModelsStep } from "@/components/job-creation/choose-models-step"
 // import { AppSidebar } from "@/components/app-sidebar"
 import { StepNavigation } from "@/components/job-creation/step-navigation"
@@ -132,7 +132,7 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
       title: "Human Config",
       subtitle: "Configure human review",
       icon: Users,
-      component: HumansConfigStep,
+      component: WorkflowStep,
     },
     {
       title: "AI Configuration",
