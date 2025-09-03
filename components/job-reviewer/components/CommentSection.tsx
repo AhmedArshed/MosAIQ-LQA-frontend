@@ -63,19 +63,39 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
   const [comments, setComments] = useState<Comment[]>(MOCK_COMMENTS)
   const [newComment, setNewComment] = useState('')
   const [isReplying, setIsReplying] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
+  const [editingText, setEditingText] = useState('')
 
   // Filter comments based on user role
   const filteredComments = comments.filter(comment => {
     if (userRole === 'reviewer2') {
-      // Reviewer 2 only sees translator comments
+      // Reviewer 2 only sees translator comments (no reviewer1 comments)
       return comment.role === 'translator'
     }
     // Other roles see all comments
     return true
   })
 
+  // For reviewer2, show only the last non-reply translator comment + only ONE reviewer2 comment (the latest)
+  const latestReviewer2 = comments.filter(c => c.role === 'reviewer2').slice(-1)[0]
+  const reviewer2Comments = userRole === 'reviewer2'
+    ? [
+        ...filteredComments.filter(comment => !comment.isReply).slice(-1),
+        ...(latestReviewer2 ? [latestReviewer2] : [])
+      ]
+    : filteredComments
+
+  const hasReviewer2Comment = Boolean(latestReviewer2)
+
   const handleAddComment = () => {
     if (newComment.trim()) {
+      if (hasReviewer2Comment) {
+        // Enforce single comment
+        setIsReplying(false)
+        setNewComment('')
+        return
+      }
       const comment: Comment = {
         id: Date.now().toString(),
         author: 'Reviewer 2',
@@ -105,6 +125,44 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
   const handleCancelReply = () => {
     setIsReplying(false)
     setNewComment('')
+  }
+
+  const handleStartEdit = (commentId: string) => {
+    const target = comments.find(c => c.id === commentId && c.role === 'reviewer2')
+    if (!target) return
+    setEditingCommentId(commentId)
+    setEditingText(target.content)
+    setIsEditing(true)
+  }
+
+  const handleSaveEdit = () => {
+    if (!editingCommentId) return
+    setComments(prev => prev.map(c => {
+      if (c.id === editingCommentId) {
+        return {
+          ...c,
+          content: editingText,
+          timestamp: new Date().toLocaleString('en-US', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+          })
+        }
+      }
+      return c
+    }))
+    setIsEditing(false)
+    setEditingCommentId(null)
+    setEditingText('')
+  }
+
+  const handleCancelEdit = () => {
+    setIsEditing(false)
+    setEditingCommentId(null)
+    setEditingText('')
   }
 
   const getRoleIcon = (role: string) => {
@@ -139,9 +197,9 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg flex items-center gap-2">
             <MessageSquare className="h-5 w-5 text-gray-600" />
-            Comments
+            {userRole === 'reviewer2' ? 'Translator Comment & Replies' : 'Comments'}
           </CardTitle>
-          {!isReplying && (
+          {!isReplying && !hasReviewer2Comment && (
             <Button
               variant="outline"
               size="sm"
@@ -157,7 +215,7 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
       <CardContent className="space-y-4">
         {/* Comments List */}
         <div className="space-y-3 max-h-48 overflow-y-auto">
-          {filteredComments.map((comment) => (
+          {reviewer2Comments.map((comment) => (
             <div
               key={comment.id}
               className={`p-3 rounded-lg border ${
@@ -175,18 +233,43 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
                     </span>
                     {getRoleBadge(comment.role)}
                   </div>
-                  <p className="text-xs text-gray-500">{comment.timestamp}</p>
+                  <p className="text-xs text-gray-500">
+                    {comment.timestamp}
+                    {comment.content.includes('(edited)') && (
+                      <span className="text-xs text-gray-400 ml-2">(edited)</span>
+                    )}
+                  </p>
                 </div>
+                {comment.role === 'reviewer2' && !isEditing && (
+                  <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-purple-300 text-purple-700 hover:bg-purple-50 hover:border-purple-400" onClick={() => handleStartEdit(comment.id)}>
+                    Edit
+                  </Button>
+                )}
               </div>
               <p className="text-sm text-gray-700 leading-relaxed">
-                {comment.content}
+                {editingCommentId === comment.id && isEditing ? (
+                  <>
+                    <textarea
+                      value={editingText}
+                      onChange={(e) => setEditingText(e.target.value)}
+                      className="w-full bg-white border border-gray-300 rounded-lg p-3 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent mb-2"
+                      rows={3}
+                    />
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" onClick={handleSaveEdit}>Save</Button>
+                      <Button size="sm" variant="outline" onClick={handleCancelEdit}>Cancel</Button>
+                    </div>
+                  </>
+                ) : (
+                  comment.content
+                )}
               </p>
             </div>
           ))}
         </div>
 
         {/* Reply Section */}
-        {isReplying && (
+        {isReplying && !hasReviewer2Comment && (
           <div className="border-t pt-3">
             <div className="space-y-3">
               <textarea

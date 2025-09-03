@@ -238,6 +238,9 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
                 onSubmit={handleSubmit}
                 isEditMode={isEditMode}
                 hasChanges={hasChanges}
+                acceptLabel="Agree"
+                rejectLabel="Disagree"
+                editLabel="Edit"
               />
             </div>
           </div>

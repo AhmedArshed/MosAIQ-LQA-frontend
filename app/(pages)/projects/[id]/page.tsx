@@ -78,39 +78,10 @@ function ProjectDetails() {
     jobsRaw = jobsData;
   }
 
-  // If jobsRaw is still empty, use dummy data
+  // If jobsRaw is still empty, show no jobs state
   if (!jobsRaw || jobsRaw.length === 0) {
-    jobsRaw = [
-      {
-        id: 'dummy-1',
-        name: 'Sample Job 1',
-        source_language: { name: 'English' },
-        target_language: { name: 'French' },
-        stages: [
-          { name: 'Reviewer 1', status: 'completed', totalTasks: 10, completedTasks: 10, agents: [{ name: 'Reviewer 1', completed: 10, total: 10 }] },
-          { name: 'Translator', status: 'in-progress', totalTasks: 5, completedTasks: 3, agents: [{ name: 'Translator', completed: 3, total: 5 }] },
-          { name: 'Reviewer 2', status: 'pending', totalTasks: 5, completedTasks: 0, agents: [{ name: 'Reviewer 2', completed: 0, total: 5 }] },
-          { name: 'Arbitrator', status: 'pending', totalTasks: 5, completedTasks: 0, agents: [{ name: 'Arbitrator', completed: 0, total: 5 }] }
-        ],
-        status: 'in-progress',
-        progress: 66,
-      },
-      {
-        id: 'dummy-2',
-        name: 'Sample Job 2',
-        source_language: { name: 'Spanish' },
-        target_language: { name: 'German' },
-        stages: [
-          { name: 'Reviewer 1', status: 'completed', totalTasks: 10, completedTasks: 10, agents: [{ name: 'Reviewer 1', completed: 10, total: 10 }] },
-          { name: 'Translator', status: 'completed', totalTasks: 5, completedTasks: 5, agents: [{ name: 'Translator', completed: 5, total: 5 }] },
-          { name: 'Reviewer 2', status: 'in-progress', totalTasks: 5, completedTasks: 2, agents: [{ name: 'Reviewer 2', completed: 2, total: 5 }] },
-          { name: 'Arbitrator', status: 'pending', totalTasks: 5, completedTasks: 0, agents: [{ name: 'Arbitrator', completed: 0, total: 5 }] }
-        ],
-        status: 'in-progress',
-        progress: 85,
-      },
-    ];
-    pagination = { current_page: 1, page_size: 10, total_pages: 1, total_items: 2, has_next: false, has_previous: false, next_page: null, previous_page: null };
+    jobsRaw = [];
+    pagination = { current_page: 1, page_size: 10, total_pages: 1, total_items: 0, has_next: false, has_previous: false, next_page: null, previous_page: null };
   }
 
   const stats = {
@@ -196,29 +167,16 @@ function ProjectDetails() {
       <div className="mb-6">
         {project ? (
           <Card className="p-4 bg-white border border-gray-200 shadow-sm">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Project Name & Status */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Project Name */}
               <div className="space-y-1">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-[#35b083] rounded-lg flex items-center justify-center">
                     <span className="material-icons-round text-white text-sm">folder_special</span>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <h2 className="text-base font-semibold text-gray-900 truncate">{project.project_name}</h2>
-                    <div className="flex items-center gap-2 mt-1">
-                      <Badge 
-                        variant={project.status === 'active' ? "default" : "secondary"}
-                        className={`px-2 py-0.5 text-xs font-medium ${
-                          project.status === 'active'
-                            ? 'bg-[#35b083] text-white border-[#35b083]'
-                            : 'bg-orange-100 text-orange-700 border-orange-200'
-                        }`}
-                      >
-                        {project.status}
-                      </Badge>
-                      <span className="text-xs text-gray-500">ID: {project.id}</span>
+                                      <div className="flex-1 min-w-0">
+                      <h2 className="text-base font-semibold text-gray-900 truncate">{project.project_name}</h2>
                     </div>
-                  </div>
                 </div>
               </div>
 
@@ -231,7 +189,13 @@ function ProjectDetails() {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Client</p>
                     <p className="text-sm font-medium text-gray-900 truncate">
-                      {project.client?.user_info?.display_name || 'Unknown Client'}
+                      {project.client?.user_info?.display_name || 
+                       (project.client as any)?.display_name || 
+                       (project.client as any)?.name || 
+                       (project as any)?.client_name ||
+                       (project.client?.user_info?.first_name && project.client?.user_info?.last_name 
+                         ? `${project.client.user_info.first_name} ${project.client.user_info.last_name}`
+                         : project.client?.user_info?.email || 'Client #' + project.client?.id)}
                     </p>
                   </div>
                 </div>
@@ -256,66 +220,44 @@ function ProjectDetails() {
                 </div>
               </div>
 
-              {/* Last Updated */}
-              <div className="space-y-1">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <span className="material-icons-round text-purple-600 text-sm">update</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Updated</p>
-                    <p className="text-sm font-medium text-gray-900">
-                      {new Date(project.updated_at).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric'
-                      })}
-                    </p>
-                  </div>
-                </div>
-              </div>
+
             </div>
 
             {/* Additional Project Details */}
             <div className="mt-4 pt-4 border-t border-gray-100">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Description */}
+              <div className="grid grid-cols-1 gap-4">
+                {/* Languages Row with Arrow */}
                 <div className="space-y-1">
-                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Description</p>
-                  <p className="text-sm text-gray-700 leading-relaxed line-clamp-2">
-                    {project.description || 'No description available for this project.'}
-                  </p>
-                </div>
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Languages</p>
+                  <div className="flex items-center flex-wrap gap-2">
+                    {/* Source languages */}
+                    <div className="flex flex-wrap gap-1">
+                      {project.source_languages?.length > 0 ? (
+                        project.source_languages.map((lang: any, index: number) => (
+                          <Badge key={`src-${index}`} variant="outline" className="text-xs px-2 py-0.5 bg-blue-50 border-blue-200 text-blue-700">
+                            {lang.name}
+                          </Badge>
+                        ))
+                      ) : (
+                        <span className="text-sm text-gray-500">No source languages</span>
+                      )}
+                    </div>
 
-                {/* Source Languages */}
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Source Languages</p>
-                  <div className="flex flex-wrap gap-1">
-                    {project.source_languages?.length > 0 ? (
-                      project.source_languages.map((lang: any, index: number) => (
-                        <Badge key={index} variant="outline" className="text-xs px-2 py-0.5 bg-blue-50 border-blue-200 text-blue-700">
-                          {lang.name}
-                        </Badge>
-                      ))
-                    ) : (
-                      <span className="text-sm text-gray-500">No languages specified</span>
-                    )}
-                  </div>
-                </div>
+                    {/* Arrow */}
+                    <span className="text-gray-400 text-sm">→</span>
 
-                {/* Target Languages */}
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Target Languages</p>
-                  <div className="flex flex-wrap gap-1">
-                    {project.target_languages?.length > 0 ? (
-                      project.target_languages.map((lang: any, index: number) => (
-                        <Badge key={index} variant="outline" className="text-xs px-2 py-0.5 bg-green-50 border-green-200 text-green-700">
-                          {lang.name}
-                        </Badge>
-                      ))
-                    ) : (
-                      <span className="text-sm text-gray-500">No languages specified</span>
-                    )}
+                    {/* Target languages */}
+                    <div className="flex flex-wrap gap-1">
+                      {project.target_languages?.length > 0 ? (
+                        project.target_languages.map((lang: any, index: number) => (
+                          <Badge key={`tgt-${index}`} variant="outline" className="text-xs px-2 py-0.5 bg-green-50 border-green-200 text-green-700">
+                            {lang.name}
+                          </Badge>
+                        ))
+                      ) : (
+                        <span className="text-sm text-gray-500">No target languages</span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

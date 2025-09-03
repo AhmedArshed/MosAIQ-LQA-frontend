@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Plus } from "lucide-react"
 import { NewProjectDialog } from "@/components/projects/new-project-dialog"
 import { useProjectList } from '@/reactQuery/hooks/useProjectList'
+import { useJobStats } from '@/reactQuery/hooks/useJobStats'
 import { columns } from '@/components/projects/enhanced-table/columns'
 import { DataTable } from '@/components/projects/enhanced-table/data-table'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -23,7 +24,7 @@ function Dashboard() {
   const [isActive, setIsActive] = useState<boolean | undefined>(undefined)
   const [ordering, setOrdering] = useState<string | undefined>(undefined)
   const [clientId, setClientId] = useState<number | undefined>(undefined)
-  const [clients, setClients] = useState<{ id: number; user_info: { display_name?: string }; display_name?: string }[]>([])
+  const [clients, setClients] = useState<any[]>([])
 
   // Debounce effect for search
   useEffect(() => {
@@ -53,6 +54,9 @@ function Dashboard() {
     page,
     page_size: pageSize,
   })
+
+  // Get job statistics for all projects
+  const { data: jobStats = { total_jobs: 0, in_progress: 0, completed: 0, pending: 0 }, isLoading: jobsLoading } = useJobStats()
 
   const projects = data?.projects || []
   const pagination = data?.pagination
@@ -121,34 +125,34 @@ function Dashboard() {
                       pending_actions
                     </span>
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold text-gray-900">45</p>
-                    <p className="text-sm text-gray-600">Jobs in Progress</p>
+                                      <div>
+                      <p className="text-2xl font-bold text-gray-900">{jobStats.in_progress}</p>
+                      <p className="text-sm text-gray-600">Jobs in Progress</p>
+                    </div>
                   </div>
-                </div>
-              </Card>
+                </Card>
 
-              <Card className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-0 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                    <span className="material-icons-round text-green-600 text-xl">
-                      task_alt
-                    </span>
+                <Card className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-0 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                      <span className="material-icons-round text-green-600 text-xl">
+                        task_alt
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold text-gray-900">{jobStats.completed}</p>
+                      <p className="text-sm text-gray-600">Completed Jobs</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold text-gray-900">238</p>
-                    <p className="text-sm text-gray-600">Completed Jobs</p>
-                  </div>
-                </div>
-              </Card>
+                </Card>
             </>
           )}
         </div>
 
-        {/* Enhanced Table */}
-        {isLoading ? (
-          <TableSkeleton rows={8} columns={7} />
-        ) : projects.length === 0 ? (
+                  {/* Enhanced Table */}
+          {isLoading ? (
+            <TableSkeleton rows={8} columns={5} />
+          ) : projects.length === 0 ? (
           <Card className="p-12 text-center">
             <div className="flex flex-col items-center gap-4">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">

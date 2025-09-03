@@ -21,6 +21,7 @@ interface StyleGuideStepProps {
     selectedTemplate: string
     isGenerating: boolean
     uploadedFileIds?: number[]
+    uploadedStyleGuideId?: number
   }
   onChange: (data: any) => void
   jobId: number
@@ -69,6 +70,9 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
   const [savedTemplates, setSavedTemplates] = useState(mockTemplates)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [savingUploaded, setSavingUploaded] = useState(false)
+  const [saveUploadedError, setSaveUploadedError] = useState<string | null>(null)
+  const [saveUploadedSuccess, setSaveUploadedSuccess] = useState(false)
 
   useEffect(() => {
     async function fetchTemplates() {
@@ -138,24 +142,13 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
         throw new Error(uploadRes.message || "Failed to upload style guide files");
       }
 
-      // Update form data with uploaded files
+      // Update form data with uploaded files and remember style guide id for saving
       onChange({
         ...data,
         files: [...data.files, ...files],
         uploadedFileIds: [...(data.uploadedFileIds || []), ...(uploadRes.data?.files?.map(f => f.id) || [])],
+        uploadedStyleGuideId: uploadRes.data?.id
       });
-
-      // If we have a style guide ID from the upload response, save it as template
-      if (uploadRes.data?.id) {
-        try {
-          await updateStyleGuide(uploadRes.data.id, {
-            is_saved: true
-          });
-          console.log('Uploaded style guide saved as template:', uploadRes.data.id);
-        } catch (err) {
-          console.error('Error saving uploaded style guide as template:', err);
-        }
-      }
     } catch (err) {
       console.error('Style guide upload error:', err);
       setUploadError("Failed to upload style guide files. Please try again.");
@@ -163,6 +156,21 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
       setUploading(false);
     }
   };
+
+  const handleSaveUploadedStyleGuide = async () => {
+    if (!data.uploadedStyleGuideId) return
+    setSavingUploaded(true)
+    setSaveUploadedError(null)
+    setSaveUploadedSuccess(false)
+    try {
+      await updateStyleGuide(data.uploadedStyleGuideId, { is_saved: true })
+      setSaveUploadedSuccess(true)
+    } catch (err: any) {
+      setSaveUploadedError(err?.message || 'Failed to save style guide. Please try again.')
+    } finally {
+      setSavingUploaded(false)
+    }
+  }
 
   const removeFile = (index: number) => {
     const updatedFiles = data.files.filter((_, i) => i !== index)
@@ -273,7 +281,7 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
           <div>
             <Label className="text-sm font-medium">Select Style Guide (Optional)</Label>
             <Select value={data.selectedTemplate} onValueChange={handleSelectGlossary}>
-              <SelectTrigger className="mt-1 h-10 rounded-md">
+              <SelectTrigger className="mt-1 h-10 rounded-md justify-start text-left">
                 <SelectValue placeholder="Choose a saved style guide" />
               </SelectTrigger>
               <SelectContent>

@@ -138,8 +138,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
         window.open(`/reviewer2/${selectedJob?.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
         break;
       case 'arbitrator':
-        // Handle arbitrator action
-        console.log('Arbitrator action for job:', selectedJob?.id)
+        window.open(`/arbitrator/${selectedJob?.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
         break;
       default:
         console.log('Unknown stage:', stage.name)
@@ -232,22 +231,45 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       <tr className="border-b border-gray-200 bg-gray-50">
                         <th className="w-[40px] px-4 py-3">
                           <div className="flex items-center">
-                            <input
-                              type="checkbox"
-                              className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
-                              checked={selectedRows === filteredJobs.length && filteredJobs.length > 0}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  const newSelection: any = {};
-                                  filteredJobs.forEach((job, index) => {
-                                    newSelection[index] = true;
-                                  });
-                                  setRowSelection(newSelection);
-                                } else {
-                                  setRowSelection({});
+                            <div className="relative">
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                                              checked={selectedRows === filteredJobs.length && filteredJobs.length > 0}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    const newSelection: any = {};
+                                    filteredJobs.forEach((job, index) => {
+                                      newSelection[index] = true;
+                                    });
+                                    setRowSelection(newSelection);
+                                  } else {
+                                    setRowSelection({});
+                                  }
+                                }}
+                              />
+                              <div className={`
+                                w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                                ${selectedRows === filteredJobs.length && filteredJobs.length > 0
+                                  ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
+                                  : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
                                 }
-                              }}
-                            />
+                              `}>
+                                {selectedRows === filteredJobs.length && filteredJobs.length > 0 && (
+                                  <svg 
+                                    className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
+                                    fill="currentColor" 
+                                    viewBox="0 0 20 20"
+                                  >
+                                    <path 
+                                      fillRule="evenodd" 
+                                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                      clipRule="evenodd" 
+                                    />
+                                  </svg>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
@@ -413,17 +435,40 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                     <tr key={job.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                       <td className="w-[40px] px-4 py-3">
                         <div className="flex items-center">
-                          <input
-                            type="checkbox"
-                            className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
-                            checked={!!rowSelection[index]}
-                            onChange={(e) => {
-                              setRowSelection(prev => ({
-                                ...prev,
-                                [index]: e.target.checked
-                              }));
-                            }}
-                          />
+                          <div className="relative">
+                            <input
+                              type="checkbox"
+                              className="sr-only"
+                              checked={!!rowSelection[index]}
+                              onChange={(e) => {
+                                setRowSelection(prev => ({
+                                  ...prev,
+                                  [index]: e.target.checked
+                                }));
+                              }}
+                            />
+                            <div className={`
+                              w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                              ${rowSelection[index] 
+                                ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
+                                : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
+                              }
+                            `}>
+                              {rowSelection[index] && (
+                                <svg 
+                                  className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
+                                  fill="currentColor" 
+                                  viewBox="0 0 20 20"
+                                >
+                                  <path 
+                                    fillRule="evenodd" 
+                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                    clipRule="evenodd" 
+                                  />
+                                </svg>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="px-3 py-2">
@@ -438,15 +483,26 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <div className="flex items-center gap-2 cursor-help">
-                                <Globe className="w-3 h-3 text-gray-400 flex-shrink-0" />
-                                <span className="text-gray-900 text-sm">
-                                  {job.sourceLanguage && job.targetLanguage 
-                                    ? `${job.sourceLanguage.substring(0, 3).toUpperCase()}/${job.targetLanguage.substring(0, 3).toUpperCase()}`
-                                    : job.language || 'N/A'
-                                  }
-                                </span>
-                              </div>
+                                                             <div className="flex items-center gap-2 cursor-help">
+                                 <Globe className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                                 <div className="flex items-center gap-1">
+                                   {job.sourceLanguage && job.targetLanguage ? (
+                                     <>
+                                       <Badge variant="outline" className="text-xs px-2 py-0.5 bg-blue-500/10 text-blue-700 border border-blue-200">
+                                         {job.sourceLanguage.substring(0, 3).toUpperCase()}
+                                       </Badge>
+                                       <span className="text-gray-400 mx-1">→</span>
+                                       <Badge variant="outline" className="text-xs px-2 py-0.5 bg-green-500/10 text-green-700 border border-green-200">
+                                         {job.targetLanguage.substring(0, 3).toUpperCase()}
+                                       </Badge>
+                                     </>
+                                   ) : (
+                                     <span className="text-gray-900 text-sm">
+                                       {job.language || 'N/A'}
+                                     </span>
+                                   )}
+                                 </div>
+                               </div>
                             </TooltipTrigger>
                             <TooltipContent>
                               <div className="text-xs">

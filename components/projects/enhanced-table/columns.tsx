@@ -11,6 +11,10 @@ export type Project = {
   client?: {
     id: number
     name: string
+    user_info?: {
+      display_name: string
+    }
+    display_name?: string
   }
   created_at: string
   source_languages: Array<{
@@ -46,11 +50,31 @@ export const columns: ColumnDef<Project>[] = [
     header: 'Client',
     cell: ({ row }) => {
       const project = row.original
+      
+      // Temporary debugging to see actual data structure
+      if (project.id === 1) { // Only log for first project to avoid spam
+        console.log('Project data structure:', {
+          id: project.id,
+          name: project.project_name,
+          client: project.client,
+          clientKeys: project.client ? Object.keys(project.client) : 'no client',
+          fullProject: project
+        })
+      }
+      
+      // Enhanced fallback logic for client name
+      const clientName = 
+        project.client?.user_info?.display_name || 
+        project.client?.display_name || 
+        project.client?.name || 
+        (project as any)?.client_name ||
+        'Unknown Client'
+      
       return (
         <div className="flex items-center gap-2">
           <Building2 className="w-3 h-3 text-gray-400 flex-shrink-0" />
           <span className="text-[#35b083] text-sm">
-            {project.client?.name}
+            {clientName}
           </span>
         </div>
       )
@@ -121,28 +145,6 @@ export const columns: ColumnDef<Project>[] = [
         lang.code.toLowerCase().includes(filterValue.toLowerCase())
       )
     },
-  },
-  {
-    accessorKey: 'status',
-    header: 'Status',
-    cell: ({ row }) => {
-      const status = row.getValue('status') as string
-      const isActive = status.toLowerCase() === 'active'
-      
-      return (
-        <Badge
-          variant={isActive ? "default" : "secondary"}
-          className={`px-2.5 py-0.5 text-xs font-medium ${
-            isActive
-              ? 'bg-[#00A875] text-white border-[#00A875] hover:bg-[#00A875]/90'
-              : 'bg-orange-100 text-orange-700 border-orange-200 hover:bg-orange-200'
-          }`}
-        >
-          {status}
-        </Badge>
-      )
-    },
-    filterFn: 'equals',
   },
   {
     id: 'actions',

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { MoreHorizontal, CheckCircle, Circle, Eye, UserCheck, User } from 'lucide-react'
+import { MoreHorizontal, CheckCircle, Circle, Eye, UserCheck, User, Gavel } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
@@ -80,12 +80,14 @@ export function StageDropdown({
     setIsOpen(false)
   }
 
-  const handleActionClick = (action: 'review' | 'translator' | 'reviewer2') => {
+  const handleActionClick = (action: 'review' | 'translator' | 'reviewer2' | 'arbitrator') => {
     const url = action === 'review' 
       ? `/review/${jobId}` 
       : action === 'translator' 
         ? `/translator/${jobId}` 
-        : `/reviewer2/${jobId}`
+        : action === 'reviewer2'
+          ? `/reviewer2/${jobId}`
+          : `/arbitrator/${jobId}`
     
     window.open(url, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
     setIsOpen(false)
@@ -129,6 +131,13 @@ export function StageDropdown({
                 >
                   <User className="h-3 w-3 text-purple-600" />
                   <span className="text-purple-700">Reviewer 2</span>
+                </button>
+                <button
+                  onClick={() => handleActionClick('arbitrator')}
+                  className="w-full px-2 py-1.5 text-left text-sm hover:bg-orange-50 flex items-center gap-2 transition-colors rounded"
+                >
+                  <Gavel className="h-3 w-3 text-orange-600" />
+                  <span className="text-orange-700">Arbitrator</span>
                 </button>
               </div>
             </div>

@@ -133,6 +133,9 @@ export const jobColumns: ColumnDef<Job>[] = [
           onReview={() => {
             window.location.href = `/jobs/${job.id}/review`
           }}
+          onArbitrator={() => {
+            window.location.href = `/arbitrator/${job.id}`
+          }}
         />
       )
     },

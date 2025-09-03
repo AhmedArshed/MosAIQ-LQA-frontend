@@ -1,4 +1,4 @@
-import { Pencil, Trash2, Eye, UserCheck, User } from 'lucide-react'
+import { Pencil, Trash2, Eye, UserCheck, User, Gavel } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -9,9 +9,10 @@ interface ActionButtonsProps {
   onReview: () => void
   onTranslator?: () => void
   onReviewer2?: () => void
+  onArbitrator?: () => void
 }
 
-export function ActionButtons({ onEdit, onDelete, onReview, onTranslator, onReviewer2 }: ActionButtonsProps) {
+export function ActionButtons({ onEdit, onDelete, onReview, onTranslator, onReviewer2, onArbitrator }: ActionButtonsProps) {
   return (
     <TooltipProvider>
       <div className="flex items-center gap-2">
@@ -64,6 +65,24 @@ export function ActionButtons({ onEdit, onDelete, onReview, onTranslator, onRevi
             <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
               <p>Reviewer 2 - Open second reviewer interface</p>
               </TooltipContent>
+          </Tooltip>
+        )}
+        
+        {onArbitrator && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onArbitrator}
+                className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+              >
+                <Gavel className="h-4 w-4 text-gray-600" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+              <p>Arbitrator - Open arbitrator interface</p>
+            </TooltipContent>
           </Tooltip>
         )}
         

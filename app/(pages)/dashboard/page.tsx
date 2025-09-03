@@ -95,39 +95,7 @@ function DashboardPage() {
             )}
           </div>
 
-          {/* Second row: 3 cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(projectsLoading || usersLoading || jobsLoading) ? (
-              // Loading skeletons for remaining 3 cards
-              [...Array(3)].map((_, index) => (
-                <Card key={index} className="p-4">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-10 w-10 rounded-lg flex-shrink-0" />
-                    <div className="flex-1">
-                      <Skeleton className="h-5 w-12 mb-1" />
-                      <Skeleton className="h-3 w-16" />
-                    </div>
-                  </div>
-                </Card>
-              ))
-            ) : (
-              secondRowCards.map((stat, index) => (
-                <Card key={index + 4} className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-0 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                      <span className="material-icons-round text-green-600 text-xl">
-                        {stat.icon}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-                      <p className="text-sm text-gray-600">{stat.title}</p>
-                    </div>
-                  </div>
-                </Card>
-              ))
-            )}
-          </div>
+
         </div>
 
         {/* Recent Projects and Users */}
@@ -179,7 +147,6 @@ function DashboardPage() {
                     <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#35b083]/10 text-[#35b083] border border-[#35b083]/20">
                       {project.status}
                     </span>
-                    <span className="material-icons-round text-gray-400 group-hover:text-[#35b083] transition-colors">chevron_right</span>
                   </div>
                 </div>
               ))}
@@ -222,7 +189,12 @@ function DashboardPage() {
                       <span className="material-icons-round text-[#35b083]">person</span>
                     </div>
                     <div>
-                      <h3 className="text-sm font-medium text-gray-900 group-hover:text-[#35b083] transition-colors">{user.email}</h3>
+                      <h3 className="text-sm font-medium text-gray-900 group-hover:text-[#35b083] transition-colors">
+                        {user.user_info?.first_name && user.user_info?.last_name 
+                          ? `${user.user_info.first_name} ${user.user_info.last_name}`
+                          : user.user_info?.email || user.email || 'Unknown User'
+                        }
+                      </h3>
                       <p className="text-xs text-gray-500 flex items-center gap-1">
                         <span className="material-icons-round text-xs">badge</span>
                         {user.role}

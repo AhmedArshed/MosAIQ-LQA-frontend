@@ -13,6 +13,7 @@ import { TbMatchesDrawer } from './components/TbMatchesDrawer'
 import { SegmentContent } from './components/SegmentContent'
 import { EditSection } from './components/EditSection'
 import { SimpleCommentBox } from './components/SimpleCommentBox'
+import { ErrorsSection } from './components/ErrorsSection'
 import { ActionButtons } from './components/ActionButtons'
 import { ContextDialog, TbMatchesDialog } from './components/Dialogs'
 
@@ -34,6 +35,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   const [editedTarget, setEditedTarget] = useState("")
   const [editedRationale, setEditedRationale] = useState("")
   const [comment, setComment] = useState("")
+  const [errors, setErrors] = useState<Array<{ category: string; severity: string }>>([])
   const [sourceFilter, setSourceFilter] = useState("")
   const [targetFilter, setTargetFilter] = useState("")
 
@@ -51,6 +53,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       setEditedTarget(currentSegment.editedTarget)
       setEditedRationale(currentSegment.rationale)
       setComment("")
+      setErrors([...currentSegment.errors])
       setTrackChanges(true)
     }
   }, [currentSegmentIndex, currentSegment])
@@ -101,8 +104,28 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     if (currentSegment) {
       setEditedTarget(currentSegment.editedTarget)
       setEditedRationale(currentSegment.rationale)
+      setErrors([...currentSegment.errors])
       setComment("")
     }
+  }
+
+  const handleAddError = () => {
+    if (errors.length < 3) {
+      setErrors([...errors, { category: "Accuracy - Mistranslation", severity: "Minor" }])
+      setHasChanges(true)
+    }
+  }
+
+  const handleRemoveError = (index: number) => {
+    setErrors(errors.filter((_, i) => i !== index))
+    setHasChanges(true)
+  }
+
+  const handleUpdateError = (index: number, field: 'category' | 'severity', value: string) => {
+    const newErrors = [...errors]
+    newErrors[index] = { ...newErrors[index], [field]: value }
+    setErrors(newErrors)
+    setHasChanges(true)
   }
 
   const handleSegmentSelect = (segmentId: string) => {
@@ -183,8 +206,8 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
 
               <div className="flex-1 overflow-y-auto space-y-3">
                 <div className="grid grid-cols-4 gap-3">
-                  {/* Left Column - Source and Target */}
-                  <div className="col-span-4 space-y-3">
+                  {/* Left Column - Source, Target, Edit Section */}
+                  <div className="col-span-3 space-y-3">
                     <SegmentContent currentSegment={currentSegment} />
                     <EditSection
                       currentSegment={currentSegment}
@@ -208,6 +231,17 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                     <SimpleCommentBox
                       comment={comment}
                       onCommentChange={handleCommentChange}
+                    />
+                  </div>
+
+                  {/* Right Column - Errors Section */}
+                  <div className="col-span-1">
+                    <ErrorsSection
+                      errors={errors}
+                      isEditMode={isEditMode}
+                      onAddError={handleAddError}
+                      onRemoveError={handleRemoveError}
+                      onUpdateError={handleUpdateError}
                     />
                   </div>
                 </div>
