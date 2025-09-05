@@ -5,6 +5,14 @@ export const metadata: Metadata = {
   title: 'MosAIQ LQA',
   description: 'MosAIQ LQA Application',
   generator: 'v0.dev',
+  icons: {
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.png', type: 'image/png' },
+    ],
+    shortcut: '/favicon.png',
+    apple: '/favicon.png',
+  },
 }
 
 import { StoreProviders, QueryProvider } from './providers'

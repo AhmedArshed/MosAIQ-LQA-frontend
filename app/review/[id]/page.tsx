@@ -1,6 +1,6 @@
 "use client"
 
-import { LQAReviewer } from '@/components/job-reviewer/LQAReviewer'
+import { LQAReviewer } from '@/components/job-reviewer/lqa-reviewer'
 import { useParams } from 'next/navigation'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'

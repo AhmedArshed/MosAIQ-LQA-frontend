@@ -22,6 +22,11 @@ export type Project = {
     name: string
     code: string
   }>
+  target_languages?: Array<{
+    id: number
+    name: string
+    code: string
+  }>
   status: string
 }
 
@@ -108,33 +113,19 @@ export const columns: ColumnDef<Project>[] = [
       const project = row.original
       return (
         <div className="flex items-center gap-1">
-          <div className="inline-flex items-center rounded-full border py-0.5 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground h-4 px-1 text-xs bg-gray-100 border-gray-300">
-            {project.source_languages[0].code}
-          </div>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="lucide lucide-arrow-right h-2 w-2 text-gray-400"
-          >
-            <path d="M5 12h14"></path>
-            <path d="m12 5 7 7-7 7"></path>
-          </svg>
-          {project.source_languages.map((lang, langIndex) => (
-            <Badge
-              key={langIndex}
-              variant="secondary"
-              className="inline-flex items-center rounded-full border py-0.5 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 hover:bg-secondary/80 h-4 px-1 text-xs bg-[#00A875]/10 text-[#00A875] border-[#00A875]/20"
-            >
-              {lang.code}
-            </Badge>
-          ))}
+          {project.source_languages?.length > 0 ? (
+            <>
+              <Badge variant="outline" className="text-xs px-2 py-0.5 bg-blue-500/10 text-blue-700 border border-blue-200">
+                {project.source_languages[0].code}
+              </Badge>
+              <span className="text-gray-400 mx-1">→</span>
+              <Badge variant="outline" className="text-xs px-2 py-0.5 bg-green-500/10 text-green-700 border border-green-200">
+                {project.target_languages?.[0]?.code || 'N/A'}
+              </Badge>
+            </>
+          ) : (
+            <span className="text-gray-500 text-sm">No languages</span>
+          )}
         </div>
       )
     },

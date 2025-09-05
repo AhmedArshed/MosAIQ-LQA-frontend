@@ -50,6 +50,9 @@ export function ExistingTermBases({
                   <div className="flex flex-col">
                     <span className="font-medium">{termBase.name}</span>
                     <span className="text-xs text-gray-500">
+                      {termBase.source_language} → {termBase.target_language}
+                    </span>
+                    <span className="text-xs text-gray-400">
                       Created: {new Date(termBase.created_at).toLocaleDateString()} by {termBase.created_by}
                     </span>
                   </div>

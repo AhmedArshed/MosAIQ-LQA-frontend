@@ -1,12 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { apiRequest } from "@/services/api"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, Pencil, User } from "lucide-react"
+import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, Pencil, User, Brain, Zap } from "lucide-react"
 import { StatusBadge } from "./status-badge"
 import { CompactStagePipeline } from "./compact-stage-pipeline"
 import { StagePopup } from "./stage-popup"
@@ -71,6 +72,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [columnFilters, setColumnFilters] = useState<any[]>([]);
+  const [processingJobs, setProcessingJobs] = useState<Set<string>>(new Set());
 
   const handleStageClick = (stage: StageData) => {
     setSelectedStage(stage);
@@ -125,6 +127,56 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
     setBulkDeleteModalOpen(true);
   };
 
+
+  const handleInitiateJobs = async () => {
+    const selectedJobIds = Object.keys(rowSelection)
+      .filter(index => rowSelection[parseInt(index)])
+      .map(index => jobs[parseInt(index)]?.id);
+
+    console.log('Selected job IDs:', selectedJobIds);
+
+    if (selectedJobIds.length === 0) return;
+
+    // Add all selected jobs to processing state
+    setProcessingJobs(prev => new Set([...prev, ...selectedJobIds]));
+
+    try {
+      console.log('Starting API calls for jobs:', selectedJobIds);
+      
+      // Call API for each selected job
+      const promises = selectedJobIds.map(jobId => {
+        console.log('Calling API for job ID:', jobId);
+        return apiRequest('/jobs/ai-processing/start/', 'POST', { job_id: parseInt(jobId) });
+      });
+
+      const results = await Promise.all(promises);
+      console.log('API call results:', results);
+      
+      // Remove jobs from processing state after successful API calls
+      setProcessingJobs(prev => {
+        const newSet = new Set(prev);
+        selectedJobIds.forEach(jobId => newSet.delete(jobId));
+        return newSet;
+      });
+
+      // Clear selection after successful initiation
+      setRowSelection({});
+      
+      
+      console.log('Jobs initiated successfully');
+      
+    } catch (error) {
+      console.error('Error initiating jobs:', error);
+      
+      // Remove jobs from processing state on error
+      setProcessingJobs(prev => {
+        const newSet = new Set(prev);
+        selectedJobIds.forEach(jobId => newSet.delete(jobId));
+        return newSet;
+      });
+    }
+  };
+
   const handleStageAction = (stage: StageData) => {
     // Handle different stage actions based on stage name
     switch (stage.name.toLowerCase()) {
@@ -158,19 +210,34 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
         <CardContent className="p-0">
           {/* Bulk Actions Toolbar */}
           {hasSelectedRows && (
-            <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
+            <div className="flex items-center gap-4 px-4 py-3 bg-gray-50 border-b border-gray-200">
               <span className="text-sm text-gray-600">
                 {selectedRows} item{selectedRows > 1 ? 's' : ''} selected
               </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleBulkDelete}
-                className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
-              >
-                <Trash2 className="h-4 w-4" />
-                Delete Selected
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleInitiateJobs}
+                  disabled={Object.keys(rowSelection).some(index => processingJobs.has(jobs[parseInt(index)]?.id))}
+                  className="gap-2 bg-[#35b083]/10 text-[#35b083] border-[#35b083]/20 hover:bg-[#35b083]/20 hover:text-[#2d9a6f] hover:border-[#35b083]/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Brain className="h-4 w-4" />
+                  {Object.keys(rowSelection).some(index => processingJobs.has(jobs[parseInt(index)]?.id)) 
+                    ? "AI Processing..." 
+                    : "Initiate Job"
+                  }
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBulkDelete}
+                  className="gap-2 bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800 hover:border-red-300"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete Selected
+                </Button>
+              </div>
             </div>
           )}
 
@@ -210,9 +277,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
             </div>
           )}
 
-          <div className="overflow-x-auto pb-20">
+          <div className="overflow-x-auto pb-20 relative z-10">
             <table className="w-full h-[calc(100vh-800px)]">
-              <thead>
+              <thead className="sticky top-0 z-20">
                 {(() => {
                   const headerGroup = {
                     headers: [
@@ -248,13 +315,27 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                                   }
                                 }}
                               />
-                              <div className={`
+                                                          <div 
+                              className={`
                                 w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
                                 ${selectedRows === filteredJobs.length && filteredJobs.length > 0
                                   ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
                                   : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
                                 }
-                              `}>
+                              `}
+                              onClick={() => {
+                                const isCurrentlySelected = selectedRows === filteredJobs.length && filteredJobs.length > 0;
+                                if (isCurrentlySelected) {
+                                  setRowSelection({});
+                                } else {
+                                  const newSelection: any = {};
+                                  filteredJobs.forEach((job, index) => {
+                                    newSelection[index] = true;
+                                  });
+                                  setRowSelection(newSelection);
+                                }
+                              }}
+                            >
                                 {selectedRows === filteredJobs.length && filteredJobs.length > 0 && (
                                   <svg 
                                     className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
@@ -325,7 +406,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             <input
                               type="text"
                               className="border rounded px-2 py-1 text-xs w-full"
-                              placeholder="Filter by name..."
                               onChange={(e) => {
                                 const value = e.target.value;
                                 if (value) {
@@ -340,7 +420,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             <input
                               type="text"
                               className="border rounded px-2 py-1 text-xs w-full"
-                              placeholder="Filter by language..."
                               onChange={(e) => {
                                 const value = e.target.value;
                                 if (value) {
@@ -355,7 +434,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             <input
                               type="text"
                               className="border rounded px-2 py-1 text-xs w-full"
-                              placeholder="Filter by stages..."
                               onChange={(e) => {
                                 const value = e.target.value;
                                 if (value) {
@@ -430,6 +508,25 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       </td>
                     </tr>
                   ))
+                ) : filteredJobs.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-12 text-center">
+                      <div className="flex flex-col items-center justify-center space-y-3">
+                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                          <FileText className="w-8 h-8 text-gray-400" />
+                        </div>
+                        <div className="text-center">
+                          <h3 className="text-lg font-medium text-gray-900 mb-1">No jobs found</h3>
+                          <p className="text-sm text-gray-500">
+                            {columnFilters.length > 0 
+                              ? "Try adjusting your filters to see more results."
+                              : "There are no jobs in this project yet."
+                            }
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
                 ) : (
                   filteredJobs.map((job, index) => (
                     <tr key={job.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
@@ -447,13 +544,21 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                                 }));
                               }}
                             />
-                            <div className={`
-                              w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
-                              ${rowSelection[index] 
-                                ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
-                                : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
-                              }
-                            `}>
+                            <div 
+                              className={`
+                                w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                                ${rowSelection[index] 
+                                  ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
+                                  : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
+                                }
+                              `}
+                              onClick={() => {
+                                setRowSelection(prev => ({
+                                  ...prev,
+                                  [index]: !prev[index]
+                                }));
+                              }}
+                            >
                               {rowSelection[index] && (
                                 <svg 
                                   className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"

@@ -204,7 +204,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       // Refresh available term bases
       await fetchAvailableTermBases()
 
-      // Update form data with uploaded file info
+      // Update form data with uploaded file info and clear any selected existing termbase
       onChange({
         ...data,
         file,
@@ -212,6 +212,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
         sourceHeader: "",
         targetHeader: "",
         uploadedFileId: uploadedFileId,
+        selectedTermBase: "", // Clear existing termbase selection when uploading new file
       })
     } catch (err: any) {
       console.error('File upload error:', err)
@@ -236,6 +237,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       sourceHeader: "",
       targetHeader: "",
       uploadedFileId: undefined,
+      selectedTermBase: "", // Clear existing termbase selection when removing file
     })
   }
 
@@ -255,6 +257,16 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       const selectedTermBase = availableTermBases.find(tb => tb.id.toString() === value);
       if (selectedTermBase) {
         console.log('Selected term base details:', selectedTermBase);
+        // Clear any uploaded file when selecting an existing termbase
+      onChange({
+        ...data,
+          selectedTermBase: value,
+          file: null,
+          headers: [],
+          sourceHeader: "",
+          targetHeader: "",
+          uploadedFileId: undefined
+        });
       }
     }
   }
@@ -376,7 +388,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
         onSourceHeaderChange={(value) => onChange({ ...data, sourceHeader: value })}
         onTargetHeaderChange={(value) => onChange({ ...data, targetHeader: value })}
         onSaveTemplate={() => setShowSaveDialog(true)}
-        saveError={saveError}
+        saveError={saveError || undefined}
         saveSuccess={saveSuccess}
       />
 
@@ -390,7 +402,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
         onSave={handleSaveTemplate}
         onCancel={() => setShowSaveDialog(false)}
         saving={templateSaving}
-        error={templateSaveError}
+        error={templateSaveError || undefined}
         success={templateSaveSuccess}
         fileName={data.file?.name}
         sourceHeader={data.sourceHeader}

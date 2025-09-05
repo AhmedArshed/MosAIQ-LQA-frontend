@@ -17,7 +17,7 @@ components/job-reviewer/
 │   ├── ErrorsSection.tsx     # Error management
 │   ├── ActionButtons.tsx     # Main action buttons
 │   └── Dialogs.tsx          # Modal dialogs
-├── LQAReviewer.tsx      # Main LQA Reviewer component
+├── lqa-reviewer.tsx     # Main LQA Reviewer component (with API integration)
 ├── TranslatorReviewer.tsx # Main Translator Reviewer component
 ├── types.ts             # TypeScript interfaces
 ├── constants.ts         # Constants and mock data

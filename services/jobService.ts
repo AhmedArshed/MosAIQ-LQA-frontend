@@ -226,6 +226,8 @@ export type TermBase = {
   created_at: string
   created_by: string
   is_saved: boolean
+  source_language: string
+  target_language: string
 }
 
 export type TermBaseListResponse = {
@@ -368,4 +370,24 @@ export async function getJobStats(): Promise<{
   pending: number;
 }> {
   return apiRequest('/jobs/stats/', 'GET')
+}
+
+// TB Matches API
+export type TbMatch = {
+  source: string
+  target: string
+  score?: number
+}
+
+export type TbMatchesResponse = {
+  success: boolean
+  data: {
+    job_id: number
+    segment_id: string
+    matches: TbMatch[]
+  }
+}
+
+export async function getTbMatches(jobId: number, segmentId: string): Promise<TbMatchesResponse> {
+  return apiRequest(`/term-base/matches/${jobId}/?segment_id=${segmentId}`, 'GET');
 }

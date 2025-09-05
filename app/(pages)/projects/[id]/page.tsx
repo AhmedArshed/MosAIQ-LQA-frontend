@@ -167,69 +167,61 @@ function ProjectDetails() {
       <div className="mb-6">
         {project ? (
           <Card className="p-4 bg-white border border-gray-200 shadow-sm">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="flex items-center justify-between flex-wrap">
               {/* Project Name */}
-              <div className="space-y-1">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-[#35b083] rounded-lg flex items-center justify-center">
-                    <span className="material-icons-round text-white text-sm">folder_special</span>
-                  </div>
-                                      <div className="flex-1 min-w-0">
-                      <h2 className="text-base font-semibold text-gray-900 truncate">{project.project_name}</h2>
-                    </div>
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-[#35b083] rounded-lg flex items-center justify-center">
+                  <span className="material-icons-round text-white text-sm">folder_special</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-base font-semibold text-gray-900 truncate">{project.project_name}</h2>
                 </div>
               </div>
 
               {/* Client Information */}
-              <div className="space-y-1">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <span className="material-icons-round text-blue-600 text-sm">business</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Client</p>
-                    <p className="text-sm font-medium text-gray-900 truncate">
-                      {project.client?.user_info?.display_name || 
-                       (project.client as any)?.display_name || 
-                       (project.client as any)?.name || 
-                       (project as any)?.client_name ||
-                       (project.client?.user_info?.first_name && project.client?.user_info?.last_name 
-                         ? `${project.client.user_info.first_name} ${project.client.user_info.last_name}`
-                         : project.client?.user_info?.email || 'Client #' + project.client?.id)}
-                    </p>
-                  </div>
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <span className="material-icons-round text-blue-600 text-sm">business</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Client</p>
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {project.client?.user_info?.display_name || 
+                     (project.client as any)?.display_name || 
+                     (project.client as any)?.name || 
+                     (project as any)?.client_name ||
+                     (project.client?.user_info?.first_name && project.client?.user_info?.last_name 
+                       ? `${project.client.user_info.first_name} ${project.client.user_info.last_name}`
+                       : project.client?.user_info?.email || 'Client #' + project.client?.id)}
+                  </p>
                 </div>
               </div>
 
               {/* Created Date */}
-              <div className="space-y-1">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                    <span className="material-icons-round text-green-600 text-sm">schedule</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Created</p>
-                    <p className="text-sm font-medium text-gray-900">
-                      {new Date(project.created_at).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric'
-                      })}
-                    </p>
-                  </div>
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                  <span className="material-icons-round text-green-600 text-sm">schedule</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Created</p>
+                  <p className="text-sm font-medium text-gray-900">
+                    {new Date(project.created_at).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric'
+                    })}
+                  </p>
                 </div>
               </div>
 
-
-            </div>
-
-            {/* Additional Project Details */}
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <div className="grid grid-cols-1 gap-4">
-                {/* Languages Row with Arrow */}
-                <div className="space-y-1">
+              {/* Languages */}
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                  <span className="material-icons-round text-purple-600 text-sm">language</span>
+                </div>
+                <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Languages</p>
-                  <div className="flex items-center flex-wrap gap-2">
+                  <div className="flex items-center gap-2">
                     {/* Source languages */}
                     <div className="flex flex-wrap gap-1">
                       {project.source_languages?.length > 0 ? (

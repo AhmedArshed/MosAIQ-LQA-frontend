@@ -64,6 +64,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       minimumFuzzyLength: 5,
       headers: [],
       selectedTemplate: "",
+      selectedTermBase: "",
     },
 
     // Step 3: Style Guide
@@ -150,7 +151,12 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
         return hasFile && hasLanguages
       case 1:
         if (!formData.termBase.isActive) return true
-        return formData.termBase.file && formData.termBase.sourceHeader && formData.termBase.targetHeader
+        // Allow proceeding if either:
+        // 1. A new file is uploaded with source/target headers, OR
+        // 2. An existing termbase is selected
+        const hasNewFile = formData.termBase.file && formData.termBase.sourceHeader && formData.termBase.targetHeader
+        const hasExistingTermBase = formData.termBase.selectedTermBase && formData.termBase.selectedTermBase !== ""
+        return hasNewFile || hasExistingTermBase
       case 2:
         // Valid if either a template is selected OR there's a style guide prompt
         const hasTemplate = !!formData.styleGuide.selectedTemplate
@@ -227,6 +233,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
         project_id: project.id,
         // Optional fields
         ...(formData.termBase.selectedTemplate && { term_base_id: Number(formData.termBase.selectedTemplate) }),
+        ...(formData.termBase.selectedTermBase && { term_base_id: Number(formData.termBase.selectedTermBase) }),
         ...(formData.styleGuide.selectedTemplate && { style_guide_id: Number(formData.styleGuide.selectedTemplate) }),
         ...(formData.humanConfig.reviewer && { reviewer_id: Number(formData.humanConfig.reviewer) }),
         ...(formData.humanConfig.translator && { translator_id: Number(formData.humanConfig.translator) }),

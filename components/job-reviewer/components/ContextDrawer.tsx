@@ -1,0 +1,186 @@
+"use client"
+
+import React from 'react'
+import { Button } from '@/components/ui/button'
+import { PanelLeftClose, Search } from 'lucide-react'
+
+interface FileDataItem {
+  segment_order: number
+  source_text: string
+  target_text: string
+}
+
+interface ContextDrawerProps {
+  isOpen: boolean
+  onClose: () => void
+  fileData: FileDataItem[] | null
+  currentSegmentId: string
+  sourceFilter: string
+  targetFilter: string
+  onSourceFilterChange: (value: string) => void
+  onTargetFilterChange: (value: string) => void
+  onSegmentSelect: (segmentId: string) => void
+  isLoading?: boolean
+  error?: string | null
+  onRetry?: () => void
+}
+
+export function ContextDrawer({
+  isOpen,
+  onClose,
+  fileData,
+  currentSegmentId,
+  sourceFilter,
+  targetFilter,
+  onSourceFilterChange,
+  onTargetFilterChange,
+  onSegmentSelect,
+  isLoading = false,
+  error = null,
+  onRetry
+}: ContextDrawerProps) {
+  // Filter context data based on search terms
+  const filteredContextData = fileData?.filter((item) => {
+    const sourceMatch = sourceFilter ? item.source_text.toLowerCase().includes(sourceFilter.toLowerCase()) : true
+    const targetMatch = targetFilter ? item.target_text.toLowerCase().includes(targetFilter.toLowerCase()) : true
+    return sourceMatch && targetMatch
+  }) || []
+
+  return (
+    <div className={`fixed left-0 top-0 h-full bg-white shadow-2xl transition-transform duration-300 ease-in-out z-50 border-r-2 border-green-600 ${
+      isOpen ? 'translate-x-0' : '-translate-x-full'
+    }`} style={{ width: '550px', top: '52px', height: 'calc(100vh - 52px)' }}>
+      <div className="flex flex-col h-full">
+        {/* Drawer Header */}
+        <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
+          <div className="flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-gray-900">Full Context</h3>
+            {fileData && fileData.length > 0 && (
+              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                {fileData.length} segments
+              </span>
+            )}
+            {isLoading && (
+              <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                Loading...
+              </span>
+            )}
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            className="h-8 w-8 p-0"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {/* Context Table */}
+        <div className="flex-1 overflow-hidden">
+          <div className="h-full overflow-y-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 sticky top-0">
+                <tr>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200 w-12">ID</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200">Source</th>
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200">Target</th>
+                </tr>
+                <tr className="bg-gray-50">
+                  <th className="px-2 py-2 border-b border-gray-200"></th>
+                  <th className="px-2 py-2 border-b border-gray-200">
+                    <div className="relative">
+                      <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+                      <input
+                        type="text"
+                        placeholder="Filter source..."
+                        value={sourceFilter}
+                        onChange={(e) => onSourceFilterChange(e.target.value)}
+                        className="w-full pl-7 pr-2 py-1 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400 placeholder:font-light"
+                      />
+                    </div>
+                  </th>
+                  <th className="px-2 py-2 border-b border-gray-200">
+                    <div className="relative">
+                      <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+                      <input
+                        type="text"
+                        placeholder="Filter target..."
+                        value={targetFilter}
+                        onChange={(e) => onTargetFilterChange(e.target.value)}
+                        className="w-full pl-7 pr-2 py-1 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400 placeholder:font-light"
+                      />
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={3} className="px-4 py-8 text-center text-gray-500">
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600"></div>
+                        Loading context data...
+                      </div>
+                    </td>
+                  </tr>
+                ) : error ? (
+                  <tr>
+                    <td colSpan={3} className="px-4 py-8 text-center text-gray-500">
+                      <div className="flex flex-col items-center gap-2">
+                        <p className="text-red-600">{error}</p>
+                        {onRetry && (
+                          <Button onClick={onRetry} size="sm" variant="outline">
+                            Retry
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ) : filteredContextData.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-4 py-8 text-center text-gray-500">
+                      {fileData && fileData.length > 0 
+                        ? `No segments match the current filters (${fileData.length} total segments available)`
+                        : 'No context data available'
+                      }
+                    </td>
+                  </tr>
+                ) : (
+                  filteredContextData.map((item, index) => {
+                    const isActive = item.segment_order.toString() === currentSegmentId
+                    return (
+                      <tr
+                        key={item.segment_order}
+                        className={`cursor-pointer transition-colors duration-150 ${
+                          isActive 
+                            ? 'bg-blue-50 border-l-4 border-l-blue-500' 
+                            : index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                        } hover:bg-gray-100`}
+                        onClick={() => onSegmentSelect(item.segment_order.toString())}
+                      >
+                        <td className={`px-3 py-3 text-sm font-mono text-gray-900`}>
+                          {item.segment_order}
+                        </td>
+                        <td className={`px-4 py-3 text-sm text-gray-900`}>
+                          <div className="break-words leading-relaxed">
+                            {item.source_text}
+                          </div>
+                        </td>
+                        <td className={`px-4 py-3 text-sm text-gray-900`}>
+                          <div className="break-words leading-relaxed">
+                            {item.target_text}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

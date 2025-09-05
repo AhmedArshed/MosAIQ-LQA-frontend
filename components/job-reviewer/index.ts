@@ -1,5 +1,5 @@
 // Main components
-export { LQAReviewer } from './LQAReviewer'
+export { LQAReviewer } from './lqa-reviewer'
 export { LQAReviewer2 } from './LQAReviewer2'
 export { TranslatorReviewer } from './TranslatorReviewer'
 export { ArbitratorReviewer } from './ArbitratorReviewer'

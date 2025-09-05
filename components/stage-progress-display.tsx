@@ -152,13 +152,15 @@ export function StageProgressDisplay({ jobs, isLoading = false }: StageProgressD
 
   return (
     <TooltipProvider>
-      <Card className="p-6">
-        <div className="space-y-5">
+      <Card className={isExpanded ? "p-6" : "pt-4 pb-3 px-4"}>
+        <div className={isExpanded ? "space-y-5" : "space-y-2"}>
           {/* Header with Collapse/Expand */}
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg font-semibold text-gray-900">Overall Progress</h3>
-              <p className="text-sm text-gray-600">{totalJobs} jobs in progress</p>
+              {isExpanded && (
+                <p className="text-sm text-gray-600">{totalJobs} jobs in progress</p>
+              )}
             </div>
             <div className="flex items-center gap-3">
               <Badge variant="outline" className="px-3 py-1 text-sm font-medium">

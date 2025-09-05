@@ -143,7 +143,7 @@ export function DataTable<TData, TValue>({
                 variant="outline"
                 className="px-2 py-1 flex items-center gap-1 bg-gray-50"
               >
-                {filter.id}: {displayValue}
+                {filter.id}: {String(displayValue)}
                 <Button
                   variant="ghost"
                   onClick={() => {
@@ -181,12 +181,44 @@ export function DataTable<TData, TValue>({
                 <tr className="border-b border-gray-200 bg-gray-50">
                   <th className="w-[40px] px-4 py-3">
                     <div className="flex items-center">
-                      <input
-                        type="checkbox"
-                        className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
-                        checked={table.getIsAllRowsSelected()}
-                        onChange={table.getToggleAllRowsSelectedHandler()}
-                      />
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={table.getIsAllRowsSelected()}
+                          onChange={table.getToggleAllRowsSelectedHandler()}
+                        />
+                        <div 
+                          className={`
+                            w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                            ${table.getIsAllRowsSelected()
+                              ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
+                              : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
+                            }
+                          `}
+                          onClick={() => {
+                            if (table.getIsAllRowsSelected()) {
+                              table.toggleAllRowsSelected(false);
+                            } else {
+                              table.toggleAllRowsSelected(true);
+                            }
+                          }}
+                        >
+                          {table.getIsAllRowsSelected() && (
+                            <svg 
+                              className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
+                              fill="currentColor" 
+                              viewBox="0 0 20 20"
+                            >
+                              <path 
+                                fillRule="evenodd" 
+                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                clipRule="evenodd" 
+                              />
+                            </svg>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </th>
                   {headerGroup.headers.map((header) => (
@@ -262,12 +294,40 @@ export function DataTable<TData, TValue>({
               >
                 <td className="w-[40px] px-4 py-3">
                   <div className="flex items-center">
-                    <input
-                      type="checkbox"
-                      className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
-                      checked={row.getIsSelected()}
-                      onChange={row.getToggleSelectedHandler()}
-                    />
+                    <div className="relative">
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={row.getIsSelected()}
+                        onChange={row.getToggleSelectedHandler()}
+                      />
+                      <div 
+                        className={`
+                          w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                          ${row.getIsSelected() 
+                            ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
+                            : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
+                          }
+                        `}
+                        onClick={() => {
+                          row.toggleSelected();
+                        }}
+                      >
+                        {row.getIsSelected() && (
+                          <svg 
+                            className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
+                            fill="currentColor" 
+                            viewBox="0 0 20 20"
+                          >
+                            <path 
+                              fillRule="evenodd" 
+                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                              clipRule="evenodd" 
+                            />
+                          </svg>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </td>
                 {row.getVisibleCells().map((cell) => (
@@ -397,7 +457,7 @@ export function DataTable<TData, TValue>({
         isOpen={bulkDeleteModalOpen}
         onClose={() => setBulkDeleteModalOpen(false)}
         onConfirm={() => {
-          console.log('Deleting selected projects:', selectedRows.map(row => row.original.id))
+          console.log('Deleting selected projects:', selectedRows.map(row => (row.original as any).id))
           // Handle bulk delete logic here
         }}
         title="Delete Selected Projects"

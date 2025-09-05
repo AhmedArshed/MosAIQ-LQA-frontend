@@ -105,7 +105,7 @@ export function StageDropdown({
       </Button>
 
       {isOpen && (
-        <Card className="absolute right-0 top-full mt-1 w-56 py-1 shadow-lg border border-gray-200 rounded-lg z-50 max-h-80 overflow-y-auto bg-white">
+        <Card className="absolute right-0 top-full mt-1 w-56 py-1 shadow-lg border border-gray-200 rounded-lg z-[9999] max-h-80 overflow-y-auto bg-white">
           <div className="space-y-1">
             {/* Action Buttons Section */}
             <div className="px-3 py-2 border-b border-gray-100">
