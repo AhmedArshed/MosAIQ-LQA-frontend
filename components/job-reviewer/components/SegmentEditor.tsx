@@ -9,6 +9,7 @@ interface SegmentEditorProps {
   source: string
   target: string
   editedTarget: string
+  editedTargetHtml?: string
   rationale: string
   isEditMode: boolean
   trackChanges: boolean
@@ -22,6 +23,7 @@ export function SegmentEditor({
   source,
   target,
   editedTarget,
+  editedTargetHtml,
   rationale,
   isEditMode,
   trackChanges,
@@ -88,7 +90,9 @@ export function SegmentEditor({
               <div 
                 className="bg-white border border-gray-300 rounded-lg p-4 h-full text-sm leading-relaxed overflow-y-auto"
                 dangerouslySetInnerHTML={{ 
-                  __html: generateWordLevelDiff(target, editedTarget) 
+                  __html: trackChanges && editedTargetHtml 
+                    ? editedTargetHtml 
+                    : generateWordLevelDiff(target, editedTarget) 
                 }}
               />
             )}
@@ -108,7 +112,7 @@ export function SegmentEditor({
                 placeholder="Edit the rationale..."
               />
             ) : (
-              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 h-full text-sm leading-relaxed overflow-y-auto">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 h-full text-sm leading-relaxed overflow-y-auto text-blue-800">
                 {rationale}
               </div>
             )}

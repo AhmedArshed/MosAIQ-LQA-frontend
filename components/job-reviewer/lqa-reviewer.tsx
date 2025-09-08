@@ -12,7 +12,63 @@ import {
 } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { apiRequest } from '@/services/api'
-import { getTbMatches, TbMatch, TbMatchesResponse } from '@/services/jobService'
+import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiResultsResponse } from '@/services/jobService'
+
+// Keep FileDataResponse for fallback
+interface FileDataResponse {
+  success: boolean
+  data: {
+    job_info: {
+      id: number
+      name: string
+      status: string
+      source_language: string
+      target_language: string
+      project: string
+      created_at: string
+      updated_at: string
+    }
+    file_info: {
+      file_name: string
+      file_path: string
+      file_size: number
+      total_rows: number
+      total_columns: number
+    }
+    headers: {
+      source_header: string
+      target_header: string
+      segment_order_header: string
+      configured_columns: string[]
+    }
+    file_data: Array<{
+      segment_order: number
+      source_text: string
+      target_text: string
+    }>
+    statistics: {
+      total_segments: number
+      processed_segments: number
+      average_source_length: number
+      average_target_length: number
+    }
+    review_stages: {
+      [key: string]: {
+        status: string
+        assigned_to?: string
+        due_date?: string
+        results_count?: number
+        completed_at?: string
+      }
+    }
+  }
+}
+
+interface FileDataItem {
+  segment_order: number
+  source_text: string
+  target_text: string
+}
 
 // Import smaller components
 import {
@@ -102,8 +158,6 @@ interface FileDataResponse {
 
 
 export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
-  console.log('=== LQA REVIEWER COMPONENT RENDERED ===')
-  console.log('Props received:', { jobId, jobName, fileName })
   
   // Hydration fix: Track if component is mounted on client
   const [isMounted, setIsMounted] = useState(false)
@@ -122,46 +176,49 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   const [sourceFilter, setSourceFilter] = useState("")
   const [targetFilter, setTargetFilter] = useState("")
 
-  // API data states
-  const [fileData, setFileData] = useState<FileDataResponse['data'] | null>(null)
-  const [segments, setSegments] = useState<LQASegment[]>([])
+  // AI Results API states
+  const [aiResults, setAiResults] = useState<AiResult[]>([])
+  const [nextUrl, setNextUrl] = useState<string | null>(null)
+  const [jobInfo, setJobInfo] = useState<AiResultsResponse['job_info'] | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isLoadingNext, setIsLoadingNext] = useState(false)
   
   // TB matches states
   const [tbMatches, setTbMatches] = useState<TbMatch[]>([])
   const [isLoadingTbMatches, setIsLoadingTbMatches] = useState(false)
   const [tbMatchesError, setTbMatchesError] = useState<string | null>(null)
 
+  // Full Context states
+  const [fileData, setFileData] = useState<FileDataItem[]>([])
+  const [isLoadingContext, setIsLoadingContext] = useState(false)
+  const [contextError, setContextError] = useState<string | null>(null)
+
+  // Accepted segments tracking
+  const [acceptedSegments, setAcceptedSegments] = useState<Set<number>>(new Set())
+  
+  // Rejected segments tracking
+  const [rejectedSegments, setRejectedSegments] = useState<Set<number>>(new Set())
+
   const { generateWordLevelDiff } = useWordLevelDiff()
-  const currentSegment = segments[currentSegmentIndex]
+  const currentSegment = aiResults[currentSegmentIndex]
 
   // Fetch TB matches for current segment
   const fetchTbMatches = async (segmentId: string) => {
     if (!segmentId || !jobId) return
-    
-    console.log('=== FETCHING TB MATCHES ===')
-    console.log('Job ID:', jobId)
-    console.log('Segment ID:', segmentId)
     
     setIsLoadingTbMatches(true)
     setTbMatchesError(null)
     
     try {
       const response = await getTbMatches(Number(jobId), segmentId) as TbMatchesResponse
-      console.log('=== TB MATCHES API RESPONSE ===')
-      console.log('Full response:', response)
       
       if (response?.success && response?.data?.matches) {
         setTbMatches(response.data.matches)
-        console.log('TB matches loaded:', response.data.matches.length)
       } else {
-        console.log('No TB matches found or API response failed')
         setTbMatches([])
       }
     } catch (err: any) {
-      console.error('=== TB MATCHES API ERROR ===')
-      console.error('Error details:', err)
       setTbMatchesError(`Error loading TB matches: ${err?.message || 'Unknown error'}`)
       setTbMatches([])
     } finally {
@@ -169,75 +226,143 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }
 
-  // Fetch segments and file data from API
-  const fetchData = async () => {
-    console.log('=== FETCHING DATA ===')
-    console.log('Job ID:', jobId)
-    console.log('API URL:', `/jobs/${jobId}/file-data/`)
-    
+  // Fetch AI results from API
+  const fetchAiResults = async (url?: string) => {
     try {
-      setIsLoading(true)
-      setError(null)
-      
-      const response = await apiRequest(`/jobs/${jobId}/file-data/`, 'GET') as FileDataResponse
-      console.log('=== API RESPONSE ===')
-      console.log('Full response:', response)
-      console.log('Response success:', response?.success)
-      console.log('Response data:', response?.data)
-      
-      if (response?.success && response?.data) {
-        setFileData(response.data)
-        
-        // Transform API data to LQASegment format
-        const transformedSegments: LQASegment[] = response.data.file_data.map((item, index) => ({
-          segmentId: item.segment_order.toString(),
-          source: item.source_text,
-          target: item.target_text,
-          editedTarget: "",
-          rationale: "",
-          errors: [],
-          tb_matches: [] // Will be populated from separate API call if needed
-        }))
-        
-        console.log('=== TRANSFORMED SEGMENTS ===')
-        console.log('Number of segments:', transformedSegments.length)
-        console.log('First segment:', transformedSegments[0])
-        
-        setSegments(transformedSegments)
+      if (!url) {
+        setIsLoading(true)
+        setError(null)
       } else {
-        console.error('API response failed:', response)
-        setError('Failed to fetch data')
+        setIsLoadingNext(true)
+      }
+      
+      // Validate jobId before making the request
+      if (!jobId || isNaN(Number(jobId))) {
+        throw new Error(`Invalid job ID: ${jobId}`)
+      }
+      
+      const response = await getAiResults(Number(jobId), url) as AiResultsResponse
+      
+      if (response?.results) {
+        if (url) {
+          // Append to existing results for pagination
+          setAiResults(prev => [...prev, ...response.results])
+        } else {
+          // Initial load
+          setAiResults(response.results)
+          setJobInfo(response.job_info)
+        }
+        setNextUrl(response.next)
+      } else {
+        setError('Failed to fetch AI results - no results in response')
       }
     } catch (err: any) {
-      console.error('=== API ERROR ===')
-      console.error('Error details:', err)
-      console.error('Error message:', err?.message)
-      setError(`Error loading data: ${err?.message || 'Unknown error'}`)
+      // More specific error messages
+      let errorMessage = 'Unknown error'
+      if (err?.message?.includes('404')) {
+        errorMessage = 'AI results endpoint not found. The API might not be implemented yet.'
+      } else if (err?.message?.includes('401') || err?.message?.includes('403')) {
+        errorMessage = 'Authentication failed. Please check your login status.'
+      } else if (err?.message?.includes('500')) {
+        errorMessage = 'Server error. Please try again later.'
+      } else if (err?.message?.includes('Network')) {
+        errorMessage = 'Network error. Please check your connection.'
+      } else if (err?.message) {
+        errorMessage = err.message
+      }
+      
+      setError(`Error loading AI results: ${errorMessage}`)
+      
+      // If this is the initial load and AI results API fails, try fallback to file-data API
+      if (!url && err?.message?.includes('404')) {
+        try {
+          await fetchFallbackData()
+        } catch (fallbackErr) {
+          // Fallback failed, keep the original error
+        }
+      }
     } finally {
       setIsLoading(false)
-      console.log('=== LOADING COMPLETE ===')
+      setIsLoadingNext(false)
+    }
+  }
+
+  // Fetch Full Context data
+  const fetchFullContext = async () => {
+    try {
+      setIsLoadingContext(true)
+      setContextError(null)
+      
+      const response = await apiRequest(`/jobs/${jobId}/file-data/`, 'GET') as FileDataResponse
+      
+      if (response?.success && response?.data?.file_data) {
+        setFileData(response.data.file_data)
+      } else {
+        setContextError('Failed to load full context data')
+      }
+    } catch (err: any) {
+      setContextError(`Error loading full context: ${err.message}`)
+    } finally {
+      setIsLoadingContext(false)
+    }
+  }
+
+  // Fallback function to use file-data API if AI results API is not available
+  const fetchFallbackData = async () => {
+    try {
+      const response = await apiRequest(`/jobs/${jobId}/file-data/`, 'GET') as FileDataResponse
+      
+      if (response?.success && response?.data?.file_data) {
+        // Transform file data to AI results format
+        const fallbackResults: AiResult[] = response.data.file_data.map((item, index) => ({
+          id: index + 1,
+          job: response.data.job_info.id,
+          segment_order: item.segment_order,
+          ai_provider: 0,
+          ai_model: 0,
+          processing_status: 'completed',
+          original_source: item.source_text,
+          original_target: item.target_text,
+          edited_target: item.target_text, // Use target as edited target for fallback
+          edited_target_html: '', // No HTML diff for fallback
+          lqa_status: 'pending',
+          rationale: '',
+          error_1_category: '',
+          error_1_severity: '',
+          error_2_category: '',
+          error_2_severity: '',
+          error_3_category: '',
+          error_3_severity: '',
+          feedback_error: '',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }))
+        
+        setAiResults(fallbackResults)
+        setJobInfo({
+          id: response.data.job_info.id,
+          name: response.data.job_info.name,
+          status: response.data.job_info.status,
+          stages: response.data.job_info.source_language + ' → ' + response.data.job_info.target_language
+        })
+        setNextUrl(null) // No pagination for fallback
+        setError(null)
+      }
+    } catch (fallbackErr) {
+      throw fallbackErr
     }
   }
 
   // Hydration fix: Set mounted state after client-side hydration
   useEffect(() => {
-    console.log('=== COMPONENT MOUNTED ===')
     setIsMounted(true)
   }, [])
 
-  // Fetch data on mount (client-side only)
+  // Fetch AI results and Full Context on mount (client-side only)
   useEffect(() => {
-    console.log('=== API USEEFFECT TRIGGERED ===')
-    console.log('isMounted:', isMounted)
-    console.log('jobId:', jobId)
-    
     if (isMounted && jobId) {
-      console.log('Starting data fetch for job:', jobId)
-      fetchData()
-    } else if (!isMounted) {
-      console.log('Component not mounted yet, waiting...')
-    } else if (!jobId) {
-      console.log('No job ID provided')
+      fetchAiResults()
+      fetchFullContext()
     }
   }, [isMounted, jobId])
 
@@ -245,27 +370,51 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
 
   useEffect(() => {
     if (currentSegment) {
-      setEditedTarget(currentSegment.editedTarget)
-      setEditedRationale(currentSegment.rationale)
-      setErrors([...currentSegment.errors])
+      setEditedTarget(currentSegment.edited_target || "")
+      setEditedRationale(currentSegment.rationale || "") // Use rationale from AI results
+      setErrors([]) // No errors in AI results
       setTrackChanges(true) // Reset track changes to enabled when switching segments
       
       // Fetch TB matches for the current segment
-      fetchTbMatches(currentSegment.segmentId)
+      fetchTbMatches(currentSegment.segment_order.toString())
     }
   }, [currentSegmentIndex, currentSegment])
 
   const handleAccept = () => {
-    console.log('Accepted segment:', currentSegment?.segmentId)
-    if (currentSegmentIndex < segments.length - 1) {
-      setCurrentSegmentIndex(prev => prev + 1)
+    if (currentSegment) {
+      // Mark segment as accepted
+      setAcceptedSegments(prev => new Set(prev).add(currentSegment.id))
     }
+    handleNext()
   }
 
   const handleReject = () => {
-    console.log('Rejected segment:', currentSegment?.segmentId)
-    if (currentSegmentIndex < segments.length - 1) {
+    if (currentSegment) {
+      // Mark segment as rejected
+      setRejectedSegments(prev => new Set(prev).add(currentSegment.id))
+    }
+    handleNext()
+  }
+
+  const handleNext = async () => {
+    if (currentSegmentIndex < aiResults.length - 1) {
+      // Move to next item in loaded results
       setCurrentSegmentIndex(prev => prev + 1)
+    } else if (currentSegmentIndex === aiResults.length - 1 && nextUrl) {
+      // We're at the last loaded item and there's more data to fetch
+      try {
+        await fetchAiResults(nextUrl)
+        // Move to the first item of the newly loaded data
+        setCurrentSegmentIndex(prev => prev + 1)
+      } catch (err) {
+        // Keep current state on error
+      }
+    }
+  }
+
+  const handlePrev = () => {
+    if (currentSegmentIndex > 0) {
+      setCurrentSegmentIndex(prev => prev - 1)
     }
   }
 
@@ -275,46 +424,25 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   }
 
   const handleSubmit = () => {
-    console.log('Submitted changes for segment:', currentSegment?.segmentId)
     setIsEditMode(false)
     setHasChanges(false)
-    if (currentSegmentIndex < segments.length - 1) {
-      setCurrentSegmentIndex(prev => prev + 1)
-    }
+    handleNext()
   }
 
   const handleCancel = () => {
     setIsEditMode(false)
     setHasChanges(false)
     if (currentSegment) {
-      setEditedTarget(currentSegment.editedTarget)
-      setEditedRationale(currentSegment.rationale)
-      setErrors([...currentSegment.errors])
+      setEditedTarget(currentSegment.edited_target || "")
+      setEditedRationale(currentSegment.rationale || "")
+      setErrors([])
     }
   }
 
-  const addError = () => {
-    if (errors.length < 3) {
-      setErrors([...errors, { category: "Accuracy - Mistranslation", severity: "Minor" }])
-      setHasChanges(true)
-    }
-  }
-
-  const removeError = (index: number) => {
-    setErrors(errors.filter((_, i) => i !== index))
-    setHasChanges(true)
-  }
-
-  const updateError = (index: number, field: 'category' | 'severity', value: string) => {
-    const newErrors = [...errors]
-    newErrors[index] = { ...newErrors[index], [field]: value }
-    setErrors(newErrors)
-    setHasChanges(true)
-  }
 
   // Handler functions
-  const handleSegmentSelect = (segmentId: string) => {
-    const segmentIndex = segments.findIndex(seg => seg.segmentId === segmentId)
+  const handleSegmentSelect = (segmentOrder: string) => {
+    const segmentIndex = aiResults.findIndex(seg => seg.segment_order.toString() === segmentOrder)
     if (segmentIndex !== -1) {
       setCurrentSegmentIndex(segmentIndex)
     }
@@ -334,15 +462,11 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       switch (e.key) {
         case 'ArrowLeft':
           e.preventDefault()
-          if (currentSegmentIndex > 0) {
-            setCurrentSegmentIndex(prev => prev - 1)
-          }
+          handlePrev()
           break
         case 'ArrowRight':
           e.preventDefault()
-          if (currentSegmentIndex < segments.length - 1) {
-            setCurrentSegmentIndex(prev => prev + 1)
-          }
+          handleNext()
           break
         case 'a':
         case 'A':
@@ -386,30 +510,25 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
 
   // Hydration fix: Show loading skeleton during SSR and initial hydration
   if (!isMounted) {
-    return (
+  return (
       <div className="h-screen w-screen bg-gray-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
           <p className="text-gray-600">Loading reviewer...</p>
-        </div>
-      </div>
+            </div>
+                        </div>
     )
   }
 
-  // Show loading state while fetching data
+  // Show loading state while fetching AI results
   if (isLoading) {
-    return (
+                      return (
       <div className="h-screen w-screen bg-gray-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
-          <p className="text-gray-600">Loading segments...</p>
-          <div className="text-xs text-gray-500 text-center">
-            <p>Job ID: {jobId}</p>
-            <p>Mounted: {isMounted ? 'Yes' : 'No'}</p>
-            <p>Check console for detailed logs</p>
-          </div>
-        </div>
-      </div>
+          <p className="text-gray-600">Loading AI results...</p>
+                            </div>
+                            </div>
     )
   }
 
@@ -421,24 +540,29 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
           <div className="text-red-600 text-center">
             <p className="text-lg font-semibold">Error Loading Data</p>
             <p className="text-sm">{error}</p>
+              </div>
+          <div className="flex gap-2">
+            <Button onClick={() => fetchAiResults()} variant="outline">
+              Retry AI Results
+            </Button>
+            <Button onClick={() => fetchFallbackData()} variant="outline">
+              Try Fallback
+            </Button>
+            </div>
           </div>
-          <Button onClick={fetchData} variant="outline">
-            Retry
-          </Button>
         </div>
-      </div>
     )
   }
 
   // Show no data state
-  if (segments.length === 0) {
+  if (aiResults.length === 0) {
     return (
       <div className="h-screen w-screen bg-gray-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <p className="text-gray-600 text-lg">No data available</p>
+          <p className="text-gray-600 text-lg">No AI results available</p>
           <p className="text-gray-500 text-sm">No segments found for this job</p>
-        </div>
-      </div>
+            </div>
+                            </div>
     )
   }
 
@@ -454,16 +578,16 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
           <ContextDrawer
             isOpen={showContextDrawer}
             onClose={() => setShowContextDrawer(false)}
-            fileData={fileData?.file_data || null}
-            currentSegmentId={currentSegment.segmentId}
+            fileData={fileData}
+            isLoading={isLoadingContext}
+            error={contextError}
+            onRetry={fetchFullContext}
+            currentSegmentId={currentSegment?.segment_order?.toString() || ""}
             sourceFilter={sourceFilter}
             targetFilter={targetFilter}
             onSourceFilterChange={setSourceFilter}
             onTargetFilterChange={setTargetFilter}
             onSegmentSelect={handleSegmentSelect}
-            isLoading={false}
-            error={null}
-            onRetry={fetchData}
           />
         )}
 
@@ -502,12 +626,12 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
               </Button>
               
               <div className="flex items-center gap-3">
-                <span className="text-sm opacity-90">{fileName}</span>
+                <span className="text-sm opacity-90">{jobInfo?.name || fileName}</span>
                 <Badge variant="secondary" className="bg-white/20 text-white">
-                  Segment {currentSegment.segmentId}
+                  Segment {currentSegment.segment_order}
                 </Badge>
                 <span className="text-sm opacity-80">
-                  ({currentSegmentIndex + 1} of {segments.length})
+                  ({currentSegmentIndex + 1} of {aiResults.length})
                 </span>
               </div>
               
@@ -515,7 +639,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setCurrentSegmentIndex(prev => Math.max(0, prev - 1))}
+                  onClick={handlePrev}
                   disabled={currentSegmentIndex === 0}
                   className="text-white hover:bg-white/20"
                   title="Previous (←)"
@@ -525,12 +649,15 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setCurrentSegmentIndex(prev => Math.min(segments.length - 1, prev + 1))}
-                  disabled={currentSegmentIndex === segments.length - 1}
-                  className="text-white hover:bg-white/20"
+                  onClick={handleNext}
+                  disabled={currentSegmentIndex === aiResults.length - 1 && !nextUrl}
+                  className="text-white hover:bg-white/20 flex items-center gap-1"
                   title="Next (→)"
                 >
                   <ChevronRight className="h-4 w-4" />
+                  {isLoadingNext && (
+                    <div className="animate-spin rounded-full h-3 w-3 border-b border-white"></div>
+                  )}
                 </Button>
               </div>
             </div>
@@ -566,9 +693,10 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
               {/* Left Column - Source and Target */}
               <div className="col-span-3 space-y-3 overflow-hidden">
                 <SegmentEditor
-                  source={currentSegment.source}
-                  target={currentSegment.target}
+                  source={currentSegment.original_source}
+                  target={currentSegment.original_target}
                   editedTarget={editedTarget}
+                  editedTargetHtml={currentSegment.edited_target_html}
                   rationale={editedRationale}
                   isEditMode={isEditMode}
                   trackChanges={trackChanges}
@@ -582,33 +710,91 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
                           }}
                   onTrackChangesToggle={() => setTrackChanges(!trackChanges)}
                   generateWordLevelDiff={(original, modified) => generateWordLevelDiff(original, modified, trackChanges)}
-                />
+                        />
               </div>
 
-              {/* Right Column - Errors Section */}
+              {/* Right Column - Error Section */}
               <div className="col-span-1">
-                <ErrorSection
-                  errors={errors}
-                  isEditMode={isEditMode}
-                  onAddError={addError}
-                  onRemoveError={removeError}
-                  onUpdateError={updateError}
-                />
+                {(currentSegment.error_1_category || currentSegment.error_2_category || currentSegment.error_3_category) ? (
+                  <div className="bg-white rounded-lg border border-gray-200 p-4">
+                    <h3 className="text-sm font-medium text-gray-900 mb-3">Errors</h3>
+                    <div className="space-y-3">
+                      {currentSegment.error_1_category && (
+                        <div className="flex flex-col gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                          <div className="flex items-center justify-between">
+                            <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
+                              ERROR 1
+                            </Badge>
+                          </div>
+                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
+                            {currentSegment.error_1_category}
+                        </div>
+                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
+                            {currentSegment.error_1_severity || 'Not specified'}
+                          </div>
+                        </div>
+                      )}
+                      {currentSegment.error_2_category && (
+                        <div className="flex flex-col gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                      <div className="flex items-center justify-between">
+                            <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
+                              ERROR 2
+                            </Badge>
+                    </div>
+                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
+                            {currentSegment.error_2_category}
               </div>
+                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
+                            {currentSegment.error_2_severity || 'Not specified'}
+            </div>
+                        </div>
+                      )}
+                      {currentSegment.error_3_category && (
+                        <div className="flex flex-col gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                          <div className="flex items-center justify-between">
+                            <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
+                              ERROR 3
+                            </Badge>
+            </div>
+                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
+                            {currentSegment.error_3_category}
+          </div>
+                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
+                            {currentSegment.error_3_severity || 'Not specified'}
+        </div>
+        </div>
+                      )}
+              </div>
+                </div>
+              ) : (
+                  <div className="bg-white rounded-lg border border-gray-200 p-4">
+                    <h3 className="text-sm font-medium text-gray-900 mb-3">Errors</h3>
+                <div className="text-center text-gray-500 py-8">
+                      <p className="text-sm">No errors detected</p>
+                    </div>
+                </div>
+              )}
+            </div>
             </div>
 
             {/* Action Buttons */}
-            <ActionButtons
-              isEditMode={isEditMode}
-              hasChanges={hasChanges}
-              onAccept={handleAccept}
-              onReject={handleReject}
-              onEdit={handleEdit}
-              onSubmit={handleSubmit}
-              onCancel={handleCancel}
-            />
-          </div>
-        </div>
+            {currentSegment && (
+              <ActionButtons
+                isEditMode={isEditMode}
+                hasChanges={hasChanges}
+                jobId={jobId}
+                currentResult={currentSegment}
+                isAccepted={acceptedSegments.has(currentSegment.id)}
+                isRejected={rejectedSegments.has(currentSegment.id)}
+                onAccept={handleAccept}
+                onReject={handleReject}
+                onEdit={handleEdit}
+                onSubmit={handleSubmit}
+                onCancel={handleCancel}
+              />
+            )}
+                </div>
+                </div>
         </div>
 
         {/* Context Dialog - Client only */}
@@ -616,11 +802,11 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
           <ContextDialog
             open={showContextDialog}
             onOpenChange={setShowContextDialog}
-            fileData={fileData?.file_data || null}
-            currentSegmentId={currentSegment.segmentId}
-            isLoading={false}
-            error={null}
-            onRetry={fetchData}
+            fileData={fileData}
+            currentSegmentId={currentSegment?.segment_order?.toString() || ""}
+            isLoading={isLoadingContext}
+            error={contextError}
+            onRetry={fetchFullContext}
           />
         )}
 

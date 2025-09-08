@@ -391,3 +391,81 @@ export type TbMatchesResponse = {
 export async function getTbMatches(jobId: number, segmentId: string): Promise<TbMatchesResponse> {
   return apiRequest(`/term-base/matches/${jobId}/?segment_id=${segmentId}`, 'GET');
 }
+
+// AI Results API
+export type AiResult = {
+  id: number
+  job: number
+  segment_order: number
+  ai_provider: number
+  ai_model: number
+  processing_status: string
+  original_source: string
+  original_target: string
+  edited_target: string
+  edited_target_html: string
+  lqa_status?: string
+  rationale?: string
+  error_1_category?: string
+  error_1_severity?: string
+  error_2_category?: string
+  error_2_severity?: string
+  error_3_category?: string
+  error_3_severity?: string
+  feedback_error?: string
+  created_at: string
+  updated_at: string
+  [key: string]: any
+}
+
+export type AiResultsResponse = {
+  results: AiResult[]
+  next: string | null
+  previous: string | null
+  count: number
+  job_info: {
+    id: number
+    name: string
+    status: string
+    stages: string
+  }
+}
+
+export async function getAiResults(jobId: number, url?: string): Promise<AiResultsResponse> {
+  const endpoint = url || `/lqa/ai-results/${jobId}/`
+  return apiRequest(endpoint, 'GET');
+}
+
+// LQA Accept API
+export type LqaAcceptPayload = {
+  ai_processing_result_id: number
+  segment_id: number
+  action: string
+}
+
+export type LqaAcceptResponse = {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function acceptLqaResult(jobId: number, payload: LqaAcceptPayload): Promise<LqaAcceptResponse> {
+  return apiRequest(`/lqa/first-reviews/${jobId}/`, 'POST', payload);
+}
+
+// LQA Reject API
+export type LqaRejectPayload = {
+  ai_processing_result_id: number
+  segment_id: number
+  action: string
+}
+
+export type LqaRejectResponse = {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function rejectLqaResult(jobId: number, payload: LqaRejectPayload): Promise<LqaRejectResponse> {
+  return apiRequest(`/lqa/first-reviews/${jobId}/`, 'POST', payload);
+}

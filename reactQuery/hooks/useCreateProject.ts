@@ -1,4 +1,4 @@
-import { useMutation } from 'react-query';
+import { useMutation } from '@tanstack/react-query';
 import { createProject } from '@/services/projectService';
 import type { CreateProjectPayload } from '@/interfaces/projects';
 import type { Project } from '@/services/projectService';
@@ -8,7 +8,7 @@ export function useCreateProject() {
   return useMutation<Project, unknown, CreateProjectPayload>({
     mutationFn: (projectData) => createProject(projectData),
     onSuccess: () => {
-      queryClient.invalidateQueries(['projectList']);
+      queryClient.invalidateQueries({ queryKey: ['projectList'] });
     },
   });
 }

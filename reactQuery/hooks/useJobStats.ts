@@ -1,6 +1,9 @@
-import { useQuery } from 'react-query'
+import { useQuery } from '@tanstack/react-query'
 import { getJobStats } from '@/services/jobService'
 
 export function useJobStats() {
-  return useQuery('jobStats', () => getJobStats())
+  return useQuery({
+    queryKey: ['jobStats'],
+    queryFn: () => getJobStats()
+  })
 }

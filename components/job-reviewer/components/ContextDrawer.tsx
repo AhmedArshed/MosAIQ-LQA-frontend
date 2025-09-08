@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { PanelLeftClose, Search } from 'lucide-react'
 
@@ -39,12 +39,27 @@ export function ContextDrawer({
   error = null,
   onRetry
 }: ContextDrawerProps) {
+  const tableRef = useRef<HTMLDivElement>(null)
+  
   // Filter context data based on search terms
   const filteredContextData = fileData?.filter((item) => {
     const sourceMatch = sourceFilter ? item.source_text.toLowerCase().includes(sourceFilter.toLowerCase()) : true
     const targetMatch = targetFilter ? item.target_text.toLowerCase().includes(targetFilter.toLowerCase()) : true
     return sourceMatch && targetMatch
   }) || []
+
+  // Auto-scroll to active row when currentSegmentId changes
+  useEffect(() => {
+    if (currentSegmentId && tableRef.current && filteredContextData.length > 0) {
+      const activeRow = tableRef.current.querySelector(`[data-segment-id="${currentSegmentId}"]`)
+      if (activeRow) {
+        activeRow.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'center' 
+        })
+      }
+    }
+  }, [currentSegmentId, filteredContextData.length])
 
   return (
     <div className={`fixed left-0 top-0 h-full bg-white shadow-2xl transition-transform duration-300 ease-in-out z-50 border-r-2 border-green-600 ${
@@ -78,7 +93,7 @@ export function ContextDrawer({
 
         {/* Context Table */}
         <div className="flex-1 overflow-hidden">
-          <div className="h-full overflow-y-auto">
+          <div ref={tableRef} className="h-full overflow-y-auto">
             <table className="w-full">
               <thead className="bg-gray-50 sticky top-0">
                 <tr>
@@ -152,9 +167,10 @@ export function ContextDrawer({
                     return (
                       <tr
                         key={item.segment_order}
+                        data-segment-id={item.segment_order.toString()}
                         className={`cursor-pointer transition-colors duration-150 ${
                           isActive 
-                            ? 'bg-blue-50 border-l-4 border-l-blue-500' 
+                            ? 'bg-green-50 border-l-4 border-l-green-500' 
                             : index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
                         } hover:bg-gray-100`}
                         onClick={() => onSegmentSelect(item.segment_order.toString())}

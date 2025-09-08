@@ -31,7 +31,7 @@ const FIXED_STAGES = [
 ]
 
 export function CompactStagePipeline({ stages, onStageClick }: CompactStagePipelineProps) {
-  const getCurrentStage = () => {
+  const  getCurrentStage = () => {
     // Find the first stage that is in-progress
     const inProgressStage = stages.find(s => s.status === 'in-progress')
     if (inProgressStage) {

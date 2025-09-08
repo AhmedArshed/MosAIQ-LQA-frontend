@@ -18,6 +18,7 @@ import {
   FileText
 } from "lucide-react"
 import Link from "next/link"
+import { ClientDate } from "@/components/ClientDate"
 import { ConfirmationModal } from '@/components/clients/confirmation-modal'
 import { Client } from '@/services/clientService'
 
@@ -330,7 +331,9 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
                     <div className="flex items-center gap-2">
                       <FileText className="w-3 h-3 text-gray-400 flex-shrink-0" />
                       <span className="text-gray-900 text-sm">
-                        {client.created_at ? new Date(client.created_at).toLocaleDateString() : "N/A"}
+                        {client.created_at ? (
+                          <ClientDate date={client.created_at} format="short" />
+                        ) : "N/A"}
                       </span>
                     </div>
                   </td>

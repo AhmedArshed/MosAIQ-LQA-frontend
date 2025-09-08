@@ -14,6 +14,7 @@ import { JobsTable } from '@/components/jobs-table'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
 import { StageProgressDisplay } from '@/components/stage-progress-display'
+import { ClientDate } from '@/components/ClientDate'
 
 interface ProjectDetailsProps {
   project: {
@@ -204,13 +205,11 @@ function ProjectDetails() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Created</p>
-                  <p className="text-sm font-medium text-gray-900">
-                    {new Date(project.created_at).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric'
-                    })}
-                  </p>
+                  <ClientDate 
+                    date={project.created_at} 
+                    format="short"
+                    className="text-sm font-medium text-gray-900"
+                  />
                 </div>
               </div>
 

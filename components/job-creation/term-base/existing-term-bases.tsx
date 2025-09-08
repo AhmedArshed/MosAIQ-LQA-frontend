@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { TermBase } from "@/services/jobService"
+import { ClientDate } from "@/components/ClientDate"
 
 interface ExistingTermBasesProps {
   isActive: boolean
@@ -53,7 +54,7 @@ export function ExistingTermBases({
                       {termBase.source_language} → {termBase.target_language}
                     </span>
                     <span className="text-xs text-gray-400">
-                      Created: {new Date(termBase.created_at).toLocaleDateString()} by {termBase.created_by}
+                      Created: <ClientDate date={termBase.created_at} format="short" /> by {termBase.created_by}
                     </span>
                   </div>
                 </SelectItem>

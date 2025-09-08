@@ -1,12 +1,14 @@
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 
 
 import { getUsers } from '@/services/userService';
 
 export const useUserList = (page = 1) => {
-  return useQuery(['users', page], () => getUsers(), {
-    keepPreviousData: true,
+  return useQuery({
+    queryKey: ['users', page],
+    queryFn: () => getUsers(),
+    placeholderData: (previousData) => previousData, // replaces keepPreviousData
     staleTime: 60000,
-    select: (data) => data?.data ,
+    select: (data) => data?.data,
   });
 };

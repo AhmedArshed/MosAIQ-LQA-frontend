@@ -12,6 +12,24 @@ body {
   }
 }
 
+/* Track Changes Styles */
+.track-add {
+  background: rgba(34, 197, 94, 0.15);
+  border-radius: 3px;
+  padding: 1px 3px;
+  font-weight: 500;
+  color: rgba(21, 128, 61, 0.9);
+}
+
+.track-delete {
+  background: rgba(239, 68, 68, 0.12);
+  text-decoration: line-through;
+  border-radius: 3px;
+  padding: 1px 3px;
+  font-weight: 500;
+  color: rgba(185, 28, 28, 0.9);
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;

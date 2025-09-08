@@ -1,4 +1,4 @@
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 
 
 import { getProjects  } from '@/services/projectService';
@@ -31,10 +31,12 @@ export type ProjectListApiResponse = {
 };
 
 export const useProjectList = (params: UseProjectListParams = {}) => {
-  return useQuery(['projectList', params], () => getProjects(params), {
-    keepPreviousData: true,
+  return useQuery({
+    queryKey: ['projectList', params],
+    queryFn: () => getProjects(params),
+    placeholderData: (previousData) => previousData, // replaces keepPreviousData
     staleTime: 1 * 1000, // Keep the data fresh for 1 second
-    cacheTime: 1 * 1000, // Cache the data for 1 second
+    gcTime: 1 * 1000, // replaces cacheTime
     select: (response: ProjectListApiResponse) => ({
       projects: response.data,
       pagination: response.pagination,
