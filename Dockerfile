@@ -10,7 +10,7 @@ RUN npm config set registry https://registry.npmjs.org \
  && npm config set fetch-retries 5 \
  && npm config set fetch-retry-maxtimeout 120000 \
  && npm config set fetch-timeout 120000 \
- && npm ci --legacy-peer-deps
+ && npm install --legacy-peer-deps --no-audit --no-fund
 
 # Copy source code
 COPY . .
