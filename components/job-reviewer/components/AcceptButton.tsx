@@ -11,14 +11,15 @@ interface AcceptButtonProps {
   result: AiResult | undefined
   isAccepted?: boolean
   isRejected?: boolean
+  isEdited?: boolean
   onAccepted: () => void
 }
 
-export function AcceptButton({ jobId, result, isAccepted = false, isRejected = false, onAccepted }: AcceptButtonProps) {
+export function AcceptButton({ jobId, result, isAccepted = false, isRejected = false, isEdited = false, onAccepted }: AcceptButtonProps) {
   const [isLoading, setIsLoading] = useState(false)
 
   const handleAccept = async () => {
-    if (isAccepted || isRejected || !result) return // Don't allow accepting already accepted/rejected segments or if result is undefined
+    if (isAccepted || isRejected || isEdited || !result) return // Don't allow accepting already processed segments or if result is undefined
 
     setIsLoading(true)
     
@@ -87,14 +88,20 @@ export function AcceptButton({ jobId, result, isAccepted = false, isRejected = f
   return (
     <Button
       onClick={handleAccept}
-      disabled={isLoading || isRejected}
+      disabled={isLoading || isRejected || isEdited}
       className={`flex items-center gap-3 px-8 py-4 font-semibold transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed ${
-        isRejected
+        isRejected || isEdited
           ? 'bg-gray-100 text-gray-500 border border-gray-300'
           : 'bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 hover:border-green-300 hover:text-green-800'
       }`}
       size="lg"
-      title={isRejected ? "Cannot accept rejected segment" : "Accept (A)"}
+      title={
+        isRejected 
+          ? "Cannot accept rejected segment" 
+          : isEdited 
+            ? "Cannot accept edited segment" 
+            : "Accept (A)"
+      }
     >
       {isLoading ? (
         <>

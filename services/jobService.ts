@@ -469,3 +469,28 @@ export type LqaRejectResponse = {
 export async function rejectLqaResult(jobId: number, payload: LqaRejectPayload): Promise<LqaRejectResponse> {
   return apiRequest(`/lqa/first-reviews/${jobId}/`, 'POST', payload);
 }
+
+// LQA Edit API
+export type LqaEditPayload = {
+  ai_processing_result_id: number
+  segment_id: number
+  action: string // "edit"
+  edited_target?: string
+  rationale?: string
+  error_1_category?: string
+  error_1_severity?: string
+  error_2_category?: string
+  error_2_severity?: string
+  error_3_category?: string
+  error_3_severity?: string
+}
+
+export type LqaEditResponse = {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function editLqaResult(jobId: number, payload: LqaEditPayload): Promise<LqaEditResponse> {
+  return apiRequest(`/lqa/first-reviews/${jobId}/`, 'POST', payload);
+}
