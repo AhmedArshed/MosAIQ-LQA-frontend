@@ -83,6 +83,7 @@
     "typescript": "^5"
   },
   "overrides": {
-    "strip-ansi": "7.0.1"
+    "strip-ansi": "7.0.1",
+    "ansi-styles": "6.1.0"
   }
 }
