@@ -12,7 +12,8 @@ import {
 } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { apiRequest } from '@/services/api'
-import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiResultsResponse } from '@/services/jobService'
+import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiResultsResponse, editLqaResult, LqaEditPayload } from '@/services/jobService'
+import { toast } from 'sonner'
 
 // Keep FileDataResponse for fallback
 interface FileDataResponse {
@@ -78,7 +79,8 @@ import {
   TbMatchesDrawer,
   SegmentEditor,
   ErrorSection,
-  ActionButtons
+  ActionButtons,
+  EditableErrorSection
 } from './components'
 import { useWordLevelDiff } from './hooks'
 
@@ -199,6 +201,15 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   
   // Rejected segments tracking
   const [rejectedSegments, setRejectedSegments] = useState<Set<number>>(new Set())
+  
+  // Edited segments tracking
+  const [editedSegments, setEditedSegments] = useState<Set<number>>(new Set())
+  
+  // Editable errors state
+  const [editableErrors, setEditableErrors] = useState<Array<{category: string, severity: string}>>([])
+  
+  // Loading state for save changes
+  const [isSavingChanges, setIsSavingChanges] = useState(false)
 
   const { generateWordLevelDiff } = useWordLevelDiff()
   const currentSegment = aiResults[currentSegmentIndex]
@@ -375,6 +386,28 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       setErrors([]) // No errors in AI results
       setTrackChanges(true) // Reset track changes to enabled when switching segments
       
+      // Initialize editable errors from AI results
+      const errors = []
+      if (currentSegment.error_1_category) {
+        errors.push({
+          category: currentSegment.error_1_category,
+          severity: currentSegment.error_1_severity || ''
+        })
+      }
+      if (currentSegment.error_2_category) {
+        errors.push({
+          category: currentSegment.error_2_category,
+          severity: currentSegment.error_2_severity || ''
+        })
+      }
+      if (currentSegment.error_3_category) {
+        errors.push({
+          category: currentSegment.error_3_category,
+          severity: currentSegment.error_3_severity || ''
+        })
+      }
+      setEditableErrors(errors)
+      
       // Fetch TB matches for the current segment
       fetchTbMatches(currentSegment.segment_order.toString())
     }
@@ -423,10 +456,57 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
     setHasChanges(false)
   }
 
-  const handleSubmit = () => {
-    setIsEditMode(false)
-    setHasChanges(false)
-    handleNext()
+  const handleSubmit = async () => {
+    if (!currentSegment) return
+    
+    setIsSavingChanges(true)
+    
+    try {
+      const payload: LqaEditPayload = {
+        ai_processing_result_id: currentSegment.id,
+        segment_id: currentSegment.segment_order,
+        action: "edit",
+        edited_target: editedTarget,
+        rationale: editedRationale,
+        error_1_category: editableErrors[0]?.category || '',
+        error_1_severity: editableErrors[0]?.severity || '',
+        error_2_category: editableErrors[1]?.category || '',
+        error_2_severity: editableErrors[1]?.severity || '',
+        error_3_category: editableErrors[2]?.category || '',
+        error_3_severity: editableErrors[2]?.severity || '',
+      }
+
+      const response = await editLqaResult(Number(jobId), payload)
+      
+      if (response.success) {
+        // Mark segment as edited
+        setEditedSegments(prev => new Set(prev).add(currentSegment.id))
+        setIsEditMode(false)
+        setHasChanges(false)
+        
+        // Show success toast
+        toast.success('Changes saved successfully!', {
+          description: 'Segment has been edited and saved.',
+          duration: 3000,
+        })
+        
+        handleNext()
+      } else {
+        // Show error toast
+        toast.error('Failed to save changes', {
+          description: response.message || 'An error occurred while saving your changes.',
+          duration: 4000,
+        })
+      }
+    } catch (error: any) {
+      // Show error toast
+      toast.error('Failed to save changes', {
+        description: error.message || 'An unexpected error occurred while saving your changes.',
+        duration: 4000,
+      })
+    } finally {
+      setIsSavingChanges(false)
+    }
   }
 
   const handleCancel = () => {
@@ -436,7 +516,49 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       setEditedTarget(currentSegment.edited_target || "")
       setEditedRationale(currentSegment.rationale || "")
       setErrors([])
+      
+      // Reset editable errors to original state
+      const errors = []
+      if (currentSegment.error_1_category) {
+        errors.push({
+          category: currentSegment.error_1_category,
+          severity: currentSegment.error_1_severity || ''
+        })
+      }
+      if (currentSegment.error_2_category) {
+        errors.push({
+          category: currentSegment.error_2_category,
+          severity: currentSegment.error_2_severity || ''
+        })
+      }
+      if (currentSegment.error_3_category) {
+        errors.push({
+          category: currentSegment.error_3_category,
+          severity: currentSegment.error_3_severity || ''
+        })
+      }
+      setEditableErrors(errors)
     }
+  }
+
+  // Error handling functions
+  const handleAddError = () => {
+    if (editableErrors.length < 3) {
+      setEditableErrors(prev => [...prev, { category: '', severity: '' }])
+      setHasChanges(true)
+    }
+  }
+
+  const handleRemoveError = (index: number) => {
+    setEditableErrors(prev => prev.filter((_, i) => i !== index))
+    setHasChanges(true)
+  }
+
+  const handleUpdateError = (index: number, field: 'category' | 'severity', value: string) => {
+    setEditableErrors(prev => prev.map((error, i) => 
+      i === index ? { ...error, [field]: value } : error
+    ))
+    setHasChanges(true)
   }
 
 
@@ -713,68 +835,16 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
                         />
               </div>
 
-              {/* Right Column - Error Section */}
+              {/* Right Column - Editable Error Section */}
               <div className="col-span-1">
-                {(currentSegment.error_1_category || currentSegment.error_2_category || currentSegment.error_3_category) ? (
-                  <div className="bg-white rounded-lg border border-gray-200 p-4">
-                    <h3 className="text-sm font-medium text-gray-900 mb-3">Errors</h3>
-                    <div className="space-y-3">
-                      {currentSegment.error_1_category && (
-                        <div className="flex flex-col gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                          <div className="flex items-center justify-between">
-                            <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
-                              ERROR 1
-                            </Badge>
-                          </div>
-                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
-                            {currentSegment.error_1_category}
-                        </div>
-                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
-                            {currentSegment.error_1_severity || 'Not specified'}
-                          </div>
-                        </div>
-                      )}
-                      {currentSegment.error_2_category && (
-                        <div className="flex flex-col gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                      <div className="flex items-center justify-between">
-                            <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
-                              ERROR 2
-                            </Badge>
-                    </div>
-                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
-                            {currentSegment.error_2_category}
+                <EditableErrorSection
+                  errors={editableErrors}
+                  isEditMode={isEditMode}
+                  onAddError={handleAddError}
+                  onRemoveError={handleRemoveError}
+                  onUpdateError={handleUpdateError}
+                />
               </div>
-                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
-                            {currentSegment.error_2_severity || 'Not specified'}
-            </div>
-                        </div>
-                      )}
-                      {currentSegment.error_3_category && (
-                        <div className="flex flex-col gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                          <div className="flex items-center justify-between">
-                            <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
-                              ERROR 3
-                            </Badge>
-            </div>
-                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
-                            {currentSegment.error_3_category}
-          </div>
-                          <div className="w-full px-3 py-2 border border-gray-300 rounded text-sm bg-gray-100 text-gray-700">
-                            {currentSegment.error_3_severity || 'Not specified'}
-        </div>
-        </div>
-                      )}
-              </div>
-                </div>
-              ) : (
-                  <div className="bg-white rounded-lg border border-gray-200 p-4">
-                    <h3 className="text-sm font-medium text-gray-900 mb-3">Errors</h3>
-                <div className="text-center text-gray-500 py-8">
-                      <p className="text-sm">No errors detected</p>
-                    </div>
-                </div>
-              )}
-            </div>
             </div>
 
             {/* Action Buttons */}
@@ -782,10 +852,12 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
               <ActionButtons
                 isEditMode={isEditMode}
                 hasChanges={hasChanges}
+                isSaving={isSavingChanges}
                 jobId={jobId}
                 currentResult={currentSegment}
                 isAccepted={acceptedSegments.has(currentSegment.id)}
                 isRejected={rejectedSegments.has(currentSegment.id)}
+                isEdited={editedSegments.has(currentSegment.id)}
                 onAccept={handleAccept}
                 onReject={handleReject}
                 onEdit={handleEdit}

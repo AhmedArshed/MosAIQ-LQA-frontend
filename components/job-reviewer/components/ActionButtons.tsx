@@ -2,18 +2,21 @@
 
 import React from 'react'
 import { Button } from '@/components/ui/button'
-import { Pencil, Save, RotateCcw } from 'lucide-react'
+import { Save, RotateCcw } from 'lucide-react'
 import { AcceptButton } from './AcceptButton'
 import { RejectButton } from './RejectButton'
+import { EditButton } from './EditButton'
 import { AiResult } from '@/services/jobService'
 
 interface ActionButtonsProps {
   isEditMode: boolean
   hasChanges: boolean
+  isSaving?: boolean
   jobId: string
   currentResult: AiResult | undefined
   isAccepted?: boolean
   isRejected?: boolean
+  isEdited?: boolean
   onAccept: () => void
   onReject: () => void
   onEdit: () => void
@@ -24,10 +27,12 @@ interface ActionButtonsProps {
 export function ActionButtons({
   isEditMode,
   hasChanges,
+  isSaving = false,
   jobId,
   currentResult,
   isAccepted = false,
   isRejected = false,
+  isEdited = false,
   onAccept,
   onReject,
   onEdit,
@@ -48,12 +53,21 @@ export function ActionButtons({
         </Button>
         <Button
           onClick={onSubmit}
-          disabled={!hasChanges}
+          disabled={!hasChanges || isSaving}
           className="flex items-center gap-3 bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 hover:border-green-300 hover:text-green-800 px-8 py-4 font-semibold transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
           size="lg"
         >
-          <Save className="h-5 w-5" />
-          Submit Changes
+          {isSaving ? (
+            <>
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-700"></div>
+              Saving...
+            </>
+          ) : (
+            <>
+              <Save className="h-5 w-5" />
+              Save Changes
+            </>
+          )}
         </Button>
       </div>
     )
@@ -66,28 +80,21 @@ export function ActionButtons({
         result={currentResult}
         isRejected={isRejected}
         isAccepted={isAccepted}
+        isEdited={isEdited}
         onRejected={onReject}
       />
-      <Button
-        variant="outline"
-        size="lg"
-        onClick={onEdit}
-        disabled={isAccepted || isRejected}
-        className={`flex items-center gap-3 px-8 py-4 font-semibold transition-all duration-200 shadow-sm hover:shadow-md ${
-          isAccepted || isRejected
-            ? 'text-gray-400 bg-gray-50 border-gray-200 cursor-not-allowed opacity-50' 
-            : 'text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-100 hover:border-amber-300 hover:text-amber-800'
-        }`}
-        title={isAccepted ? "Cannot edit accepted segment" : isRejected ? "Cannot edit rejected segment" : "Edit (E)"}
-      >
-        <Pencil className="h-5 w-5" />
-        Edit
-      </Button>
+      <EditButton
+        isEdited={isEdited}
+        isAccepted={isAccepted}
+        isRejected={isRejected}
+        onEdit={onEdit}
+      />
       <AcceptButton
         jobId={jobId}
         result={currentResult}
         isAccepted={isAccepted}
         isRejected={isRejected}
+        isEdited={isEdited}
         onAccepted={onAccept}
       />
     </div>
