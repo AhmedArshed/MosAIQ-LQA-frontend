@@ -1,11 +1,15 @@
 export const generateWordLevelDiff = (original: string, modified: string, trackChanges: boolean) => {
-  if (!trackChanges || original === modified) {
-    return modified
+  // Handle undefined/null values
+  const safeOriginal = original || ""
+  const safeModified = modified || ""
+  
+  if (!trackChanges || safeOriginal === safeModified) {
+    return safeModified
   }
 
   // Split into words while preserving spaces and punctuation
-  const originalWords = original.split(/(\s+)/)
-  const modifiedWords = modified.split(/(\s+)/)
+  const originalWords = safeOriginal.split(/(\s+)/)
+  const modifiedWords = safeModified.split(/(\s+)/)
   
   let result = []
   let i = 0, j = 0

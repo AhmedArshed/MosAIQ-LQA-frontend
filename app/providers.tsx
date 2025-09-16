@@ -35,7 +35,15 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      <Toaster />
+      <Toaster 
+        position="top-right" 
+        offset={60}
+        toastOptions={{
+          style: {
+            marginTop: '8px',
+          },
+        }}
+      />
     </QueryClientProvider>
   )
 }

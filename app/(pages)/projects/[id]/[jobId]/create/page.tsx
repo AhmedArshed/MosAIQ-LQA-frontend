@@ -282,7 +282,22 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
 
   const updateFormData = (stepData: any) => {
     if (currentStep === 1) {
-      setFormData({ ...formData, termBase: stepData })
+      // Check if termbase selection includes auto-set language information
+      if (stepData._autoSetLanguages) {
+        const { sourceLanguageId, targetLanguageId } = stepData._autoSetLanguages;
+        // Remove the _autoSetLanguages from stepData to avoid storing it
+        const { _autoSetLanguages, ...cleanStepData } = stepData;
+        
+        setFormData({ 
+          ...formData, 
+          termBase: cleanStepData,
+          // Auto-set the source and target languages from the selected termbase
+          sourceLanguage: sourceLanguageId,
+          targetLanguage: targetLanguageId
+        });
+      } else {
+        setFormData({ ...formData, termBase: stepData });
+      }
     } else if (currentStep === 2) {
       setFormData({ ...formData, styleGuide: stepData })
     } else if (currentStep === 3) {

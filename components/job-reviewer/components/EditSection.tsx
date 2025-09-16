@@ -2,9 +2,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Eye, EyeOff } from 'lucide-react'
 import { generateWordLevelDiff } from '../utils'
+import { Segment } from '../types'
+import { TranslatorResult } from '@/services/jobService'
 
 interface EditSectionProps {
-  currentSegment: any
+  currentSegment: Segment | TranslatorResult
   editedTarget: string
   editedRationale: string
   trackChanges: boolean
@@ -59,7 +61,13 @@ export function EditSection({
             <div 
               className="bg-white border border-gray-300 rounded-lg p-4 h-full text-sm leading-relaxed overflow-y-auto"
               dangerouslySetInnerHTML={{ 
-                __html: generateWordLevelDiff(currentSegment.target, editedTarget, trackChanges) 
+                __html: generateWordLevelDiff(
+                  'target' in currentSegment 
+                    ? currentSegment.target || "" 
+                    : currentSegment.first_review_target_text || "", 
+                  editedTarget, 
+                  trackChanges
+                ) 
               }}
             />
           )}
@@ -79,7 +87,7 @@ export function EditSection({
               placeholder="Edit the rationale..."
             />
           ) : (
-            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 h-full text-sm leading-relaxed overflow-y-auto">
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 h-full text-sm leading-relaxed overflow-y-auto text-blue-800">
               {editedRationale}
             </div>
           )}

@@ -1,5 +1,78 @@
 import { apiRequest } from './api'
 
+// Job Current Status API
+export interface JobCurrentStatus {
+  id: number
+  name: string
+  status: string
+  stages: Array<{
+    name: string
+    status: "completed" | "in-progress" | "pending" | "failed"
+    totalTasks: number
+    completedTasks: number
+    agents: Array<{
+      name: string
+      completed: number
+      total: number
+    }>
+  }>
+  progress: number
+  updated_at: string
+}
+
+export interface JobCurrentStatusResponse {
+  success: boolean
+  data: JobCurrentStatus[]
+  message?: string
+}
+
+export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrentStatusResponse> {
+  try {
+    const response = await apiRequest(`/jobs/${jobIds.join(',')}/current-status/`, 'GET') as any
+    console.log('Raw API response:', response)
+    
+    // Handle the actual API response structure
+    let data: JobCurrentStatus[] = []
+    
+    if (response.success && response.data && response.data.jobs) {
+      // Transform the API response to match our expected format
+      data = response.data.jobs.map((job: any) => {
+        // Transform all_stages object to array format
+        const stages = Object.values(job.all_stages).map((stage: any) => ({
+          name: stage.stage_name,
+          status: stage.status,
+          totalTasks: 1, // Default value since API doesn't provide this
+          completedTasks: stage.status === 'completed' ? 1 : 0,
+          agents: [] // Default empty array since API doesn't provide this
+        }))
+        
+        return {
+          id: job.job_id,
+          name: job.job_name,
+          status: job.overall_status,
+          stages: stages,
+          progress: job.workflow_progress.percentage,
+          updated_at: new Date().toISOString()
+        }
+      })
+    }
+    
+    console.log('Transformed data:', data)
+    
+    return {
+      success: true,
+      data: data
+    }
+  } catch (error) {
+    console.error('Error fetching jobs current status:', error)
+    return {
+      success: false,
+      data: [],
+      message: error instanceof Error ? error.message : 'Failed to fetch jobs current status'
+    }
+  }
+}
+
 
 
 export type JobBasicStepPayload = {
@@ -389,7 +462,28 @@ export type TbMatchesResponse = {
 }
 
 export async function getTbMatches(jobId: number, segmentId: string): Promise<TbMatchesResponse> {
-  return apiRequest(`/term-base/matches/${jobId}/?segment_id=${segmentId}`, 'GET');
+  const response = await apiRequest(`/term-base/matches/${jobId}/?segment_id=${segmentId}`, 'GET') as any
+
+  // Normalize API response to { data: { job_id, segment_id, matches: TbMatch[] } }
+  // Backend returns: { job_id, segment_order, count, tb_matches: [{ matched_source, matched_target, match_score, match_type }] }
+  const job_id = response.job_id ?? jobId
+  const segment_id = String(response.segment_order ?? segmentId)
+  const rawMatches = Array.isArray(response.tb_matches) ? response.tb_matches : []
+
+  const matches: TbMatch[] = rawMatches.map((m: any) => ({
+    source: m.matched_source,
+    target: m.matched_target,
+    score: m.match_score,
+  }))
+
+  return {
+    success: true,
+    data: {
+      job_id,
+      segment_id,
+      matches,
+    },
+  }
 }
 
 // AI Results API
@@ -397,25 +491,20 @@ export type AiResult = {
   id: number
   job: number
   segment_order: number
-  ai_provider: number
-  ai_model: number
   processing_status: string
-  original_source: string
-  original_target: string
+  source_text: string
+  target_text: string
+  lqa_status: string
   edited_target: string
-  edited_target_html: string
-  lqa_status?: string
-  rationale?: string
-  error_1_category?: string
-  error_1_severity?: string
-  error_2_category?: string
-  error_2_severity?: string
-  error_3_category?: string
-  error_3_severity?: string
-  feedback_error?: string
+  rationale: string
+  error_1_category: string | null
+  error_1_severity: string | null
+  error_2_category: string | null
+  error_2_severity: string | null
+  error_3_category: string | null
+  error_3_severity: string | null
   created_at: string
   updated_at: string
-  [key: string]: any
 }
 
 export type AiResultsResponse = {
@@ -493,4 +582,432 @@ export type LqaEditResponse = {
 
 export async function editLqaResult(jobId: number, payload: LqaEditPayload): Promise<LqaEditResponse> {
   return apiRequest(`/lqa/first-reviews/${jobId}/`, 'POST', payload);
+}
+
+// Translator Results API
+export interface TranslatorResult {
+  id: number
+  job: number
+  segment_order: number
+  reviewer_name: string
+  action: string
+  action_display: string
+  source_text: string
+  target_text: string
+  edited_target: string
+  rationale: string
+  error_1_category: string | null
+  error_1_severity: string | null
+  error_2_category: string | null
+  error_2_severity: string | null
+  error_3_category: string | null
+  error_3_severity: string | null
+  reviewed_at: string
+}
+
+export interface TranslatorResultsResponse {
+  success: boolean
+  data: {
+    count: number
+    next: string | null
+    previous: string | null
+    results: TranslatorResult[]
+  }
+}
+
+export async function getTranslatorResults(jobId: number): Promise<TranslatorResultsResponse> {
+  try {
+    console.log('API Request: /lqa/translations/' + jobId + '/')
+    const response = await apiRequest(`/lqa/translations/${jobId}/`, 'GET') as any;
+    console.log('Raw API response:', response)
+    
+    // Handle different possible response structures
+    let data: { count: number; next: string | null; previous: string | null; results: TranslatorResult[] }
+    
+    if (response.success && response.data) {
+      // Response has success wrapper
+      data = response.data
+    } else if (response.count !== undefined) {
+      // Response is direct data
+      data = response
+    } else if (Array.isArray(response)) {
+      // Direct array response
+      data = {
+        count: response.length,
+        next: null,
+        previous: null,
+        results: response
+      }
+    } else {
+      // Fallback
+      data = { count: 0, next: null, previous: null, results: [] }
+    }
+    
+    console.log('Processed data:', data)
+    
+    return {
+      success: true,
+      data: data
+    };
+  } catch (error) {
+    console.error('Error fetching translator results:', error);
+    return {
+      success: false,
+      data: { count: 0, next: null, previous: null, results: [] }
+    };
+  }
+}
+
+// Get individual translator segment
+export interface TranslatorSegmentResponse {
+  success: boolean
+  data: TranslatorResult | null
+  message?: string
+}
+
+export async function getTranslatorSegment(jobId: number, segmentOrder: number): Promise<TranslatorSegmentResponse> {
+  try {
+    const response = await apiRequest(`/lqa/translations/${jobId}/segment/${segmentOrder}/`, 'GET') as any
+    console.log('Translator segment response:', response)
+    
+    // Handle different response structures
+    let segmentData: TranslatorResult | null = null
+    
+    if (response.success && response.data) {
+      segmentData = response.data
+    } else if (response.results && response.results.length > 0) {
+      segmentData = response.results[0]
+    } else if (response.id) {
+      // Direct segment object
+      segmentData = response
+    }
+    
+    return {
+      success: true,
+      data: segmentData
+    };
+  } catch (error) {
+    console.error('Error fetching translator segment:', error);
+    return {
+      success: false,
+      data: null,
+      message: error instanceof Error ? error.message : 'Failed to fetch translator segment'
+    };
+  }
+}
+
+// Translator Actions API
+export interface TranslatorActionPayload {
+  segment_id: number
+  action: 'accept' | 'reject'
+  comment?: string | null
+}
+
+export interface TranslatorActionResponse {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function submitTranslatorAction(jobId: number, payload: TranslatorActionPayload): Promise<TranslatorActionResponse> {
+  try {
+    const response = await apiRequest(`/lqa/translations/${jobId}/`, 'POST', payload);
+    return {
+      success: true,
+      data: response
+    };
+  } catch (error) {
+    console.error('Error submitting translator action:', error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : 'An error occurred'
+    };
+  }
+}
+
+
+// Reviewer 2 interfaces and functions
+export interface Reviewer2Result {
+  id: number
+  job: number
+  segment_order: number
+  reviewer2: number
+  reviewer2_name: string
+  action: string
+  action_display: string
+  source_text: string
+  target_text: string
+  edited_target: string
+  rationale: string
+  comment: string | null
+  translator_comment: string | null
+  error_1_category: string | null
+  error_1_severity: string | null
+  error_2_category: string | null
+  error_2_severity: string | null
+  error_3_category: string | null
+  error_3_severity: string | null
+  reviewed_at: string
+  updated_at: string
+}
+
+export interface Reviewer2ResultsResponse {
+  success: boolean
+  data: {
+    count: number
+    next: string | null
+    previous: string | null
+    results: Reviewer2Result[]
+  }
+}
+
+export interface Reviewer2SegmentResponse {
+  success: boolean
+  data: Reviewer2Result
+}
+
+// Get all reviewer 2 results for a job
+export async function getReviewer2Results(jobId: number): Promise<Reviewer2ResultsResponse> {
+  try {
+    const response = await apiRequest(`/lqa/reviewer2/${jobId}/`, 'GET') as {
+      count: number
+      next: string | null
+      previous: string | null
+      results: Reviewer2Result[]
+    }
+    
+    return {
+      success: true,
+      data: response
+    }
+  } catch (error) {
+    console.error('Error fetching reviewer 2 results:', error)
+    return {
+      success: false,
+      data: {
+        count: 0,
+        next: null,
+        previous: null,
+        results: []
+      }
+    }
+  }
+}
+
+// Get specific segment for reviewer 2
+export async function getReviewer2Segment(jobId: number, segmentOrder: number): Promise<Reviewer2SegmentResponse> {
+  try {
+    const response = await apiRequest(`/lqa/reviewer2/${jobId}/segment/${segmentOrder}/`, 'GET') as any
+    
+    return {
+      success: true,
+      data: response.results?.[0] || response // Handle both array and single object responses
+    }
+  } catch (error) {
+    console.error('Error fetching reviewer 2 segment:', error)
+    throw error
+  }
+}
+
+// Arbitrator APIs
+export type ArbitratorResult = {
+  id: number
+  job: number
+  segment_order: number
+  action: string
+  action_display: string
+  arbitrator: number
+  arbitrator_name: string
+  source_text: string
+  target_text: string
+  edited_target: string
+  rationale: string
+  comment: string | null
+  translator_comment: string | null
+  reviewer2_comment: string | null
+  error_1_category: string | null
+  error_1_severity: string | null
+  error_2_category: string | null
+  error_2_severity: string | null
+  error_3_category: string | null
+  error_3_severity: string | null
+  arbitrated_at: string
+  updated_at: string
+}
+
+export type ArbitratorResultsResponse = {
+  success: boolean
+  data: {
+    count: number
+    next: string | null
+    previous: string | null
+    results: ArbitratorResult[]
+  }
+  message?: string
+}
+
+export async function getArbitratorResults(jobId: number): Promise<ArbitratorResultsResponse> {
+  try {
+    console.log('API Request: /lqa/arbitrator/' + jobId + '/')
+    const response = await apiRequest(`/lqa/arbitrator/${jobId}/`, 'GET') as any
+    console.log('Raw API response:', response)
+    
+    // Handle different possible response structures
+    let data: { count: number; next: string | null; previous: string | null; results: ArbitratorResult[] }
+    
+    if (response.success && response.data) {
+      // Response has success wrapper
+      data = response.data
+    } else if (response.count !== undefined) {
+      // Response is direct data
+      data = response
+    } else {
+      // Fallback
+      data = { count: 0, next: null, previous: null, results: [] }
+    }
+    
+    console.log('Processed data:', data)
+    
+    return {
+      success: true,
+      data: data
+    }
+  } catch (error) {
+    console.error('Error fetching arbitrator results:', error)
+    return {
+      success: false,
+      data: { count: 0, next: null, previous: null, results: [] },
+      message: error instanceof Error ? error.message : 'Failed to fetch arbitrator results'
+    }
+  }
+}
+
+export type ArbitratorSegmentResponse = {
+  success: boolean
+  data: ArbitratorResult | null
+  message?: string
+}
+
+export async function getArbitratorSegment(jobId: number, segmentOrder: number): Promise<ArbitratorSegmentResponse> {
+  try {
+    const response = await apiRequest(`/lqa/arbitrator/${jobId}/segment/${segmentOrder}/`, 'GET') as any
+    return {
+      success: true,
+      data: response.results?.[0] || response
+    }
+  } catch (error) {
+    console.error('Error fetching arbitrator segment:', error)
+    return {
+      success: false,
+      data: null,
+      message: error instanceof Error ? error.message : 'Failed to fetch arbitrator segment'
+    }
+  }
+}
+
+// File Data API for Full Context
+export type FileDataResponse = {
+  success: boolean
+  data: {
+    segments: Array<{
+      id: string
+      source: string
+      target: string
+      [key: string]: any
+    }>
+  }
+  message?: string
+}
+
+export async function getFileData(jobId: number): Promise<FileDataResponse> {
+  try {
+    console.log('API Request: /jobs/' + jobId + '/file-data/')
+    const response = await apiRequest(`/jobs/${jobId}/file-data/`, 'GET') as any
+    console.log('Raw file data API response:', response)
+    
+    return {
+      success: true,
+      data: response.data || response,
+      message: response.message
+    }
+  } catch (error) {
+    console.error('Error fetching file data:', error)
+    return {
+      success: false,
+      data: { segments: [] },
+      message: error instanceof Error ? error.message : 'Failed to fetch file data'
+    }
+  }
+}
+
+// Reviewer2 Actions API
+export interface Reviewer2ActionPayload {
+  segment_id: number
+  action: 'pending' | 'accept' | 'reject' | 'edit'
+  reviewer2_edited_target?: string
+  reviewer2_rationale?: string
+  comment?: string
+  reviewer2_error_1_category?: string
+  reviewer2_error_1_severity?: string
+  reviewer2_error_2_category?: string
+  reviewer2_error_2_severity?: string
+  reviewer2_error_3_category?: string
+  reviewer2_error_3_severity?: string
+}
+
+export type Reviewer2ActionResponse = {
+  success: boolean
+  message: string
+  data?: any
+}
+
+export async function submitReviewer2Action(jobId: number, payload: Reviewer2ActionPayload): Promise<Reviewer2ActionResponse> {
+  try {
+    const response = await apiRequest(`/lqa/reviewer2/${jobId}/`, 'POST', payload) as any
+    
+    return {
+      success: true,
+      message: response.message || 'Action submitted successfully',
+      data: response.data
+    }
+  } catch (error) {
+    console.error('Error submitting Reviewer2 action:', error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : 'Failed to submit Reviewer2 action'
+    }
+  }
+}
+
+// Arbitrator Action API Types and Functions
+export interface ArbitratorActionPayload {
+  segment_id: number
+  action: 'accept' | 'reject' | 'edit'
+  arbitrator_edited_target?: string
+  arbitrator_rationale?: string
+  comments?: string
+}
+
+export interface ArbitratorActionResponse {
+  success: boolean
+  data?: any
+  message?: string
+}
+
+export async function submitArbitratorAction(jobId: number, payload: ArbitratorActionPayload): Promise<ArbitratorActionResponse> {
+  try {
+    const response = await apiRequest(`/lqa/arbitrator/${jobId}/`, 'POST', payload) as any
+    
+    return {
+      success: true,
+      data: response,
+      message: 'Arbitrator action submitted successfully'
+    }
+  } catch (error: any) {
+    console.error('Error submitting arbitrator action:', error)
+    return {
+      success: false,
+      message: error?.message || 'Failed to submit arbitrator action'
+    }
+  }
 }

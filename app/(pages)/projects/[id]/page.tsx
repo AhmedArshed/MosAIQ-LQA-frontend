@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { getLanguages, Language } from '@/services/langService';
 import { useProjectJobList } from '@/reactQuery/hooks/useProjectJobList'
 import { useParams, useRouter } from 'next/navigation'
 import { useTitle } from '@/contexts/TitleContext'
 import { getProject, Project } from '@/services/projectService'
+import { getJobsCurrentStatus } from '@/services/jobService'
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Plus } from "lucide-react"
@@ -42,6 +43,11 @@ function ProjectDetails() {
   const [orderDirection, setOrderDirection] = useState<'asc' | 'desc'>('asc');
   const [language, setLanguage] = useState<string>("");
   const [languages, setLanguages] = useState<Language[]>([]);
+  
+  // Real-time status polling
+  const [jobsWithStatus, setJobsWithStatus] = useState<any[]>([]);
+  const intervalRef = useRef<number | null>(null);
+  
   // Fetch languages for filter dropdown
   useEffect(() => {
     getLanguages().then(res => setLanguages(res.data)).catch(() => setLanguages([]));
@@ -92,8 +98,8 @@ function ProjectDetails() {
     pending: jobsRaw.filter((job) => job.status === "pending").length,
   };
 
-  // Map ProjectJob to Job for JobsTable
-  const jobs = jobsRaw.map((job) => ({
+  // Map ProjectJob to Job for JobsTable - memoized to prevent infinite re-renders
+  const jobs = useMemo(() => jobsRaw.map((job) => ({
     id: typeof job.id === 'number' ? String(job.id) : job.id,
     name: job.name,
     sourceLanguage: (job as any).source_language?.name || '',
@@ -105,7 +111,75 @@ function ProjectDetails() {
     })),
     status: (job.status as "pending" | "in-progress" | "review" | "completed" | "on-hold"),
     progress: job.progress ?? 0,
-  }));
+  })), [jobsRaw]);
+
+  // Update jobs with status when jobs prop changes
+  useEffect(() => {
+    setJobsWithStatus(jobs);
+  }, [jobsRaw]); // Use jobsRaw instead of jobs to avoid infinite loop
+
+  // Memoized polling function to prevent recreation on every render
+  const pollCurrentStatus = useCallback(async () => {
+    if (jobsRaw.length === 0) return;
+    
+    try {
+      const jobIds = jobsRaw.map(job => parseInt(job.id));
+      const response = await getJobsCurrentStatus(jobIds);
+      
+      if (response.success && response.data.length > 0) {
+        // Update jobs with latest status data using jobsRaw to avoid dependency issues
+        const updatedJobs = jobsRaw.map(job => {
+          const statusData = response.data.find(status => status.id === parseInt(job.id));
+          if (statusData) {
+            // Transform the raw job data to match the expected format
+            return {
+              id: typeof job.id === 'number' ? String(job.id) : job.id,
+              name: job.name,
+              sourceLanguage: (job as any).source_language?.name || '',
+              targetLanguage: (job as any).target_language?.name || '',
+              language: (job as any).source_language?.name || '',
+              stages: statusData.stages || [],
+              status: statusData.status || job.status,
+              progress: statusData.progress ?? (job.progress ?? 0),
+            };
+          }
+          // Return original mapped job if no status data found
+          return {
+            id: typeof job.id === 'number' ? String(job.id) : job.id,
+            name: job.name,
+            sourceLanguage: (job as any).source_language?.name || '',
+            targetLanguage: (job as any).target_language?.name || '',
+            language: (job as any).source_language?.name || '',
+            stages: (job.stages || []).map((stage: any) => ({
+              ...stage,
+              status: stage.status as "completed" | "in-progress" | "pending" | "failed",
+            })),
+            status: (job.status as "pending" | "in-progress" | "review" | "completed" | "on-hold"),
+            progress: job.progress ?? 0,
+          };
+        });
+        setJobsWithStatus(updatedJobs);
+      }
+    } catch (error) {
+      console.error('Error polling job status:', error);
+    }
+  }, [jobsRaw]);
+
+  // Poll for current status updates
+  useEffect(() => {
+    // Poll immediately
+    pollCurrentStatus();
+
+    // Set up interval for polling every 5 seconds
+    intervalRef.current = setInterval(pollCurrentStatus, 5000);
+
+    // Cleanup interval on unmount
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [pollCurrentStatus]);
 
   // const handleJobSubmit = (jobData: any) => {
   //   console.log("Job created:", jobData)
@@ -287,14 +361,14 @@ function ProjectDetails() {
       {/* Overall Progress Display */}
       <div className="mb-6">
         <StageProgressDisplay 
-          jobs={jobs} 
+          jobs={jobsWithStatus.length > 0 ? jobsWithStatus : jobs} 
           isLoading={jobsLoading}
         />
       </div>
       
       {/* Jobs Table */}
       <JobsTable
-        jobs={jobs}
+        jobs={jobsWithStatus.length > 0 ? jobsWithStatus : jobs}
         pagination={pagination}
         pageSizeOptions={[10, 20, 50, 100]}
         onPaginationChange={(newPage, newPageSize) => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,8 @@ interface Comment {
 interface ArbitratorCommentSectionProps {
   segmentId: string
   currentSegment: any
+  currentComment?: string
+  onCommentChange?: (text: string) => void
 }
 
 // Mock comments data for Arbitrator view - showing only 1 translator comment and reviewer reply
@@ -37,15 +39,49 @@ const MOCK_ARBITRATOR_COMMENTS: Comment[] = [
   }
 ]
 
-export function ArbitratorCommentSection({ segmentId, currentSegment }: ArbitratorCommentSectionProps) {
-  const [comments, setComments] = useState<Comment[]>(MOCK_ARBITRATOR_COMMENTS)
-  const [newComment, setNewComment] = useState('')
+export function ArbitratorCommentSection({ segmentId, currentSegment, currentComment = '', onCommentChange }: ArbitratorCommentSectionProps) {
+  const [newComment, setNewComment] = useState(currentComment)
   const [isReplying, setIsReplying] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [editingText, setEditingText] = useState('')
 
-  const latestArbitrator = comments.filter(c => c.role === 'arbitrator').slice(-1)[0]
+  // State for arbitrator comments only
+  const [arbitratorComments, setArbitratorComments] = useState<Comment[]>([])
+
+  // Compute API comments dynamically using useMemo
+  const apiComments = useMemo(() => {
+    const comments: Comment[] = []
+    
+    // Add translator comment if available
+    if (currentSegment?.translator_comments) {
+      comments.push({
+        id: 'translator-comment',
+        author: 'Translator',
+        role: 'translator',
+        content: currentSegment.translator_comments,
+        timestamp: 'From API'
+      })
+    }
+    
+    // Add reviewer2 comment if available
+    if (currentSegment?.reviewer2_comments) {
+      comments.push({
+        id: 'reviewer2-comment',
+        author: 'Reviewer 2',
+        role: 'reviewer2',
+        content: currentSegment.reviewer2_comments,
+        timestamp: 'From API',
+        isReply: true
+      })
+    }
+
+    return comments
+  }, [currentSegment?.translator_comments, currentSegment?.reviewer2_comments])
+
+  // Combine API comments with arbitrator comments
+  const allComments = [...apiComments, ...arbitratorComments]
+  const latestArbitrator = arbitratorComments.slice(-1)[0]
   const hasArbitratorComment = Boolean(latestArbitrator)
 
   const handleAddComment = () => {
@@ -71,10 +107,18 @@ export function ArbitratorCommentSection({ segmentId, currentSegment }: Arbitrat
         isReply: true
       }
       
-      setComments([...comments, comment])
+      setArbitratorComments([...arbitratorComments, comment])
       setNewComment('')
       setIsReplying(false)
     }
+  }
+
+  // keep local textarea in sync with parent-provided currentComment
+  // and propagate changes upwards when user types
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value
+    setNewComment(value)
+    if (onCommentChange) onCommentChange(value)
   }
 
   const handleReply = () => {
@@ -87,7 +131,7 @@ export function ArbitratorCommentSection({ segmentId, currentSegment }: Arbitrat
   }
 
   const handleStartEdit = (commentId: string) => {
-    const target = comments.find(c => c.id === commentId && c.role === 'arbitrator')
+    const target = arbitratorComments.find(c => c.id === commentId && c.role === 'arbitrator')
     if (!target) return
     setEditingCommentId(commentId)
     setEditingText(target.content)
@@ -96,7 +140,7 @@ export function ArbitratorCommentSection({ segmentId, currentSegment }: Arbitrat
 
   const handleSaveEdit = () => {
     if (!editingCommentId) return
-    setComments(prev => prev.map(c => {
+    setArbitratorComments(prev => prev.map(c => {
       if (c.id === editingCommentId) {
         return {
           ...c,
@@ -171,10 +215,10 @@ export function ArbitratorCommentSection({ segmentId, currentSegment }: Arbitrat
           )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 pb-6">
         {/* Comments List */}
         <div className="space-y-3 max-h-48 overflow-y-auto">
-          {comments.map((comment) => (
+          {allComments.map((comment) => (
             <div
               key={comment.id}
               className={`p-3 rounded-lg border ${
@@ -214,10 +258,7 @@ export function ArbitratorCommentSection({ segmentId, currentSegment }: Arbitrat
                       className="w-full bg-white border border-gray-300 rounded-lg p-3 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent mb-2"
                       rows={3}
                     />
-                    <div className="flex items-center gap-2">
-                      <Button size="sm" onClick={handleSaveEdit}>Save</Button>
-                      <Button size="sm" variant="outline" onClick={handleCancelEdit}>Cancel</Button>
-                    </div>
+                    {/* Remove Save/Cancel controls per request */}
                   </>
                 ) : (
                   comment.content
@@ -233,29 +274,12 @@ export function ArbitratorCommentSection({ segmentId, currentSegment }: Arbitrat
             <div className="space-y-3">
               <textarea
                 value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
+                onChange={handleTextareaChange}
                 placeholder="Add your final decision comment..."
                 className="w-full bg-white border border-gray-300 rounded-lg p-3 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                 rows={3}
               />
-              <div className="flex items-center gap-2">
-                <Button
-                  onClick={handleAddComment}
-                  disabled={!newComment.trim()}
-                  className="flex items-center gap-2"
-                  size="sm"
-                >
-                  <Send className="h-3 w-3" />
-                  Send
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={handleCancelReply}
-                  size="sm"
-                >
-                  Cancel
-                </Button>
-              </div>
+              {/* Remove Send/Cancel controls per request */}
             </div>
           </div>
         )}

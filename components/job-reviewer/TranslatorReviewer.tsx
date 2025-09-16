@@ -1,9 +1,13 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Textarea } from '@/components/ui/textarea'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { apiRequest } from '@/services/api'
+import { getTbMatches, TbMatch, TbMatchesResponse, getTranslatorResults, TranslatorResult, TranslatorResultsResponse, getTranslatorSegment, TranslatorSegmentResponse } from '@/services/jobService'
 
 // Import components
 import { Header } from './components/Header'
@@ -12,15 +16,27 @@ import { FullContextDrawer } from './components/FullContextDrawer'
 import { TbMatchesDrawer } from './components/TbMatchesDrawer'
 import { SegmentContent } from './components/SegmentContent'
 import { EditSection } from './components/EditSection'
-import { SimpleCommentBox } from './components/SimpleCommentBox'
 import { ErrorsSection } from './components/ErrorsSection'
 import { ActionButtons } from './components/ActionButtons'
+import { TranslatorActionButtons } from './components/TranslatorActionButtons'
 import { ContextDialog, TbMatchesDialog } from './components/Dialogs'
 
 // Import types and utilities
 import { JobReviewerProps, Segment, ContextData } from './types'
 import { MOCK_SEGMENT_DATA, MOCK_CORPUS_DATA, MOCK_TB_MATCHES } from './constants'
 import { filterContextData, getKeyboardShortcuts } from './utils'
+
+// FileDataResponse for context API
+interface FileDataResponse {
+  success: boolean
+  data: {
+    file_data: Array<{
+      id: string
+      source_text: string
+      target_text: string
+    }>
+  }
+}
 
 export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   const router = useRouter()
@@ -39,63 +55,263 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   const [sourceFilter, setSourceFilter] = useState("")
   const [targetFilter, setTargetFilter] = useState("")
 
-  const currentSegment = MOCK_SEGMENT_DATA[currentSegmentIndex]
+  // API data state
+  const [translatorResults, setTranslatorResults] = useState<TranslatorResult[]>([])
+  const [contextData, setContextData] = useState<Array<{ id: string; source_text: string; target_text: string }>>([])
+  const [tbMatches, setTbMatches] = useState<TbMatch[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isMounted, setIsMounted] = useState(false)
+  const [isLoadingSegment, setIsLoadingSegment] = useState(false)
+
+  // Translator action states
+  const [acceptedSegments, setAcceptedSegments] = useState<Set<number>>(new Set())
+  const [rejectedSegments, setRejectedSegments] = useState<Set<number>>(new Set())
+  const [rejectComment, setRejectComment] = useState("")
+  
+  // Comment persistence per segment
+  const [segmentComments, setSegmentComments] = useState<{ [key: string]: string }>({})
+
+  // Transform API data to expected Segment format
+  const transformToSegment = (apiData: TranslatorResult): Segment | null => {
+    if (!apiData) return null
+    
+    console.log('Transforming API data:', apiData)
+    
+    // Build errors array from the new structure
+    const errors = []
+    if (apiData.error_1_category && apiData.error_1_severity) {
+      errors.push({ category: apiData.error_1_category, severity: apiData.error_1_severity })
+    }
+    if (apiData.error_2_category && apiData.error_2_severity) {
+      errors.push({ category: apiData.error_2_category, severity: apiData.error_2_severity })
+    }
+    if (apiData.error_3_category && apiData.error_3_severity) {
+      errors.push({ category: apiData.error_3_category, severity: apiData.error_3_severity })
+    }
+    
+    const transformed = {
+      segmentId: apiData.segment_order?.toString() || apiData.id?.toString() || '',
+      source: apiData.source_text || '',
+      target: apiData.target_text || '',
+      editedTarget: apiData.edited_target || apiData.target_text || '',
+      rationale: apiData.rationale || '',
+      comment: '', // No comment field in new structure
+      errors: errors,
+      tb_matches: []
+    }
+    
+    console.log('Transformed segment:', transformed)
+    return transformed
+  }
+
+  const currentSegment = transformToSegment(translatorResults[currentSegmentIndex]) || MOCK_SEGMENT_DATA[currentSegmentIndex]
+  const isUsingMockData = translatorResults.length === 0 || !translatorResults[currentSegmentIndex]
+  
+  // Debug logging
+  console.log('TranslatorReviewer Debug:', {
+    translatorResults: translatorResults,
+    currentSegmentIndex,
+    currentSegment,
+    rawApiData: translatorResults[currentSegmentIndex],
+    isUsingMockData,
+    translatorResultsLength: translatorResults.length
+  })
 
   // Filter context data based on search terms
-  const filteredContextData: ContextData[] = filterContextData(MOCK_CORPUS_DATA, sourceFilter, targetFilter).map(row => ({
-    id: row[0],
-    source: row[1],
-    target: row[2]
-  }))
+  const filteredContextData: ContextData[] = contextData.length > 0 
+    ? contextData.filter(item => {
+        const sourceMatch = item.source_text.toLowerCase().includes(sourceFilter.toLowerCase())
+        const targetMatch = item.target_text.toLowerCase().includes(targetFilter.toLowerCase())
+        return sourceMatch && targetMatch
+      }).map((item, index) => ({
+        id: item.id || `api-${index}`,
+        source: item.source_text,
+        target: item.target_text
+      }))
+    : filterContextData(MOCK_CORPUS_DATA, sourceFilter, targetFilter).map((row, index) => ({
+        id: row[0] || `mock-${index}`,
+        source: row[1],
+        target: row[2]
+      }))
+
+  // API fetch functions
+  const fetchTranslatorResults = async () => {
+    try {
+      console.log('Fetching translator results for jobId:', jobId)
+      const response = await getTranslatorResults(Number(jobId))
+      console.log('Translator results response:', response)
+      if (response.success && response.data.results) {
+        console.log('Setting translator results:', response.data.results)
+        setTranslatorResults(response.data.results)
+      } else {
+        console.log('No translator results found or API failed')
+      }
+    } catch (error) {
+      console.error('Error fetching translator results:', error)
+    }
+  }
+
+
+  const fetchContextData = async () => {
+    try {
+      const response = await apiRequest<FileDataResponse>(`/jobs/${jobId}/file-data/`, 'GET')
+      if (response.success && response.data?.file_data) {
+        setContextData(response.data.file_data)
+      }
+    } catch (error) {
+      console.error('Error fetching context data:', error)
+    }
+  }
+
+  const fetchTbMatches = async (segmentId: string) => {
+    try {
+      const response = await getTbMatches(Number(jobId), segmentId)
+      if (response.success && response.data) {
+        setTbMatches(response.data.matches)
+      } else {
+        setTbMatches([])
+      }
+    } catch (error) {
+      console.error('Error fetching TB matches:', error)
+      setTbMatches([])
+    }
+  }
+
+  // Fetch individual translator segment
+  const fetchTranslatorSegment = async (segmentOrder: number) => {
+    if (!jobId || segmentOrder === undefined || segmentOrder === null || isNaN(segmentOrder)) {
+      console.warn('Invalid parameters for fetchTranslatorSegment:', { jobId, segmentOrder })
+      return
+    }
+
+    setIsLoadingSegment(true)
+    try {
+      console.log('Fetching translator segment:', { jobId, segmentOrder })
+      const response = await getTranslatorSegment(Number(jobId), segmentOrder)
+      if (response.success && response.data) {
+        // Update the specific segment in the results array
+        setTranslatorResults(prev => {
+          const newResults = [...prev]
+          const segmentIndex = newResults.findIndex(segment => segment.segment_order === segmentOrder)
+          if (segmentIndex !== -1) {
+            newResults[segmentIndex] = response.data!
+          }
+          return newResults
+        })
+      } else {
+        console.error('Failed to fetch translator segment:', response.message)
+      }
+    } catch (error) {
+      console.error('Error fetching translator segment:', error)
+    } finally {
+      setIsLoadingSegment(false)
+    }
+  }
+
+  // Initialize component
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
+
+  // Fetch initial data
+  useEffect(() => {
+    if (isMounted && jobId) {
+      const initializeData = async () => {
+        setIsLoading(true)
+        await Promise.all([
+          fetchTranslatorResults(),
+          fetchContextData()
+        ])
+        setIsLoading(false)
+      }
+      initializeData()
+    }
+  }, [isMounted, jobId])
+
 
   useEffect(() => {
     if (currentSegment) {
+      // Use transformed segment data
       setEditedTarget(currentSegment.editedTarget)
       setEditedRationale(currentSegment.rationale)
-      setComment("")
+      
+      // Restore saved comment for this segment, or use empty string
+      const segmentId = currentSegment.segmentId
+      setComment(segmentComments[segmentId] || "")
+      
       setErrors([...currentSegment.errors])
       setTrackChanges(true)
     }
-  }, [currentSegmentIndex, currentSegment])
+  }, [currentSegment, segmentComments])
+
+  // Fetch TB matches only when segment index changes (user navigation)
+  useEffect(() => {
+    if (currentSegment?.segmentId) {
+      fetchTbMatches(currentSegment.segmentId)
+    }
+  }, [currentSegmentIndex])
 
   // Event handlers
   const handleAccept = () => {
-    console.log('Accepted segment:', currentSegment?.segmentId)
-    console.log('Comment:', comment)
-    
-    toast.success('Segment accepted successfully!', {
-      description: comment ? `Comment: ${comment}` : 'No comment provided'
-    })
-    
-    if (currentSegmentIndex < MOCK_SEGMENT_DATA.length - 1) {
-      setCurrentSegmentIndex(prev => prev + 1)
+    if (currentSegment) {
+      // Mark segment as accepted
+      const segmentOrder = Number(currentSegment.segmentId)
+      setAcceptedSegments(prev => new Set(prev).add(segmentOrder))
+      
+      // Move to next segment
+      const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+      if (currentSegmentIndex < totalSegments - 1) {
+        setCurrentSegmentIndex(prev => prev + 1)
+      }
     }
   }
 
   const handleReject = () => {
-    if (!comment.trim()) {
-      toast.error('Comment field is required', {
-        description: 'Please add a comment in the comment field before rejecting the segment.'
-      })
-      return
+    if (currentSegment) {
+      // Mark segment as rejected
+      const segmentOrder = Number(currentSegment.segmentId)
+      setRejectedSegments(prev => new Set(prev).add(segmentOrder))
+      
+      // Move to next segment
+      const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+      if (currentSegmentIndex < totalSegments - 1) {
+        setCurrentSegmentIndex(prev => prev + 1)
+      }
     }
-    
-    console.log('Rejected segment:', currentSegment?.segmentId)
-    console.log('Comment:', comment)
-    
-    toast.success('Segment rejected successfully!', {
-      description: `Comment: ${comment}`
-    })
-    
-    if (currentSegmentIndex < MOCK_SEGMENT_DATA.length - 1) {
-      setCurrentSegmentIndex(prev => prev + 1)
+  }
+
+  const handleUndo = () => {
+    if (currentSegment) {
+      // Remove segment from all action sets
+      const segmentOrder = Number(currentSegment.segmentId)
+      setAcceptedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(segmentOrder)
+        return newSet
+      })
+      setRejectedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(segmentOrder)
+        return newSet
+      })
+      
+      // Show toast notification
+      toast.success('Action undone', {
+        description: 'All actions have been reset for this segment.',
+        duration: 2000,
+      })
     }
   }
 
   const handleSubmit = () => {
-    console.log('Submitted changes for segment:', currentSegment?.segmentId)
+    const segmentId = currentSegment?.segmentId
+    console.log('Submitted changes for segment:', segmentId)
     setIsEditMode(false)
     setHasChanges(false)
+    const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+    if (currentSegmentIndex < totalSegments - 1) {
+      setCurrentSegmentIndex(prev => prev + 1)
+    }
   }
 
   const handleCancel = () => {
@@ -105,7 +321,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       setEditedTarget(currentSegment.editedTarget)
       setEditedRationale(currentSegment.rationale)
       setErrors([...currentSegment.errors])
-      setComment("")
+      // Don't clear comment - preserve user's input
     }
   }
 
@@ -129,7 +345,16 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   }
 
   const handleSegmentSelect = (segmentId: string) => {
-    const segmentIndex = MOCK_SEGMENT_DATA.findIndex(seg => seg.segmentId === segmentId)
+    const segments = translatorResults.length > 0 ? translatorResults : MOCK_SEGMENT_DATA
+    const segmentIndex = segments.findIndex(seg => {
+      // Handle both API data and mock data
+      if ('segment_order' in seg) {
+        return seg.segment_order?.toString() === segmentId
+      } else if ('segmentId' in seg) {
+        return seg.segmentId === segmentId
+      }
+      return false
+    })
     if (segmentIndex !== -1) {
       setCurrentSegmentIndex(segmentIndex)
     }
@@ -137,18 +362,27 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
 
   const handleCommentChange = (value: string) => {
     setComment(value)
+    
+    // Save comment for current segment
+    if (currentSegment) {
+      setSegmentComments(prev => ({
+        ...prev,
+        [currentSegment.segmentId]: value
+      }))
+    }
   }
 
   // Keyboard shortcuts
   useEffect(() => {
+    const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
     const handleKeyDown = getKeyboardShortcuts(
       currentSegmentIndex,
-      MOCK_SEGMENT_DATA.length,
+      totalSegments,
       isEditMode,
       hasChanges,
       {
         onPrevious: () => setCurrentSegmentIndex(prev => Math.max(0, prev - 1)),
-        onNext: () => setCurrentSegmentIndex(prev => Math.min(MOCK_SEGMENT_DATA.length - 1, prev + 1)),
+        onNext: () => setCurrentSegmentIndex(prev => Math.min(totalSegments - 1, prev + 1)),
         onAccept: handleAccept,
         onReject: handleReject,
         onEdit: () => {}, // No edit functionality for translator
@@ -160,6 +394,14 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [currentSegmentIndex, isEditMode, hasChanges])
+
+  if (isLoading || !isMounted) {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>
+  }
+
+  if (!currentSegment) {
+    return <div className="flex items-center justify-center h-screen">No segments available</div>
+  }
 
   return (
     <TooltipProvider>
@@ -180,7 +422,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         <TbMatchesDrawer
           isOpen={showTbMatchesDrawer}
           onClose={() => setShowTbMatchesDrawer(false)}
-          tbMatches={MOCK_TB_MATCHES}
+          tbMatches={tbMatches.length > 0 ? tbMatches : MOCK_TB_MATCHES}
         />
 
         {/* Main Content */}
@@ -189,14 +431,48 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
             fileName={fileName}
             currentSegment={currentSegment}
             currentSegmentIndex={currentSegmentIndex}
-            totalSegments={MOCK_SEGMENT_DATA.length}
-            onPrevious={() => setCurrentSegmentIndex(prev => Math.max(0, prev - 1))}
-            onNext={() => setCurrentSegmentIndex(prev => Math.min(MOCK_SEGMENT_DATA.length - 1, prev + 1))}
+            totalSegments={translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length}
+            onPrevious={() => {
+              const newIndex = Math.max(0, currentSegmentIndex - 1)
+              setCurrentSegmentIndex(newIndex)
+              const segment = translatorResults[newIndex]
+              console.log('Previous navigation - segment data:', { segment, segmentOrder: segment?.segment_order })
+              if (segment && segment.segment_order !== undefined && segment.segment_order !== null) {
+                fetchTranslatorSegment(segment.segment_order)
+              } else {
+                console.warn('Cannot fetch segment - invalid segment_order:', segment?.segment_order)
+              }
+            }}
+            onNext={() => {
+              const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+              const newIndex = Math.min(totalSegments - 1, currentSegmentIndex + 1)
+              setCurrentSegmentIndex(newIndex)
+              const segment = translatorResults[newIndex]
+              console.log('Next navigation - segment data:', { segment, segmentOrder: segment?.segment_order })
+              if (segment && segment.segment_order !== undefined && segment.segment_order !== null) {
+                fetchTranslatorSegment(segment.segment_order)
+              } else {
+                console.warn('Cannot fetch segment - invalid segment_order:', segment?.segment_order)
+              }
+            }}
             onClose={() => window.close()}
           />
 
           <div className="flex-1 p-2 overflow-hidden">
             <div className="max-w-full mx-auto h-full flex flex-col space-y-3 px-2">
+              {/* Debug indicator */}
+              {isUsingMockData && (
+                <div className="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-2 rounded-md text-sm">
+                  ⚠️ Using mock data - API data not available
+                  <button 
+                    onClick={fetchTranslatorResults}
+                    className="ml-2 bg-blue-500 text-white px-2 py-1 rounded text-xs"
+                  >
+                    Retry API
+                  </button>
+                </div>
+              )}
+              
               <DrawerToggle
                 showContextDrawer={showContextDrawer}
                 showTbMatchesDrawer={showTbMatchesDrawer}
@@ -204,7 +480,17 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                 onToggleTbMatches={() => setShowTbMatchesDrawer(!showTbMatchesDrawer)}
               />
 
-              <div className="flex-1 overflow-y-auto space-y-3">
+              <div className="flex-1 overflow-y-auto space-y-3 relative">
+                {/* Loading overlay for individual segment */}
+                {isLoadingSegment && (
+                  <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-10 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                      <span className="text-gray-600">Loading segment...</span>
+                    </div>
+                  </div>
+                )}
+                
                 <div className="grid grid-cols-4 gap-3">
                   {/* Left Column - Source, Target, Edit Section */}
                   <div className="col-span-3 space-y-3">
@@ -227,11 +513,20 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                       showTrackChanges={false} // Hide track changes for translator
                     />
                     
-                    {/* Simple Comment Box underneath all 4 boxes */}
-                    <SimpleCommentBox
-                      comment={comment}
-                      onCommentChange={handleCommentChange}
-                    />
+                    {/* Always visible comment textbox */}
+                    <Card className="flex flex-col">
+                      <CardHeader className="pb-3 flex-shrink-0">
+                        <CardTitle className="text-lg">Comments</CardTitle>
+                      </CardHeader>
+                      <CardContent className="flex-1 overflow-hidden">
+                        <Textarea
+                          value={rejectComment}
+                          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setRejectComment(e.target.value)}
+                          placeholder="Add your comments here..."
+                          className="w-full h-24 text-sm leading-relaxed resize-none border-0 bg-gray-50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                        />
+                      </CardContent>
+                    </Card>
                   </div>
 
                   {/* Right Column - Errors Section */}
@@ -247,14 +542,16 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                 </div>
               </div>
 
-              <ActionButtons
-                onAccept={handleAccept}
-                onReject={handleReject}
-                onCancel={handleCancel}
-                onSubmit={handleSubmit}
-                isEditMode={isEditMode}
-                hasChanges={hasChanges}
-                hasComment={true} // Always allow actions, validation handled in handlers
+              <TranslatorActionButtons
+                jobId={jobId}
+                currentSegment={translatorResults[currentSegmentIndex]}
+                isAccepted={acceptedSegments.has(Number(currentSegment?.segmentId || 0))}
+                isRejected={rejectedSegments.has(Number(currentSegment?.segmentId || 0))}
+                rejectComment={rejectComment}
+                comment={comment}
+                onAccepted={handleAccept}
+                onRejected={handleReject}
+                onUndo={handleUndo}
               />
             </div>
           </div>
@@ -271,7 +568,15 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         <TbMatchesDialog
           isOpen={showTbMatchesDialog}
           onClose={() => setShowTbMatchesDialog(false)}
-          tbMatches={currentSegment.tb_matches}
+          tbMatches={tbMatches.length > 0 ? tbMatches.map(match => ({
+            src: match.source,
+            trg: match.target,
+            score: match.score || 0.95
+          })) : MOCK_TB_MATCHES.map(match => ({
+            src: match.source,
+            trg: match.target,
+            score: 0.95
+          }))}
         />
       </div>
     </TooltipProvider>

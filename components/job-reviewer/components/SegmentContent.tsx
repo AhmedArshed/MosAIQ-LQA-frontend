@@ -1,11 +1,22 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Segment } from '../types'
+import { TranslatorResult } from '@/services/jobService'
 
 interface SegmentContentProps {
-  currentSegment: Segment
+  currentSegment: Segment | TranslatorResult
 }
 
 export function SegmentContent({ currentSegment }: SegmentContentProps) {
+  // Handle both Segment type (for Reviewer 1/2) and TranslatorResult type (for Translator)
+  const sourceText = 'source' in currentSegment 
+    ? currentSegment.source 
+    : currentSegment.first_review_source_text || ""
+  
+  const targetText = 'target' in currentSegment 
+    ? currentSegment.target 
+    : currentSegment.first_review_target_text || ""
+
+
   return (
     <div className="grid grid-cols-2 gap-3">
       <Card className="flex flex-col">
@@ -14,7 +25,7 @@ export function SegmentContent({ currentSegment }: SegmentContentProps) {
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden">
           <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 h-full text-sm leading-relaxed overflow-y-auto">
-            {currentSegment.source}
+            {sourceText}
           </div>
         </CardContent>
       </Card>
@@ -25,7 +36,7 @@ export function SegmentContent({ currentSegment }: SegmentContentProps) {
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden">
           <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 h-full text-sm leading-relaxed overflow-y-auto">
-            {currentSegment.target}
+            {targetText}
           </div>
         </CardContent>
       </Card>

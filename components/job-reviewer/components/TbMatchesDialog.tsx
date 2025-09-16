@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 interface TbMatch {
   src: string
   trg: string
-  score: number
 }
 
 interface TbMatchesDialogProps {
@@ -57,9 +56,6 @@ export function TbMatchesDialog({ open, onOpenChange, tbMatches, isLoading, erro
                   <CardContent className="p-3">
                     <div className="text-sm font-medium mb-1">{match.src}</div>
                     <div className="text-sm text-gray-600 mb-2">{match.trg}</div>
-                    <Badge variant="secondary" className="text-xs">
-                      Score: {match.score}
-                    </Badge>
                   </CardContent>
                 </Card>
               ))}

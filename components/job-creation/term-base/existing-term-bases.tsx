@@ -27,6 +27,9 @@ export function ExistingTermBases({
     <Card className="rounded-lg">
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Select Existing Glossary (Optional)</CardTitle>
+        <p className="text-xs text-gray-500 mt-1">
+          Selecting a glossary will automatically set the source and target languages for this job
+        </p>
       </CardHeader>
       <CardContent>
         {loadingTermBases ? (

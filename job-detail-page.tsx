@@ -25,6 +25,7 @@ import {
   XCircle,
   Bell,
 } from "lucide-react"
+import { Download } from "lucide-react"
 
 interface JobDetailPageProps {
   job: {
@@ -163,7 +164,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "completed":
-        return "bg-green-100 text-green-800"
+        return "bg-gray-100 text-gray-600"
       case "in-progress":
         return "bg-blue-100 text-blue-800"
       default:
@@ -315,20 +316,50 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
               {/* Stage Progress Cards */}
               <div className="grid grid-cols-5 gap-3 mb-4">
                 {stages.map((stage, index) => {
-                  const Icon = stage.name === "AI Processing" ? Bot : stage.name === "Adjudication" ? Eye : Users
+                  const Icon = stage.name === "AI Processing" ? Bot : Users
                   const hasIssues = stage.name === "AI Processing" && workflowData.aiProcessing.totalErrors > 0
                   const needsAction = stage.needsAssignment && !assignments[stage.name]
                   const isAssigned = assignments[stage.name]
                   const isActiveAssignment = activeAssignmentStage === stage.name
+                  const isSelectedStage = selectedStage?.name === stage.name
+                  const isActive = isActiveAssignment || isSelectedStage
 
                   return (
                     <button
                       key={stage.name}
                       onClick={() => handleStageClick(stage)}
-                      className={`bg-white border rounded-lg p-3 hover:border-gray-300 hover:shadow-sm transition-all text-left relative ${
-                        isActiveAssignment ? "border-[#35b083] bg-[#35b083]/5" : "border-gray-200"
+                      className={`bg-white border rounded-lg p-3 hover:shadow-sm transition-all text-left relative ${
+                        isActive 
+                          ? "border-[#35b083] bg-[#35b083]/5 hover:border-[#35b083]" 
+                          : "border-gray-200 hover:border-gray-300"
                       }`}
                     >
+                      {/* Top-right View (eye) button */}
+                      <div className="absolute top-2 right-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
+                            const stageRoutes: { [key: string]: string } = {
+                              'ai-processing': `/review/${job.id}`,
+                              'reviewer-1': `/review/${job.id}`,
+                              'translator': `/translator/${job.id}`,
+                              'reviewer-2': `/reviewer2/${job.id}`,
+                              'adjudication': `/arbitrator/${job.id}`,
+                              'arbitrator': `/arbitrator/${job.id}`,
+                            }
+                            const route = stageRoutes[stageName] || `/review/${job.id}`
+                            if (typeof window !== 'undefined') {
+                              window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                            }
+                          }}
+                        >
+                          <Eye className="w-4 h-4 text-gray-600" />
+                        </Button>
+                      </div>
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-1">
                           <Icon className="w-3 h-3 text-gray-400" />
@@ -336,7 +367,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           {needsAction && <Bell className="w-3 h-3 text-red-500 animate-pulse" />}
                         </div>
                         <Badge className={`text-xs h-4 px-2 ${getStatusColor(stage.status)}`}>
-                          {stage.status === "completed" ? "✓" : stage.status === "in-progress" ? "..." : "○"}
+                          {stage.status === "completed" ? "" : stage.status === "in-progress" ? "..." : "○"}
                         </Badge>
                       </div>
 
@@ -374,6 +405,20 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           />
                         </div>
                         <div className="text-xs text-gray-500 text-center">{stage.progress}%</div>
+                      </div>
+
+                      {/* Bottom-center Download Results button */}
+                      <div className="mt-3 flex justify-center">
+                        <Button
+                          variant="default"
+                          size="sm"
+                          disabled
+                          className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white shadow-sm border border-[#1d4ed8] disabled:opacity-60 disabled:cursor-not-allowed"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Download className="w-4 h-4 mr-2" />
+                          Download Results
+                        </Button>
                       </div>
                     </button>
                   )

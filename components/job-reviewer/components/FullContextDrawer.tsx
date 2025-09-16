@@ -82,9 +82,10 @@ export function FullContextDrawer({
               <tbody className="bg-white divide-y divide-gray-300">
                 {filteredData.map((row, index) => {
                   const isActive = row.id === currentSegmentId
+                  const uniqueKey = row.id || `row-${index}`
                   return (
                     <tr
-                      key={row.id}
+                      key={uniqueKey}
                       className={`cursor-pointer transition-colors duration-150 ${
                         isActive 
                           ? 'bg-blue-50 border-l-4 border-l-blue-500' 

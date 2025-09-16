@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Settings, Share2, Archive } from "lucide-react"
-import { StatusBadge } from "../status-badge"
 
 interface JobHeaderProps {
   job: {
@@ -26,19 +25,9 @@ export function JobHeader({ job, onBack }: JobHeaderProps) {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
-            <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
-              <span>Translation Projects</span>
-              <span>›</span>
-              <span className="text-gray-900 font-medium">Job Details</span>
-            </div>
+            {/* Breadcrumbs removed per request */}
             <div className="flex items-center gap-3">
               <h1 className="text-base font-semibold text-gray-900">{job.name}</h1>
-              <StatusBadge status={job.status} />
-            </div>
-            <div className="flex items-center gap-4 text-xs text-gray-600 mt-1">
-              <span>ID: {job.id}</span>
-              <span>Created by {job.createdBy}</span>
-              <span>Due: {job.dueDate}</span>
             </div>
           </div>
         </div>

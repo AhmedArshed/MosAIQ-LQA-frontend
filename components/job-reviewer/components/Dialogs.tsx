@@ -14,7 +14,7 @@ interface ContextDialogProps {
 interface TbMatchesDialogProps {
   isOpen: boolean
   onClose: () => void
-  tbMatches: Array<{ src: string; trg: string; score: number }>
+  tbMatches: Array<{ src: string; trg: string }>
 }
 
 export function ContextDialog({ isOpen, onClose, contextData, currentSegmentId }: ContextDialogProps) {
@@ -50,16 +50,13 @@ export function TbMatchesDialog({ isOpen, onClose, tbMatches }: TbMatchesDialogP
           <DialogTitle>TB Matches</DialogTitle>
         </DialogHeader>
         <div className="overflow-y-auto max-h-[60vh]">
-          {tbMatches.length > 0 ? (
+          {tbMatches && tbMatches.length > 0 ? (
             <div className="space-y-3">
               {tbMatches.map((match, index) => (
                 <Card key={index}>
                   <CardContent className="p-3">
                     <div className="text-sm font-medium mb-1">{match.src}</div>
                     <div className="text-sm text-gray-600 mb-2">{match.trg}</div>
-                    <Badge variant="secondary" className="text-xs">
-                      Score: {match.score}
-                    </Badge>
                   </CardContent>
                 </Card>
               ))}

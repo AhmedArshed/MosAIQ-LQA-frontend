@@ -10,9 +10,10 @@ interface ActionButtonsProps {
   onTranslator?: () => void
   onReviewer2?: () => void
   onArbitrator?: () => void
+  onViewCurrentStage?: () => void
 }
 
-export function ActionButtons({ onEdit, onDelete, onReview, onTranslator, onReviewer2, onArbitrator }: ActionButtonsProps) {
+export function ActionButtons({ onEdit, onDelete, onReview, onTranslator, onReviewer2, onArbitrator, onViewCurrentStage }: ActionButtonsProps) {
   return (
     <TooltipProvider>
       <div className="flex items-center gap-2">
@@ -82,6 +83,25 @@ export function ActionButtons({ onEdit, onDelete, onReview, onTranslator, onRevi
             </TooltipTrigger>
             <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
               <p>Arbitrator - Open arbitrator interface</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+        
+        {/* View Current Stage icon */}
+        {onViewCurrentStage && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onViewCurrentStage}
+                className="h-8 w-8 p-0 hover:bg-orange-50 hover:text-orange-600"
+              >
+                <Eye className="h-4 w-4 text-gray-600" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+              <p>View Current Stage - Navigate to the current active stage</p>
             </TooltipContent>
           </Tooltip>
         )}

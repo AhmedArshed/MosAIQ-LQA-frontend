@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import React, { useState, useEffect } from "react"
 import { apiRequest } from "@/services/api"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -11,7 +11,6 @@ import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, 
 import { StatusBadge } from "./status-badge"
 import { CompactStagePipeline } from "./compact-stage-pipeline"
 import { StagePopup } from "./stage-popup"
-import { StageDropdown } from "./jobs/enhanced-jobs-table/stage-dropdown"
 import { ConfirmationModal } from "./jobs/enhanced-jobs-table/confirmation-modal"
 import { EditModal } from "./jobs/enhanced-jobs-table/edit-modal"
 import Link from "next/link"
@@ -73,11 +72,13 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [columnFilters, setColumnFilters] = useState<any[]>([]);
   const [processingJobs, setProcessingJobs] = useState<Set<string>>(new Set());
+  
 
   const handleStageClick = (stage: StageData) => {
     setSelectedStage(stage);
     setIsPopupOpen(true);
   };
+
 
   // Handler for ordering (server-side only)
   const handleOrderClick = (column: string) => {
@@ -93,32 +94,13 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   const selectedRows = Object.keys(rowSelection).length;
   const hasSelectedRows = selectedRows > 0;
 
-  // Filter jobs based on column filters
-  const filteredJobs = jobs.filter(job => {
-    return columnFilters.every(filter => {
-      switch (filter.id) {
-        case 'name':
-          return job.name.toLowerCase().includes(filter.value.toLowerCase());
-        case 'language':
-          return job.language.toLowerCase().includes(filter.value.toLowerCase());
-        case 'stages':
-          return job.stages.some(stage => 
-            stage.name.toLowerCase().includes(filter.value.toLowerCase())
-          );
-        case 'status':
-          return job.status.toLowerCase() === filter.value.toLowerCase();
-        default:
-          return true;
-      }
-    });
-  });
 
-  const handleEdit = (job: any) => {
+  const handleEdit = (job: Job) => {
     setSelectedJob(job);
     setEditModalOpen(true);
   };
 
-  const handleDelete = (job: any) => {
+  const handleDelete = (job: Job) => {
     setSelectedJob(job);
     setDeleteModalOpen(true);
   };
@@ -138,7 +120,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
     if (selectedJobIds.length === 0) return;
 
     // Add all selected jobs to processing state
-    setProcessingJobs(prev => new Set([...prev, ...selectedJobIds]));
+    setProcessingJobs((prev: Set<string>) => new Set([...prev, ...selectedJobIds]));
 
     try {
       console.log('Starting API calls for jobs:', selectedJobIds);
@@ -153,7 +135,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       console.log('API call results:', results);
       
       // Remove jobs from processing state after successful API calls
-      setProcessingJobs(prev => {
+      setProcessingJobs((prev: Set<string>) => {
         const newSet = new Set(prev);
         selectedJobIds.forEach(jobId => newSet.delete(jobId));
         return newSet;
@@ -169,7 +151,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       console.error('Error initiating jobs:', error);
       
       // Remove jobs from processing state on error
-      setProcessingJobs(prev => {
+      setProcessingJobs((prev: Set<string>) => {
         const newSet = new Set(prev);
         selectedJobIds.forEach(jobId => newSet.delete(jobId));
         return newSet;
@@ -200,8 +182,20 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   const currentOrderBy = orderBy;
   const currentOrderDirection = orderDirection;
 
-  // Server provides sorted jobs, so just use jobs prop
-  const displayJobs = jobs;
+  // Apply client-side filtering to jobs
+  const filteredJobs = jobs.filter((job: Job) => {
+    // Apply column filters
+    return columnFilters.every((filter: any) => {
+      switch (filter.id) {
+        case 'status':
+          return job.status === filter.value;
+        case 'language':
+          return job.language?.toLowerCase().includes(filter.value.toLowerCase());
+        default:
+          return true;
+      }
+    });
+  });
 
   // Accept pagination and handlers from props
   return (
@@ -254,7 +248,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                   <Button
                     variant="ghost"
                     onClick={() => {
-                      setColumnFilters(prev => prev.filter(f => f.id !== filter.id));
+                      setColumnFilters((prev: any[]) => prev.filter((f: any) => f.id !== filter.id));
                     }}
                     className="h-4 w-4 p-0 hover:bg-transparent ml-1"
                   >
@@ -409,9 +403,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               onChange={(e) => {
                                 const value = e.target.value;
                                 if (value) {
-                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'name'), { id: 'name', value }]);
+                                  setColumnFilters((prev: any[]) => [...prev.filter((f: any) => f.id !== 'name'), { id: 'name', value }]);
                                 } else {
-                                  setColumnFilters(prev => prev.filter(f => f.id !== 'name'));
+                                  setColumnFilters((prev: any[]) => prev.filter((f: any) => f.id !== 'name'));
                                 }
                               }}
                             />
@@ -423,9 +417,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               onChange={(e) => {
                                 const value = e.target.value;
                                 if (value) {
-                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'language'), { id: 'language', value }]);
+                                  setColumnFilters((prev: any[]) => [...prev.filter((f: any) => f.id !== 'language'), { id: 'language', value }]);
                                 } else {
-                                  setColumnFilters(prev => prev.filter(f => f.id !== 'language'));
+                                  setColumnFilters((prev: any[]) => prev.filter((f: any) => f.id !== 'language'));
                                 }
                               }}
                             />
@@ -437,9 +431,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               onChange={(e) => {
                                 const value = e.target.value;
                                 if (value) {
-                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'stages'), { id: 'stages', value }]);
+                                  setColumnFilters((prev: any[]) => [...prev.filter((f: any) => f.id !== 'stages'), { id: 'stages', value }]);
                                 } else {
-                                  setColumnFilters(prev => prev.filter(f => f.id !== 'stages'));
+                                  setColumnFilters((prev: any[]) => prev.filter((f: any) => f.id !== 'stages'));
                                 }
                               }}
                             />
@@ -450,9 +444,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               onChange={(e) => {
                                 const value = e.target.value;
                                 if (value && value !== 'all') {
-                                  setColumnFilters(prev => [...prev.filter(f => f.id !== 'status'), { id: 'status', value }]);
+                                  setColumnFilters((prev: any[]) => [...prev.filter((f: any) => f.id !== 'status'), { id: 'status', value }]);
                                 } else {
-                                  setColumnFilters(prev => prev.filter(f => f.id !== 'status'));
+                                  setColumnFilters((prev: any[]) => prev.filter((f: any) => f.id !== 'status'));
                                 }
                               }}
                             >
@@ -528,7 +522,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                     </td>
                   </tr>
                 ) : (
-                  filteredJobs.map((job, index) => (
+                  filteredJobs.map((job: Job, index: number) => (
                     <tr key={job.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                       <td className="w-[40px] px-4 py-3">
                         <div className="flex items-center">
@@ -537,8 +531,8 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               type="checkbox"
                               className="sr-only"
                               checked={!!rowSelection[index]}
-                              onChange={(e) => {
-                                setRowSelection(prev => ({
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                                setRowSelection((prev: Record<number, boolean>) => ({
                                   ...prev,
                                   [index]: e.target.checked
                                 }));
@@ -553,7 +547,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                                 }
                               `}
                               onClick={() => {
-                                setRowSelection(prev => ({
+                                setRowSelection((prev: Record<number, boolean>) => ({
                                   ...prev,
                                   [index]: !prev[index]
                                 }));
@@ -627,6 +621,47 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           <TooltipProvider>
+                            {/* View Current Stage button */}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    // Find the current stage (in-progress or first pending stage)
+                                    const currentStage = job.stages.find(stage => stage.status === 'in-progress') || 
+                                                       job.stages.find(stage => stage.status === 'pending')
+                                    
+                                    if (currentStage) {
+                                      const stageName = currentStage.name.toLowerCase().replace(/\s+/g, '-')
+                                      
+                                      // Map stage names to their corresponding routes (same as stage dropdown)
+                                      const stageRoutes: { [key: string]: string } = {
+                                        'ai-processing': `/review/${job.id}`,
+                                        'reviewer-1': `/review/${job.id}`,
+                                        'translator': `/translator/${job.id}`,
+                                        'reviewer-2': `/reviewer2/${job.id}`,
+                                        'arbitrator': `/arbitrator/${job.id}`
+                                      }
+                                      
+                                      const route = stageRoutes[stageName] || `/review/${job.id}`
+                                      // Open in separate window like other stages
+                                      window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                                    } else {
+                                      // If no current stage found, default to review
+                                      window.open(`/review/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                                    }
+                                  }}
+                                  className="h-8 w-8 p-0 hover:bg-orange-50 hover:text-orange-600"
+                                >
+                                  <Eye className="h-4 w-4 text-gray-600" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+                                <p>View Current Stage - Navigate to the current active stage</p>
+                              </TooltipContent>
+                            </Tooltip>
+                            
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
@@ -660,14 +695,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             </Tooltip>
                           </TooltipProvider>
                           
-                          <StageDropdown
-                            stages={job.stages}
-                            jobId={job.id}
-                            onStageClick={(stage) => {
-                              setSelectedJob(job);
-                              handleStageAction(stage);
-                            }}
-                          />
                         </div>
                       </td>
                     </tr>

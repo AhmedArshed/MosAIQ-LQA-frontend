@@ -21,8 +21,11 @@ interface ContextDrawerProps {
   onTargetFilterChange: (value: string) => void
   onSegmentSelect: (segmentId: string) => void
   isLoading?: boolean
+  isLoadingMore?: boolean
+  hasMore?: boolean
   error?: string | null
   onRetry?: () => void
+  onLoadMore?: () => void
 }
 
 export function ContextDrawer({
@@ -36,10 +39,14 @@ export function ContextDrawer({
   onTargetFilterChange,
   onSegmentSelect,
   isLoading = false,
+  isLoadingMore = false,
+  hasMore = false,
   error = null,
-  onRetry
+  onRetry,
+  onLoadMore
 }: ContextDrawerProps) {
   const tableRef = useRef<HTMLDivElement>(null)
+  const scrollPositionRef = useRef<{ scrollTop: number; scrollHeight: number } | null>(null)
   
   // Filter context data based on search terms
   const filteredContextData = fileData?.filter((item) => {
@@ -61,6 +68,61 @@ export function ContextDrawer({
     }
   }, [currentSegmentId, filteredContextData.length])
 
+  // Infinite scroll handler
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!tableRef.current || !onLoadMore || !hasMore || isLoadingMore) return
+
+      const { scrollTop, scrollHeight, clientHeight } = tableRef.current
+      const isNearBottom = scrollTop + clientHeight >= scrollHeight - 100 // Load when 100px from bottom
+
+      if (isNearBottom) {
+        onLoadMore()
+      }
+    }
+
+    const tableElement = tableRef.current
+    if (tableElement) {
+      tableElement.addEventListener('scroll', handleScroll)
+      return () => tableElement.removeEventListener('scroll', handleScroll)
+    }
+  }, [onLoadMore, hasMore, isLoadingMore])
+
+  // Store scroll position before data changes
+  useEffect(() => {
+    if (tableRef.current && isLoadingMore) {
+      scrollPositionRef.current = {
+        scrollTop: tableRef.current.scrollTop,
+        scrollHeight: tableRef.current.scrollHeight
+      }
+    }
+  }, [isLoadingMore])
+
+  // Restore scroll position after new data is loaded
+  useEffect(() => {
+    if (tableRef.current && scrollPositionRef.current && fileData && fileData.length > 0) {
+      const { scrollTop, scrollHeight } = scrollPositionRef.current
+      
+      // Use multiple requestAnimationFrame calls to ensure DOM is fully updated
+      const restoreScrollPosition = () => {
+        if (tableRef.current) {
+          const newScrollHeight = tableRef.current.scrollHeight
+          const heightDifference = newScrollHeight - scrollHeight
+          // Keep the user at their current position, don't jump to bottom
+          tableRef.current.scrollTop = scrollTop
+          
+          // Clear the stored position after restoring
+          scrollPositionRef.current = null
+        }
+      }
+
+      // Use double requestAnimationFrame to ensure DOM is fully rendered
+      requestAnimationFrame(() => {
+        requestAnimationFrame(restoreScrollPosition)
+      })
+    }
+  }, [fileData?.length])
+
   return (
     <div className={`fixed left-0 top-0 h-full bg-white shadow-2xl transition-transform duration-300 ease-in-out z-50 border-r-2 border-green-600 ${
       isOpen ? 'translate-x-0' : '-translate-x-full'
@@ -70,11 +132,6 @@ export function ContextDrawer({
         <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
           <div className="flex items-center gap-2">
             <h3 className="text-lg font-semibold text-gray-900">Full Context</h3>
-            {fileData && fileData.length > 0 && (
-              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                {fileData.length} segments
-              </span>
-            )}
             {isLoading && (
               <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
                 Loading...
@@ -166,7 +223,7 @@ export function ContextDrawer({
                     const isActive = item.segment_order.toString() === currentSegmentId
                     return (
                       <tr
-                        key={item.segment_order}
+                        key={`${item.segment_order}-${index}`}
                         data-segment-id={item.segment_order.toString()}
                         className={`cursor-pointer transition-colors duration-150 ${
                           isActive 
@@ -194,6 +251,25 @@ export function ContextDrawer({
                 )}
               </tbody>
             </table>
+            
+            {/* Loading more indicator - only show if there are more segments to load */}
+            {isLoadingMore && hasMore && (
+              <div className="flex items-center justify-center py-4 border-t border-gray-200 bg-gray-50">
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600"></div>
+                  Loading more segments...
+                </div>
+              </div>
+            )}
+            
+            {/* End of data indicator */}
+            {!hasMore && fileData && fileData.length > 0 && !isLoadingMore && (
+              <div className="flex items-center justify-center py-4 border-t border-gray-200 bg-gray-50">
+                <div className="text-sm text-gray-500">
+                  All segments loaded ({fileData.length} total)
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

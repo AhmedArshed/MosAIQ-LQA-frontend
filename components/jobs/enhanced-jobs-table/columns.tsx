@@ -122,6 +122,34 @@ export const jobColumns: ColumnDef<Job>[] = [
     header: 'Actions',
     cell: ({ row }) => {
       const job = row.original
+      
+      // Function to determine current stage and open it in separate window
+      const handleViewCurrentStage = () => {
+        // Find the current stage (in-progress or first pending stage)
+        const currentStage = job.stages.find(stage => stage.status === 'in-progress') || 
+                           job.stages.find(stage => stage.status === 'pending')
+        
+        if (currentStage) {
+          const stageName = currentStage.name.toLowerCase().replace(/\s+/g, '-')
+          
+          // Map stage names to their corresponding routes (same as stage dropdown)
+          const stageRoutes: { [key: string]: string } = {
+            'ai-processing': `/review/${job.id}`,
+            'reviewer-1': `/review/${job.id}`,
+            'translator': `/translator/${job.id}`,
+            'reviewer-2': `/reviewer2/${job.id}`,
+            'arbitrator': `/arbitrator/${job.id}`
+          }
+          
+          const route = stageRoutes[stageName] || `/review/${job.id}`
+          // Open in separate window like other stages
+          window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+        } else {
+          // If no current stage found, default to review
+          window.open(`/review/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+        }
+      }
+      
       return (
         <ActionButtons
           onEdit={() => {
@@ -133,9 +161,16 @@ export const jobColumns: ColumnDef<Job>[] = [
           onReview={() => {
             window.location.href = `/jobs/${job.id}/review`
           }}
+          onTranslator={() => {
+            window.location.href = `/jobs/${job.id}/translator`
+          }}
+          onReviewer2={() => {
+            window.location.href = `/jobs/${job.id}/reviewer2`
+          }}
           onArbitrator={() => {
             window.location.href = `/arbitrator/${job.id}`
           }}
+          onViewCurrentStage={handleViewCurrentStage}
         />
       )
     },

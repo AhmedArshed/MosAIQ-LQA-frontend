@@ -1,9 +1,12 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { apiRequest } from '@/services/api'
+import { getTbMatches, TbMatch, TbMatchesResponse, getReviewer2Results, getReviewer2Segment, Reviewer2Result, Reviewer2ResultsResponse, Reviewer2SegmentResponse, submitReviewer2Action, Reviewer2ActionPayload } from '@/services/jobService'
 
 // Import components
 import { Header } from './components/Header'
@@ -22,6 +25,62 @@ import { JobReviewerProps, Segment, ContextData } from './types'
 import { MOCK_SEGMENT_DATA, MOCK_CORPUS_DATA, MOCK_TB_MATCHES } from './constants'
 import { filterContextData, getKeyboardShortcuts } from './utils'
 
+// FileDataResponse interface for context API
+interface FileDataResponse {
+  success: boolean
+  data: {
+    job_info: {
+      id: number
+      name: string
+      status: string
+      source_language: string
+      target_language: string
+      project: string
+      created_at: string
+      updated_at: string
+    }
+    file_info: {
+      file_name: string
+      file_path: string
+      file_size: number
+      total_rows: number
+      total_columns: number
+    }
+    headers: {
+      source_header: string
+      target_header: string
+      segment_order_header: string
+      configured_columns: string[]
+    }
+    file_data: Array<{
+      segment_order: number
+      source_text: string
+      target_text: string
+    }>
+    statistics: {
+      total_segments: number
+      processed_segments: number
+      average_source_length: number
+      average_target_length: number
+    }
+    review_stages: {
+      [key: string]: {
+        status: string
+        assigned_to?: string
+        due_date?: string
+        results_count?: number
+        completed_at?: string
+      }
+    }
+  }
+}
+
+interface FileDataItem {
+  segment_order: number
+  source_text: string
+  target_text: string
+}
+
 export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
   const router = useRouter()
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0)
@@ -37,42 +96,323 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
   const [errors, setErrors] = useState<Array<{ category: string; severity: string }>>([])
   const [sourceFilter, setSourceFilter] = useState("")
   const [targetFilter, setTargetFilter] = useState("")
+  const [comment, setComment] = useState("")
+  
+  // Comment persistence per segment
+  const [segmentComments, setSegmentComments] = useState<{ [key: string]: string }>({})
+  
+  // Track segments that have been submitted with comments (readonly state)
+  const [submittedSegmentsWithComments, setSubmittedSegmentsWithComments] = useState<Set<string>>(new Set())
 
-  const currentSegment = MOCK_SEGMENT_DATA[currentSegmentIndex]
+  // API data states
+  const [reviewer2Results, setReviewer2Results] = useState<Reviewer2Result[]>([])
+  const [contextData, setContextData] = useState<FileDataItem[]>([])
+  const [tbMatches, setTbMatches] = useState<TbMatch[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isLoadingContext, setIsLoadingContext] = useState(false)
+  const [isLoadingTbMatches, setIsLoadingTbMatches] = useState(false)
+  const [isLoadingSegment, setIsLoadingSegment] = useState(false)
+  const [isMounted, setIsMounted] = useState(false)
+
+  // Transform API data to match Segment interface
+  const transformToSegment = (apiData: Reviewer2Result): Segment | null => {
+    if (!apiData) return null
+    
+    // Build errors array from API data
+    const errors = []
+    
+    
+    if (apiData.error_1_category && apiData.error_1_severity) {
+      errors.push({ category: apiData.error_1_category, severity: apiData.error_1_severity })
+    }
+    
+    if (apiData.error_2_category && apiData.error_2_severity) {
+      errors.push({ category: apiData.error_2_category, severity: apiData.error_2_severity })
+    }
+    
+    if (apiData.error_3_category && apiData.error_3_severity) {
+      errors.push({ category: apiData.error_3_category, severity: apiData.error_3_severity })
+    }
+    
+    const transformed = {
+      segmentId: apiData.segment_order?.toString() || apiData.id?.toString() || '',
+      source: apiData.source_text || '',
+      target: apiData.target_text || '',
+      editedTarget: apiData.edited_target || apiData.target_text || '',
+      rationale: apiData.rationale || '',
+      comment: apiData.comment || '',
+      translator_comment: apiData.translator_comment || '',
+      errors: errors,
+      tb_matches: []
+    }
+    
+    return transformed
+  }
+
+  const transformedSegment = transformToSegment(reviewer2Results[currentSegmentIndex])
+  const currentSegment = transformedSegment || MOCK_SEGMENT_DATA[currentSegmentIndex]
+
+  // Restore comment when segment changes
+  useEffect(() => {
+    if (currentSegment) {
+      const segmentId = currentSegment.segmentId
+      // If segment is submitted with comment, show the submitted comment in readonly mode
+      // For new segments (not submitted), always start with empty comment
+      if (submittedSegmentsWithComments.has(segmentId)) {
+        // Show the submitted comment in readonly mode
+        setComment(segmentComments[segmentId] || "")
+      } else {
+        // For new segments, always start with empty comment
+        setComment("")
+      }
+    }
+  }, [currentSegment, segmentComments, submittedSegmentsWithComments])
 
   // Filter context data based on search terms
-  const filteredContextData: ContextData[] = filterContextData(MOCK_CORPUS_DATA, sourceFilter, targetFilter).map(row => ({
-    id: row[0],
+  const filteredContextData: ContextData[] = contextData.length > 0 
+    ? contextData.filter(item => {
+        const sourceMatch = item.source_text.toLowerCase().includes(sourceFilter.toLowerCase())
+        const targetMatch = item.target_text.toLowerCase().includes(targetFilter.toLowerCase())
+        return sourceMatch && targetMatch
+      }).map((item, index) => ({
+        id: item.segment_order.toString() || `api-${index}`,
+        source: item.source_text,
+        target: item.target_text
+      }))
+    : filterContextData(MOCK_CORPUS_DATA, sourceFilter, targetFilter).map((row, index) => ({
+        id: row[0] || `mock-${index}`,
     source: row[1],
     target: row[2]
   }))
 
-  useEffect(() => {
-    if (currentSegment) {
-      setEditedTarget(currentSegment.editedTarget)
-      setEditedRationale(currentSegment.rationale)
-      setErrors([...currentSegment.errors])
-      setTrackChanges(true)
-    }
-  }, [currentSegmentIndex, currentSegment])
-
-  // Event handlers
-  const handleAccept = () => {
-    console.log('Accepted segment:', currentSegment?.segmentId)
-    toast.success('Segment accepted successfully!')
-    
-    if (currentSegmentIndex < MOCK_SEGMENT_DATA.length - 1) {
-      setCurrentSegmentIndex(prev => prev + 1)
+  // API fetch functions
+  const fetchReviewer2Results = async () => {
+    try {
+      setIsLoading(true)
+      const response = await getReviewer2Results(Number(jobId))
+      
+      if (response.success && response.data?.results) {
+        setReviewer2Results(response.data.results)
+      } else {
+        console.warn('No reviewer 2 results found, using mock data')
+      }
+    } catch (error) {
+      console.error('Error fetching reviewer 2 results:', error)
+      // Keep using mock data on error
+    } finally {
+      setIsLoading(false)
     }
   }
 
-  const handleReject = () => {
-    console.log('Rejected segment:', currentSegment?.segmentId)
-    console.log('Errors:', errors)
-    toast.success('Segment rejected successfully!')
+  const fetchSpecificSegment = async (segmentOrder: number) => {
+    try {
+      setIsLoadingSegment(true)
+      const response = await getReviewer2Segment(Number(jobId), segmentOrder)
+      
+      if (response.success && response.data) {
+        // Update the specific segment in the results array
+        setReviewer2Results(prev => {
+          const newResults = [...prev]
+          const segmentIndex = newResults.findIndex(segment => segment.segment_order === segmentOrder)
+          if (segmentIndex !== -1) {
+            newResults[segmentIndex] = response.data!
+          }
+          return newResults
+        })
+
+        // If API returns a reviewer2 comment, mark for readonly display and store value
+        if ((response.data as any).comment) {
+          const segId = ((response.data as any).segment_order?.toString() || (response.data as any).id?.toString() || '')
+          if (segId) {
+            setSegmentComments(prev => ({
+              ...prev,
+              [segId]: (response.data as any).comment || ''
+            }))
+            setSubmittedSegmentsWithComments(prev => {
+              const next = new Set(prev)
+              next.add(segId)
+              return next
+            })
+          }
+        }
+      } else {
+        console.warn(`No data found for segment ${segmentOrder}`)
+      }
+    } catch (error) {
+      console.error(`Error fetching segment ${segmentOrder}:`, error)
+    } finally {
+      setIsLoadingSegment(false)
+    }
+  }
+
+  const fetchContextData = async () => {
+    try {
+      setIsLoadingContext(true)
+      const response = await apiRequest(`/jobs/${jobId}/file-data/`, 'GET') as FileDataResponse
+      
+      if (response?.success && response?.data?.file_data) {
+        setContextData(response.data.file_data)
+      } else {
+        console.warn('No context data found, using mock data')
+      }
+    } catch (error) {
+      console.error('Error fetching context data:', error)
+      // Keep using mock data on error
+    } finally {
+      setIsLoadingContext(false)
+    }
+  }
+
+  const fetchTbMatches = async (segmentId: string) => {
+    if (!segmentId || !jobId) return
     
-    if (currentSegmentIndex < MOCK_SEGMENT_DATA.length - 1) {
-      setCurrentSegmentIndex(prev => prev + 1)
+    try {
+      setIsLoadingTbMatches(true)
+      const response = await getTbMatches(Number(jobId), segmentId) as TbMatchesResponse
+      
+      if (response?.success && response?.data?.matches) {
+        setTbMatches(response.data.matches)
+      } else {
+        setTbMatches([])
+      }
+    } catch (error) {
+      console.error('Error fetching TB matches:', error)
+      setTbMatches([])
+    } finally {
+      setIsLoadingTbMatches(false)
+    }
+  }
+
+  // Hydration fix: Set mounted state after client-side hydration
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
+
+  // Fetch initial data
+  useEffect(() => {
+    if (isMounted && jobId) {
+      fetchReviewer2Results()
+      fetchContextData()
+    }
+  }, [isMounted, jobId])
+
+
+  useEffect(() => {
+    if (currentSegment) {
+      // Use transformed segment data
+      setEditedTarget(currentSegment.editedTarget)
+      setEditedRationale(currentSegment.rationale)
+      setErrors([...currentSegment.errors])
+      // Don't set comment from segment - let user add their own comment
+      setTrackChanges(true)
+    }
+  }, [currentSegment])
+
+  // Fetch TB matches only when segment index changes (user navigation)
+  useEffect(() => {
+    if (currentSegment?.segmentId) {
+      fetchTbMatches(currentSegment.segmentId)
+    }
+  }, [currentSegmentIndex])
+
+  // Event handlers
+  const handleAccept = async () => {
+    if (!currentSegment?.segmentId) return
+
+    try {
+      // Get the original API data to access the ID
+      const currentApiData = reviewer2Results[currentSegmentIndex]
+      if (!currentApiData) {
+        toast.error('No data available for current segment')
+        return
+      }
+
+      if (!currentApiData.id || !currentApiData.segment_order) {
+        toast.error('Missing required segment data (ID or segment_order)')
+        return
+      }
+
+      const payload: Reviewer2ActionPayload = {
+        segment_id: currentApiData.segment_order,
+        action: 'accept',
+        reviewer2_rationale: editedRationale,
+        comment: comment
+      }
+      
+
+      const response = await submitReviewer2Action(Number(jobId), payload)
+      if (response.success) {
+        toast.success('Segment accepted successfully!')
+        // Reset comment field for next segment
+        resetCommentForNextSegment()
+        const totalSegments = reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length
+        if (currentSegmentIndex < totalSegments - 1) {
+          const nextIndex = currentSegmentIndex + 1
+          const nextSeg = reviewer2Results[nextIndex]
+          if (nextSeg?.segment_order) {
+            fetchSpecificSegment(nextSeg.segment_order)
+          }
+          setCurrentSegmentIndex(nextIndex)
+        }
+      } else {
+        toast.error(response.message || 'Failed to accept segment')
+      }
+    } catch (error) {
+      console.error('Error accepting segment:', error)
+      toast.error('Error accepting segment')
+    }
+  }
+
+  const handleReject = async () => {
+    if (!currentSegment?.segmentId) return
+
+    try {
+      // Get the original API data to access the ID
+      const currentApiData = reviewer2Results[currentSegmentIndex]
+      if (!currentApiData) {
+        toast.error('No data available for current segment')
+        return
+      }
+
+      if (!currentApiData.id || !currentApiData.segment_order) {
+        toast.error('Missing required segment data (ID or segment_order)')
+        return
+      }
+
+      const payload: Reviewer2ActionPayload = {
+        segment_id: currentApiData.segment_order,
+        action: 'reject',
+        reviewer2_rationale: editedRationale,
+        comment: comment,
+        reviewer2_error_1_category: errors[0]?.category,
+        reviewer2_error_1_severity: errors[0]?.severity,
+        reviewer2_error_2_category: errors[1]?.category,
+        reviewer2_error_2_severity: errors[1]?.severity,
+        reviewer2_error_3_category: errors[2]?.category,
+        reviewer2_error_3_severity: errors[2]?.severity
+      }
+      
+
+      const response = await submitReviewer2Action(Number(jobId), payload)
+      if (response.success) {
+        toast.success('Segment rejected successfully!')
+        // Reset comment field for next segment
+        resetCommentForNextSegment()
+        const totalSegments = reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length
+        if (currentSegmentIndex < totalSegments - 1) {
+          const nextIndex = currentSegmentIndex + 1
+          const nextSeg = reviewer2Results[nextIndex]
+          if (nextSeg?.segment_order) {
+            fetchSpecificSegment(nextSeg.segment_order)
+          }
+          setCurrentSegmentIndex(nextIndex)
+        }
+      } else {
+        toast.error(response.message || 'Failed to reject segment')
+      }
+    } catch (error) {
+      console.error('Error rejecting segment:', error)
+      toast.error('Error rejecting segment')
     }
   }
 
@@ -80,10 +420,59 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
     setIsEditMode(true)
   }
 
-  const handleSubmit = () => {
-    console.log('Submitted changes for segment:', currentSegment?.segmentId)
-    setIsEditMode(false)
-    setHasChanges(false)
+  const handleSubmit = async () => {
+    if (!currentSegment?.segmentId) return
+
+    try {
+      // Get the original API data to access the ID
+      const currentApiData = reviewer2Results[currentSegmentIndex]
+      if (!currentApiData) {
+        toast.error('No data available for current segment')
+        return
+      }
+
+      if (!currentApiData.id || !currentApiData.segment_order) {
+        toast.error('Missing required segment data (ID or segment_order)')
+        return
+      }
+
+      const payload: Reviewer2ActionPayload = {
+        segment_id: currentApiData.segment_order,
+        action: 'edit',
+        reviewer2_edited_target: editedTarget,
+        reviewer2_rationale: editedRationale,
+        comment: comment,
+        reviewer2_error_1_category: errors[0]?.category,
+        reviewer2_error_1_severity: errors[0]?.severity,
+        reviewer2_error_2_category: errors[1]?.category,
+        reviewer2_error_2_severity: errors[1]?.severity,
+        reviewer2_error_3_category: errors[2]?.category,
+        reviewer2_error_3_severity: errors[2]?.severity
+      }
+
+      const response = await submitReviewer2Action(Number(jobId), payload)
+      if (response.success) {
+        toast.success('Changes submitted successfully!')
+        setIsEditMode(false)
+        setHasChanges(false)
+        // Reset comment field for next segment
+        resetCommentForNextSegment()
+        const totalSegments = reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length
+        if (currentSegmentIndex < totalSegments - 1) {
+          const nextIndex = currentSegmentIndex + 1
+          const nextSeg = reviewer2Results[nextIndex]
+          if (nextSeg?.segment_order) {
+            fetchSpecificSegment(nextSeg.segment_order)
+          }
+          setCurrentSegmentIndex(nextIndex)
+        }
+      } else {
+        toast.error(response.message || 'Failed to submit changes')
+      }
+    } catch (error) {
+      console.error('Error submitting changes:', error)
+      toast.error('Error submitting changes')
+    }
   }
 
   const handleCancel = () => {
@@ -96,16 +485,60 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }
 
+  const handleCommentAdded = (newComment: string) => {
+    setComment(newComment)
+    
+    // Save comment for current segment
+    if (currentSegment) {
+      setSegmentComments(prev => ({
+        ...prev,
+        [currentSegment.segmentId]: newComment
+      }))
+    }
+  }
+
+  const resetCommentForNextSegment = () => {
+    // Mark current segment as submitted with comment if comment exists
+    if (currentSegment && comment.trim()) {
+      setSubmittedSegmentsWithComments(prev => new Set(prev).add(currentSegment.segmentId))
+    }
+    // Comment field will be reset automatically when navigating to next segment
+    // due to the useEffect that handles segment changes
+  }
+
+  const handleUndoComment = () => {
+    // Remove from submitted segments to allow editing
+    if (currentSegment) {
+      setSubmittedSegmentsWithComments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(currentSegment.segmentId)
+        return newSet
+      })
+    }
+  }
+
   const handleSegmentSelect = (segmentId: string) => {
-    const segmentIndex = MOCK_SEGMENT_DATA.findIndex(seg => seg.segmentId === segmentId)
+    if (reviewer2Results.length > 0) {
+      const segmentIndex = reviewer2Results.findIndex(seg => 
+        seg.segment_order?.toString() === segmentId
+      )
+      if (segmentIndex !== -1) {
+        setCurrentSegmentIndex(segmentIndex)
+      }
+    } else {
+      const segmentIndex = MOCK_SEGMENT_DATA.findIndex(seg => 
+        seg.segmentId === segmentId
+      )
     if (segmentIndex !== -1) {
       setCurrentSegmentIndex(segmentIndex)
+      }
     }
   }
 
   const handleAddError = () => {
     if (errors.length < 3) {
-      setErrors([...errors, { category: "Accuracy - Mistranslation", severity: "Minor" }])
+      const newError = { category: "Accuracy - Mistranslation", severity: "Minor" }
+      setErrors([...errors, newError])
       setHasChanges(true)
     }
   }
@@ -124,14 +557,17 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
 
   // Keyboard shortcuts
   useEffect(() => {
+    if (!isMounted) return
+
+    const totalSegments = reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length
     const handleKeyDown = getKeyboardShortcuts(
       currentSegmentIndex,
-      MOCK_SEGMENT_DATA.length,
+      totalSegments,
       isEditMode,
       hasChanges,
       {
         onPrevious: () => setCurrentSegmentIndex(prev => Math.max(0, prev - 1)),
-        onNext: () => setCurrentSegmentIndex(prev => Math.min(MOCK_SEGMENT_DATA.length - 1, prev + 1)),
+        onNext: () => setCurrentSegmentIndex(prev => Math.min(totalSegments - 1, prev + 1)),
         onAccept: handleAccept,
         onReject: handleReject,
         onEdit: handleEdit,
@@ -142,7 +578,35 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [currentSegmentIndex, isEditMode, hasChanges])
+  }, [isMounted, currentSegmentIndex, isEditMode, hasChanges])
+
+  // Hydration fix: Show loading skeleton during SSR and initial hydration
+  if (!isMounted) {
+    return (
+      <div className="h-screen w-screen bg-gray-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+          <p className="text-gray-600">Loading reviewer...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Show loading state while fetching reviewer 2 results
+  if (isLoading) {
+    return (
+      <div className="h-screen w-screen bg-gray-50 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+          <p className="text-gray-600">Loading reviewer 2 results...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!currentSegment) {
+    return <div className="flex items-center justify-center h-screen">Loading...</div>
+  }
 
   return (
     <TooltipProvider>
@@ -163,7 +627,10 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
         <TbMatchesDrawer
           isOpen={showTbMatchesDrawer}
           onClose={() => setShowTbMatchesDrawer(false)}
-          tbMatches={MOCK_TB_MATCHES}
+          tbMatches={tbMatches.length > 0 ? tbMatches : MOCK_TB_MATCHES}
+          isLoading={isLoadingTbMatches}
+          error={null}
+          onRetry={() => currentSegment && fetchTbMatches(currentSegment.segmentId)}
         />
 
         {/* Main Content */}
@@ -172,9 +639,24 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
             fileName={fileName}
             currentSegment={currentSegment}
             currentSegmentIndex={currentSegmentIndex}
-            totalSegments={MOCK_SEGMENT_DATA.length}
-            onPrevious={() => setCurrentSegmentIndex(prev => Math.max(0, prev - 1))}
-            onNext={() => setCurrentSegmentIndex(prev => Math.min(MOCK_SEGMENT_DATA.length - 1, prev + 1))}
+            totalSegments={reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length}
+            onPrevious={() => {
+              const prevIndex = Math.max(0, currentSegmentIndex - 1)
+              const prevSeg = reviewer2Results[prevIndex]
+              if (prevSeg?.segment_order) {
+                fetchSpecificSegment(prevSeg.segment_order)
+              }
+              setCurrentSegmentIndex(prevIndex)
+            }}
+            onNext={() => {
+              const total = reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length
+              const nextIndex = Math.min(total - 1, currentSegmentIndex + 1)
+              const nextSeg = reviewer2Results[nextIndex]
+              if (nextSeg?.segment_order) {
+                fetchSpecificSegment(nextSeg.segment_order)
+              }
+              setCurrentSegmentIndex(nextIndex)
+            }}
             onClose={() => window.close()}
           />
 
@@ -214,6 +696,10 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
                       segmentId={currentSegment.segmentId}
                       currentSegment={currentSegment}
                       userRole="reviewer2"
+                      onCommentAdded={handleCommentAdded}
+                      isCommentReadonly={submittedSegmentsWithComments.has(currentSegment.segmentId)}
+                      onUndoComment={handleUndoComment}
+                      currentComment={comment}
                     />
                   </div>
 
@@ -231,6 +717,8 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
               </div>
 
               <ActionButtons
+                jobId={jobId}
+                currentResult={undefined}
                 onAccept={handleAccept}
                 onReject={handleReject}
                 onEdit={handleEdit}
@@ -238,9 +726,11 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
                 onSubmit={handleSubmit}
                 isEditMode={isEditMode}
                 hasChanges={hasChanges}
+                useCallbacksOnly={true}
                 acceptLabel="Agree"
                 rejectLabel="Disagree"
                 editLabel="Edit"
+                rejectDisabled={!comment.trim()}
               />
             </div>
           </div>
@@ -257,7 +747,15 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
         <TbMatchesDialog
           isOpen={showTbMatchesDialog}
           onClose={() => setShowTbMatchesDialog(false)}
-          tbMatches={currentSegment.tb_matches}
+          tbMatches={tbMatches.length > 0 ? tbMatches.map(match => ({
+            src: match.source,
+            trg: match.target,
+            score: match.score || 0.95
+          })) : MOCK_TB_MATCHES.map(match => ({
+            src: match.source,
+            trg: match.target,
+            score: 0.95
+          }))}
         />
       </div>
     </TooltipProvider>

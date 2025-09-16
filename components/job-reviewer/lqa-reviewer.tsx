@@ -182,6 +182,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   const [aiResults, setAiResults] = useState<AiResult[]>([])
   const [nextUrl, setNextUrl] = useState<string | null>(null)
   const [jobInfo, setJobInfo] = useState<AiResultsResponse['job_info'] | null>(null)
+  const [totalCount, setTotalCount] = useState<number>(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isLoadingNext, setIsLoadingNext] = useState(false)
@@ -195,6 +196,9 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   const [fileData, setFileData] = useState<FileDataItem[]>([])
   const [isLoadingContext, setIsLoadingContext] = useState(false)
   const [contextError, setContextError] = useState<string | null>(null)
+  const [hasMoreContext, setHasMoreContext] = useState(true)
+  const [contextPage, setContextPage] = useState(1)
+  const [isLoadingMoreContext, setIsLoadingMoreContext] = useState(false)
 
   // Accepted segments tracking
   const [acceptedSegments, setAcceptedSegments] = useState<Set<number>>(new Set())
@@ -262,6 +266,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
           // Initial load
           setAiResults(response.results)
           setJobInfo(response.job_info)
+          setTotalCount(response.count || 0)
         }
         setNextUrl(response.next)
       } else {
@@ -299,22 +304,57 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   }
 
   // Fetch Full Context data
-  const fetchFullContext = async () => {
+  const fetchFullContext = async (page: number = 1, append: boolean = false) => {
     try {
-      setIsLoadingContext(true)
-      setContextError(null)
+      if (append) {
+        setIsLoadingMoreContext(true)
+      } else {
+        setIsLoadingContext(true)
+        setContextError(null)
+        setFileData([])
+        setContextPage(1)
+      }
       
-      const response = await apiRequest(`/jobs/${jobId}/file-data/`, 'GET') as FileDataResponse
+      const response = await apiRequest(`/jobs/${jobId}/file-data/?page=${page}&page_size=50`, 'GET') as FileDataResponse
       
       if (response?.success && response?.data?.file_data) {
-        setFileData(response.data.file_data)
+        const newData = response.data.file_data
+        if (append) {
+          // Prevent duplicates by filtering out segments that already exist
+          setFileData(prev => {
+            const existingSegmentOrders = new Set(prev.map(item => item.segment_order))
+            const uniqueNewData = newData.filter(item => !existingSegmentOrders.has(item.segment_order))
+            return [...prev, ...uniqueNewData]
+          })
+        } else {
+          setFileData(newData)
+        }
+        
+        // Check if there's more data - only continue if we got exactly 50 items
+        const hasMore = newData.length === 50
+        setHasMoreContext(hasMore)
+        setContextPage(page)
+        
+        // If no more data, ensure loading states are reset
+        if (!hasMore) {
+          setIsLoadingMoreContext(false)
+        }
       } else {
         setContextError('Failed to load full context data')
+        setHasMoreContext(false)
       }
     } catch (err: any) {
       setContextError(`Error loading full context: ${err.message}`)
     } finally {
       setIsLoadingContext(false)
+      setIsLoadingMoreContext(false)
+    }
+  }
+
+  // Load more context data
+  const loadMoreContext = async () => {
+    if (!isLoadingMoreContext && hasMoreContext && !isLoadingContext) {
+      await fetchFullContext(contextPage + 1, true)
     }
   }
 
@@ -329,22 +369,18 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
           id: index + 1,
           job: response.data.job_info.id,
           segment_order: item.segment_order,
-          ai_provider: 0,
-          ai_model: 0,
           processing_status: 'completed',
-          original_source: item.source_text,
-          original_target: item.target_text,
-          edited_target: item.target_text, // Use target as edited target for fallback
-          edited_target_html: '', // No HTML diff for fallback
+          source_text: item.source_text,
+          target_text: item.target_text,
           lqa_status: 'pending',
+          edited_target: item.target_text, // Use target as edited target for fallback
           rationale: '',
-          error_1_category: '',
-          error_1_severity: '',
-          error_2_category: '',
-          error_2_severity: '',
-          error_3_category: '',
-          error_3_severity: '',
-          feedback_error: '',
+          error_1_category: null,
+          error_1_severity: null,
+          error_2_category: null,
+          error_2_severity: null,
+          error_3_category: null,
+          error_3_severity: null,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         }))
@@ -430,17 +466,33 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   }
 
   const handleNext = async () => {
-    if (currentSegmentIndex < aiResults.length - 1) {
-      // Move to next item in loaded results
-      setCurrentSegmentIndex(prev => prev + 1)
-    } else if (currentSegmentIndex === aiResults.length - 1 && nextUrl) {
-      // We're at the last loaded item and there's more data to fetch
+    // Check if we need to load more data (when user reaches 20th segment of current page)
+    const currentPage = Math.floor(currentSegmentIndex / 20) + 1
+    const positionInPage = (currentSegmentIndex % 20) + 1
+    
+    // If user is at the 20th segment of current page and there's more data, load next page
+    if (positionInPage === 20 && nextUrl && currentSegmentIndex < totalCount - 1) {
       try {
         await fetchAiResults(nextUrl)
         // Move to the first item of the newly loaded data
         setCurrentSegmentIndex(prev => prev + 1)
+        toast.success(`Loaded next 20 segments (${aiResults.length + 20} of ${totalCount} total)`)
       } catch (err) {
-        // Keep current state on error
+        console.error('Error loading next page:', err)
+        toast.error('Failed to load next page')
+      }
+    } else if (currentSegmentIndex < aiResults.length - 1) {
+      // Move to next item in loaded results
+      setCurrentSegmentIndex(prev => prev + 1)
+    } else if (currentSegmentIndex === aiResults.length - 1 && nextUrl) {
+      // Fallback: We're at the last loaded item and there's more data to fetch
+      try {
+        await fetchAiResults(nextUrl)
+        setCurrentSegmentIndex(prev => prev + 1)
+        toast.success(`Loaded next page (${aiResults.length + 20} of ${totalCount} total)`)
+      } catch (err) {
+        console.error('Error loading next page:', err)
+        toast.error('Failed to load next page')
       }
     }
   }
@@ -559,6 +611,39 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       i === index ? { ...error, [field]: value } : error
     ))
     setHasChanges(true)
+  }
+
+  const handleUndo = () => {
+    if (currentSegment) {
+      // Remove segment from all action sets
+      setAcceptedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(currentSegment.id)
+        return newSet
+      })
+      setRejectedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(currentSegment.id)
+        return newSet
+      })
+      setEditedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(currentSegment.id)
+        return newSet
+      })
+      
+      // Reset edit mode if currently editing
+      if (isEditMode) {
+        setIsEditMode(false)
+        setHasChanges(false)
+      }
+      
+      // Show toast notification
+      toast.success('Action undone', {
+        description: 'All actions have been reset for this segment.',
+        duration: 2000,
+      })
+    }
   }
 
 
@@ -702,8 +787,11 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
             onClose={() => setShowContextDrawer(false)}
             fileData={fileData}
             isLoading={isLoadingContext}
+            isLoadingMore={isLoadingMoreContext}
+            hasMore={hasMoreContext}
             error={contextError}
-            onRetry={fetchFullContext}
+            onRetry={() => fetchFullContext(1, false)}
+            onLoadMore={loadMoreContext}
             currentSegmentId={currentSegment?.segment_order?.toString() || ""}
             sourceFilter={sourceFilter}
             targetFilter={targetFilter}
@@ -753,7 +841,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
                   Segment {currentSegment.segment_order}
                 </Badge>
                 <span className="text-sm opacity-80">
-                  ({currentSegmentIndex + 1} of {aiResults.length})
+                  ({currentSegmentIndex + 1} of {totalCount || aiResults.length})
                 </span>
               </div>
               
@@ -772,7 +860,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
                   variant="ghost"
                   size="sm"
                   onClick={handleNext}
-                  disabled={currentSegmentIndex === aiResults.length - 1 && !nextUrl}
+                  disabled={currentSegmentIndex >= (totalCount || aiResults.length) - 1}
                   className="text-white hover:bg-white/20 flex items-center gap-1"
                   title="Next (→)"
                 >
@@ -815,10 +903,10 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
               {/* Left Column - Source and Target */}
               <div className="col-span-3 space-y-3 overflow-hidden">
                 <SegmentEditor
-                  source={currentSegment.original_source}
-                  target={currentSegment.original_target}
+                  source={currentSegment.source_text}
+                  target={currentSegment.target_text}
                   editedTarget={editedTarget}
-                  editedTargetHtml={currentSegment.edited_target_html}
+                  editedTargetHtml=""
                   rationale={editedRationale}
                   isEditMode={isEditMode}
                   trackChanges={trackChanges}
@@ -863,6 +951,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
                 onEdit={handleEdit}
                 onSubmit={handleSubmit}
                 onCancel={handleCancel}
+                onUndo={handleUndo}
               />
             )}
                 </div>

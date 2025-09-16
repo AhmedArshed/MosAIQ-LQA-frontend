@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { MessageSquare, Send, User, UserCheck } from 'lucide-react'
+import { MessageSquare, Send, User, UserCheck, Gavel } from 'lucide-react'
 
 interface Comment {
   id: string
   author: string
-  role: 'reviewer1' | 'translator' | 'reviewer2'
+  role: 'reviewer1' | 'translator' | 'reviewer2' | 'arbitrator'
   content: string
   timestamp: string
   isReply?: boolean
@@ -17,6 +17,10 @@ interface CommentSectionProps {
   segmentId: string
   currentSegment: any
   userRole?: 'reviewer1' | 'translator' | 'reviewer2'
+  onCommentAdded?: (comment: string) => void
+  isCommentReadonly?: boolean
+  onUndoComment?: () => void
+  currentComment?: string
 }
 
 // Mock comments data
@@ -59,34 +63,97 @@ const MOCK_COMMENTS: Comment[] = [
   }
 ]
 
-export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer2' }: CommentSectionProps) {
-  const [comments, setComments] = useState<Comment[]>(MOCK_COMMENTS)
+export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer2', onCommentAdded, isCommentReadonly = false, onUndoComment, currentComment = '' }: CommentSectionProps) {
+  const [comments, setComments] = useState<Comment[]>([])
   const [newComment, setNewComment] = useState('')
   const [isReplying, setIsReplying] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
   const [editingText, setEditingText] = useState('')
 
-  // Filter comments based on user role
-  const filteredComments = comments.filter(comment => {
-    if (userRole === 'reviewer2') {
-      // Reviewer 2 only sees translator comments (no reviewer1 comments)
-      return comment.role === 'translator'
+  // Sync newComment with parent component's comment when it changes
+  useEffect(() => {
+    setNewComment(currentComment)
+  }, [currentComment, segmentId])
+
+  // Load comments from API data
+  useEffect(() => {
+    const apiComments: Comment[] = []
+    
+    // For Reviewer2 view: do NOT show any Reviewer 2 content unless an actual reviewer2 comment exists.
+    // So we skip adding reviewer2 rationale entirely when userRole === 'reviewer2'.
+    if (userRole !== 'reviewer2') {
+      if (currentSegment?.rationale) {
+        apiComments.push({
+          id: 'reviewer2_rationale',
+          author: 'Reviewer 2',
+          role: 'reviewer2',
+          content: currentSegment.rationale,
+          timestamp: currentSegment.reviewed_at ? new Date(currentSegment.reviewed_at).toLocaleString() : 'N/A'
+        })
+      }
     }
-    // Other roles see all comments
-    return true
-  })
+    
+    // Add translator comments if they exist
+    if (currentSegment?.translator_comment) {
+      apiComments.push({
+        id: 'translator_comment',
+        author: 'Translator',
+        role: 'translator',
+        content: currentSegment.translator_comment,
+        timestamp: currentSegment.reviewed_at ? new Date(currentSegment.reviewed_at).toLocaleString() : 'N/A'
+      })
+    }
+    
+    // Add reviewer 2 comment (single, user's own). Only show if present.
+    if (currentSegment?.comment) {
+      apiComments.push({
+        id: 'reviewer2_comment',
+        author: currentSegment.reviewer2_name || 'Reviewer 2',
+        role: 'reviewer2',
+        content: currentSegment.comment,
+        timestamp: currentSegment.reviewed_at ? new Date(currentSegment.reviewed_at).toLocaleString() : 'N/A'
+      })
+    }
 
-  // For reviewer2, show only the last non-reply translator comment + only ONE reviewer2 comment (the latest)
-  const latestReviewer2 = comments.filter(c => c.role === 'reviewer2').slice(-1)[0]
-  const reviewer2Comments = userRole === 'reviewer2'
-    ? [
-        ...filteredComments.filter(comment => !comment.isReply).slice(-1),
-        ...(latestReviewer2 ? [latestReviewer2] : [])
+    // Add arbitrator comment if available on the segment
+    // Prefer explicit arbitrator_comment; fallback to comment when arbitrator_name exists
+    const arbitratorComment: string | null =
+      currentSegment?.arbitrator_comment ?? (currentSegment?.arbitrator_name && currentSegment?.comment ? currentSegment.comment : null)
+    if (arbitratorComment) {
+      apiComments.push({
+        id: 'arbitrator_comment',
+        author: currentSegment.arbitrator_name || 'Arbitrator',
+        role: 'arbitrator',
+        content: arbitratorComment,
+        timestamp: currentSegment.arbitrated_at
+          ? new Date(currentSegment.arbitrated_at).toLocaleString()
+          : (currentSegment.updated_at ? new Date(currentSegment.updated_at).toLocaleString() : 'N/A')
+      })
+    }
+    
+    // Use only API-derived comments; do not fallback to mock data
+    setComments(apiComments)
+  }, [currentSegment])
+
+  // Build the list to render
+  let reviewer2Comments: Comment[] = []
+  if (userRole === 'reviewer2') {
+    const latestReviewer2 = comments.filter(c => c.role === 'reviewer2').slice(-1)[0]
+    // If reviewer2 has NOT added any comment yet, show only translator comments; else show translator + latest reviewer2
+    if (latestReviewer2) {
+      reviewer2Comments = [
+        ...comments.filter(c => c.role === 'translator' && !c.isReply).slice(-1),
+        latestReviewer2,
       ]
-    : filteredComments
+    } else {
+      reviewer2Comments = comments.filter(c => c.role === 'translator' && !c.isReply).slice(-1)
+    }
+  } else {
+    reviewer2Comments = comments
+  }
 
-  const hasReviewer2Comment = Boolean(latestReviewer2)
+  const hasReviewer2Comment = comments.some(c => c.role === 'reviewer2')
 
   const handleAddComment = () => {
     if (newComment.trim()) {
@@ -115,6 +182,11 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
       setComments([...comments, comment])
       setNewComment('')
       setIsReplying(false)
+      
+      // Call the callback to notify parent component
+      if (onCommentAdded) {
+        onCommentAdded(newComment)
+      }
     }
   }
 
@@ -173,6 +245,8 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
         return <UserCheck className="h-4 w-4 text-green-600" />
       case 'reviewer2':
         return <User className="h-4 w-4 text-purple-600" />
+      case 'arbitrator':
+        return <Gavel className="h-4 w-4 text-orange-600" />
       default:
         return <User className="h-4 w-4 text-gray-600" />
     }
@@ -186,6 +260,8 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
         return <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">Translator</Badge>
       case 'reviewer2':
         return <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200">Reviewer 2</Badge>
+      case 'arbitrator':
+        return <Badge variant="outline" className="text-xs bg-orange-50 text-orange-700 border-orange-200">Arbitrator</Badge>
       default:
         return <Badge variant="outline" className="text-xs">Unknown</Badge>
     }
@@ -207,7 +283,7 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
               className="flex items-center gap-2"
             >
               <MessageSquare className="h-3 w-3" />
-              Reply
+              Comment
             </Button>
           )}
         </div>
@@ -240,7 +316,7 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
                     )}
                   </p>
                 </div>
-                {comment.role === 'reviewer2' && !isEditing && (
+                {comment.role === 'reviewer2' && !isEditing && userRole !== 'reviewer2' && (
                   <Button size="sm" variant="outline" className="h-7 px-3 text-xs border-purple-300 text-purple-700 hover:bg-purple-50 hover:border-purple-400" onClick={() => handleStartEdit(comment.id)}>
                     Edit
                   </Button>
@@ -255,10 +331,12 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
                       className="w-full bg-white border border-gray-300 rounded-lg p-3 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent mb-2"
                       rows={3}
                     />
-                    <div className="flex items-center gap-2">
-                      <Button size="sm" onClick={handleSaveEdit}>Save</Button>
-                      <Button size="sm" variant="outline" onClick={handleCancelEdit}>Cancel</Button>
-                    </div>
+                    {userRole !== 'reviewer2' && (
+                      <div className="flex items-center gap-2">
+                        <Button size="sm" onClick={handleSaveEdit}>Save</Button>
+                        <Button size="sm" variant="outline" onClick={handleCancelEdit}>Cancel</Button>
+                      </div>
+                    )}
                   </>
                 ) : (
                   comment.content
@@ -274,28 +352,54 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
             <div className="space-y-3">
               <textarea
                 value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Add your comment..."
-                className="w-full bg-white border border-gray-300 rounded-lg p-3 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                onChange={(e) => {
+                  if (!isCommentReadonly) {
+                    setNewComment(e.target.value)
+                    // Call onCommentAdded callback to update parent component
+                    if (onCommentAdded) {
+                      onCommentAdded(e.target.value)
+                    }
+                  }
+                }}
+                placeholder={isCommentReadonly ? "Comment submitted - click Undo to edit" : "Add your comment..."}
+                className={`w-full border rounded-lg p-3 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent ${
+                  isCommentReadonly 
+                    ? 'bg-gray-100 border-gray-200 text-gray-600 cursor-not-allowed' 
+                    : 'bg-white border-gray-300'
+                }`}
                 rows={3}
+                readOnly={isCommentReadonly}
               />
               <div className="flex items-center gap-2">
-                <Button
-                  onClick={handleAddComment}
-                  disabled={!newComment.trim()}
-                  className="flex items-center gap-2"
-                  size="sm"
-                >
-                  <Send className="h-3 w-3" />
-                  Send
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={handleCancelReply}
-                  size="sm"
-                >
-                  Cancel
-                </Button>
+                {userRole !== 'reviewer2' && (
+                  <>
+                    <Button
+                      onClick={handleAddComment}
+                      disabled={!newComment.trim() || isCommentReadonly}
+                      className="flex items-center gap-2"
+                      size="sm"
+                    >
+                      <Send className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={handleCancelReply}
+                      size="sm"
+                    >
+                      Cancel
+                    </Button>
+                  </>
+                )}
+                {isCommentReadonly && onUndoComment && (
+                  <Button
+                    variant="outline"
+                    onClick={onUndoComment}
+                    size="sm"
+                    className="text-orange-600 border-orange-300 hover:bg-orange-50"
+                  >
+                    Undo
+                  </Button>
+                )}
               </div>
             </div>
           </div>

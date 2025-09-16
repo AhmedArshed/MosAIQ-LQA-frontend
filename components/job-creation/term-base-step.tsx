@@ -250,16 +250,25 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       return;
     }
     
-    onChange({ ...data, selectedTermBase: value });
-    
-    // If a term base is selected, you can optionally fetch its data
+    // If a term base is selected, extract language information and update parent form
     if (value) {
       const selectedTermBase = availableTermBases.find(tb => tb.id.toString() === value);
       if (selectedTermBase) {
         console.log('Selected term base details:', selectedTermBase);
-        // Clear any uploaded file when selecting an existing termbase
-      onChange({
-        ...data,
+        
+        // Find language IDs from the project's language arrays
+        const sourceLang = project.source_languages.find(lang => 
+          lang.name === selectedTermBase.source_language || 
+          lang.code === selectedTermBase.source_language
+        );
+        const targetLang = project.target_languages.find(lang => 
+          lang.name === selectedTermBase.target_language || 
+          lang.code === selectedTermBase.target_language
+        );
+        
+        // Update termbase data and also trigger parent form update with language info
+        onChange({
+          ...data,
           selectedTermBase: value,
           file: null,
           headers: [],
@@ -267,7 +276,52 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
           targetHeader: "",
           uploadedFileId: undefined
         });
+        
+        // If we found matching languages, update the parent form with source and target language IDs
+        if (sourceLang && targetLang) {
+          console.log('Found matching languages:', { sourceLang, targetLang });
+          
+          // Show success toast to inform user that languages were auto-set
+          toast({
+            title: "Languages Auto-Selected",
+            description: `Source: ${sourceLang.name} → Target: ${targetLang.name}`,
+          });
+          
+          // Update the parent form with language information
+          onChange({
+            ...data,
+            selectedTermBase: value,
+            file: null,
+            headers: [],
+            sourceHeader: "",
+            targetHeader: "",
+            uploadedFileId: undefined,
+            // Add language information that the parent can use
+            _autoSetLanguages: {
+              sourceLanguageId: sourceLang.id,
+              targetLanguageId: targetLang.id,
+              sourceLanguageName: sourceLang.name,
+              targetLanguageName: targetLang.name
+            }
+          });
+        } else {
+          console.warn('Could not find matching languages for termbase:', {
+            termbaseSource: selectedTermBase.source_language,
+            termbaseTarget: selectedTermBase.target_language,
+            availableSource: project.source_languages.map(l => l.name),
+            availableTarget: project.target_languages.map(l => l.name)
+          });
+          
+          // Show warning toast if languages couldn't be matched
+          toast({
+            title: "Language Mismatch",
+            description: "Could not automatically set languages from termbase. Please set them manually.",
+            variant: "destructive"
+          });
+        }
       }
+    } else {
+      onChange({ ...data, selectedTermBase: value });
     }
   }
 
