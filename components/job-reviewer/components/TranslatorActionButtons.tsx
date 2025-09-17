@@ -30,11 +30,24 @@ export function TranslatorActionButtons({
   onUndo
 }: TranslatorActionButtonsProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const [currentAction, setCurrentAction] = useState<'accept' | 'reject' | null>(null)
 
   const handleAccept = async () => {
     if (!currentSegment) return
 
+    console.log('Accept action - currentSegment:', currentSegment)
+    console.log('Accept action - segment_order:', currentSegment.segment_order)
+
+    if (!currentSegment.segment_order) {
+      toast.error('Error', {
+        description: 'Invalid segment data. Please refresh and try again.',
+        duration: 3000,
+      })
+      return
+    }
+
     setIsLoading(true)
+    setCurrentAction('accept')
     try {
       const response = await submitTranslatorAction(Number(jobId), {
         segment_id: currentSegment.segment_order,
@@ -61,13 +74,14 @@ export function TranslatorActionButtons({
       })
     } finally {
       setIsLoading(false)
+      setCurrentAction(null)
     }
   }
 
   const handleReject = async () => {
     if (!currentSegment) return
 
-    if (!rejectComment.trim()) {
+    if (!comment.trim()) {
       toast.error('Comment required', {
         description: 'Please provide a comment when rejecting a translation.',
         duration: 3000,
@@ -75,7 +89,19 @@ export function TranslatorActionButtons({
       return
     }
 
+    console.log('Reject action - currentSegment:', currentSegment)
+    console.log('Reject action - segment_order:', currentSegment.segment_order)
+
+    if (!currentSegment.segment_order) {
+      toast.error('Error', {
+        description: 'Invalid segment data. Please refresh and try again.',
+        duration: 3000,
+      })
+      return
+    }
+
     setIsLoading(true)
+    setCurrentAction('reject')
     try {
       const combinedComment = [comment, rejectComment.trim()].filter(Boolean).join(' | ')
       const response = await submitTranslatorAction(Number(jobId), {
@@ -103,6 +129,7 @@ export function TranslatorActionButtons({
       })
     } finally {
       setIsLoading(false)
+      setCurrentAction(null)
     }
   }
 
@@ -131,11 +158,11 @@ export function TranslatorActionButtons({
         <div className="flex items-center gap-4">
           <Button 
             onClick={handleReject} 
-            disabled={isLoading || !rejectComment.trim()} 
+            disabled={isLoading || !comment.trim()} 
             variant="outline"
             size="lg"
             className={`flex items-center gap-3 px-8 py-4 font-semibold transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed ${
-              !rejectComment.trim() 
+              !comment.trim() 
                 ? 'bg-gray-100 text-gray-500 border border-gray-300'
                 : 'text-red-700 bg-red-50 border-red-200 hover:bg-red-100 hover:border-red-300 hover:text-red-800'
             }`}
@@ -143,7 +170,7 @@ export function TranslatorActionButtons({
             {isLoading ? (
               <>
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-red-700"></div>
-                Rejecting...
+                {currentAction === 'reject' ? 'Rejecting...' : 'Processing...'}
               </>
             ) : (
               <>
@@ -161,7 +188,7 @@ export function TranslatorActionButtons({
             {isLoading ? (
               <>
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-700"></div>
-                Processing...
+                {currentAction === 'accept' ? 'Accepting...' : 'Processing...'}
               </>
             ) : (
               <>

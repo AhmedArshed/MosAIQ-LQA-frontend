@@ -26,6 +26,7 @@ interface ContextDrawerProps {
   error?: string | null
   onRetry?: () => void
   onLoadMore?: () => void
+  serverFiltered?: boolean
 }
 
 export function ContextDrawer({
@@ -48,12 +49,15 @@ export function ContextDrawer({
   const tableRef = useRef<HTMLDivElement>(null)
   const scrollPositionRef = useRef<{ scrollTop: number; scrollHeight: number } | null>(null)
   
-  // Filter context data based on search terms
-  const filteredContextData = fileData?.filter((item) => {
+  // Filter context data based on search terms (optional client-side filtering)
+  const filteredContextData = (fileData || []).filter((item) => {
+    // Skip client-side filtering when server has already filtered
+    const isServerFiltered = (typeof (onLoadMore as any)?.serverFiltered === 'boolean') ? (onLoadMore as any).serverFiltered : false
+    if (isServerFiltered) return true
     const sourceMatch = sourceFilter ? item.source_text.toLowerCase().includes(sourceFilter.toLowerCase()) : true
     const targetMatch = targetFilter ? item.target_text.toLowerCase().includes(targetFilter.toLowerCase()) : true
     return sourceMatch && targetMatch
-  }) || []
+  })
 
   // Auto-scroll to active row when currentSegmentId changes
   useEffect(() => {
@@ -262,14 +266,7 @@ export function ContextDrawer({
               </div>
             )}
             
-            {/* End of data indicator */}
-            {!hasMore && fileData && fileData.length > 0 && !isLoadingMore && (
-              <div className="flex items-center justify-center py-4 border-t border-gray-200 bg-gray-50">
-                <div className="text-sm text-gray-500">
-                  All segments loaded ({fileData.length} total)
-                </div>
-              </div>
-            )}
+            {/* End of data indicator removed as requested */}
           </div>
         </div>
       </div>

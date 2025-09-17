@@ -213,14 +213,25 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                   variant="outline"
                   size="sm"
                   onClick={handleInitiateJobs}
-                  disabled={Object.keys(rowSelection).some(index => processingJobs.has(jobs[parseInt(index)]?.id))}
+                  disabled={Object.keys(rowSelection).some(index => {
+                    const jobItem = jobs[parseInt(index)]
+                    if (!jobItem) return false
+                    const isProcessing = processingJobs.has(jobItem.id)
+                    const stage = (jobItem.stages || []).find((s:any) => s.status === 'in-progress') || (jobItem.stages || []).find((s:any) => s.status === 'pending')
+                    const isAiStage = stage && stage.name?.toLowerCase() === 'ai processing'
+                    return isProcessing || isAiStage
+                  })}
                   className="gap-2 bg-[#35b083]/10 text-[#35b083] border-[#35b083]/20 hover:bg-[#35b083]/20 hover:text-[#2d9a6f] hover:border-[#35b083]/30 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Brain className="h-4 w-4" />
-                  {Object.keys(rowSelection).some(index => processingJobs.has(jobs[parseInt(index)]?.id)) 
-                    ? "AI Processing..." 
-                    : "Initiate Job"
-                  }
+                  {Object.keys(rowSelection).some(index => {
+                    const jobItem = jobs[parseInt(index)]
+                    if (!jobItem) return false
+                    const isProcessing = processingJobs.has(jobItem.id)
+                    const stage = (jobItem.stages || []).find((s:any) => s.status === 'in-progress') || (jobItem.stages || []).find((s:any) => s.status === 'pending')
+                    const isAiStage = stage && stage.name?.toLowerCase() === 'ai processing'
+                    return isProcessing || isAiStage
+                  }) ? "AI Processing..." : "Initiate Job"}
                 </Button>
                 <Button
                   variant="outline"
@@ -621,46 +632,45 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           <TooltipProvider>
-                            {/* View Current Stage button */}
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    // Find the current stage (in-progress or first pending stage)
-                                    const currentStage = job.stages.find(stage => stage.status === 'in-progress') || 
-                                                       job.stages.find(stage => stage.status === 'pending')
-                                    
-                                    if (currentStage) {
-                                      const stageName = currentStage.name.toLowerCase().replace(/\s+/g, '-')
-                                      
-                                      // Map stage names to their corresponding routes (same as stage dropdown)
-                                      const stageRoutes: { [key: string]: string } = {
-                                        'ai-processing': `/review/${job.id}`,
-                                        'reviewer-1': `/review/${job.id}`,
-                                        'translator': `/translator/${job.id}`,
-                                        'reviewer-2': `/reviewer2/${job.id}`,
-                                        'arbitrator': `/arbitrator/${job.id}`
-                                      }
-                                      
-                                      const route = stageRoutes[stageName] || `/review/${job.id}`
-                                      // Open in separate window like other stages
-                                      window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                                    } else {
-                                      // If no current stage found, default to review
-                                      window.open(`/review/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                                    }
-                                  }}
-                                  className="h-8 w-8 p-0 hover:bg-orange-50 hover:text-orange-600"
-                                >
-                                  <Eye className="h-4 w-4 text-gray-600" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
-                                <p>View Current Stage - Navigate to the current active stage</p>
-                              </TooltipContent>
-                            </Tooltip>
+                            {/* View Current Stage button - hidden when current stage is AI Processing */}
+                            {(() => {
+                              const currentStage = job.stages.find((s: any) => s.status === 'in-progress') || job.stages.find((s: any) => s.status === 'pending')
+                              const isAiProcessing = currentStage && currentStage.name?.toLowerCase() === 'ai processing'
+                              if (isAiProcessing) return <span className="h-8 w-8" aria-hidden />
+                              return (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => {
+                                        const stage = currentStage
+                                        if (stage) {
+                                          const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
+                                          const stageRoutes: { [key: string]: string } = {
+                                            'ai-processing': `/review/${job.id}`,
+                                            'reviewer-1': `/review/${job.id}`,
+                                            'translator': `/translator/${job.id}`,
+                                            'reviewer-2': `/reviewer2/${job.id}`,
+                                            'arbitrator': `/arbitrator/${job.id}`
+                                          }
+                                          const route = stageRoutes[stageName] || `/review/${job.id}`
+                                          window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                                        } else {
+                                          window.open(`/review/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                                        }
+                                      }}
+                                      className="h-8 w-8 p-0 hover:bg-orange-50 hover:text-orange-600"
+                                    >
+                                      <Eye className="h-4 w-4 text-gray-600" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+                                    <p>View Current Stage - Navigate to the current active stage</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              )
+                            })()}
                             
                             <Tooltip>
                               <TooltipTrigger asChild>

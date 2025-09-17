@@ -35,7 +35,8 @@ import {
   ArbitratorSegmentResponse,
   FileDataResponse,
   TbMatch,
-  ArbitratorActionPayload
+  ArbitratorActionPayload,
+  filterFileData
 } from '@/services/jobService'
 
 export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
@@ -62,6 +63,10 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingSegment, setIsLoadingSegment] = useState(false)
   const [isLoadingContext, setIsLoadingContext] = useState(false)
+  const [contextError, setContextError] = useState<string | null>(null)
+  const [hasMoreContext, setHasMoreContext] = useState(true)
+  const [contextPage, setContextPage] = useState(1)
+  const [isLoadingMoreContext, setIsLoadingMoreContext] = useState(false)
   const [isLoadingTbMatches, setIsLoadingTbMatches] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
 
@@ -112,17 +117,8 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   const isEdited = editedSegments.has(currentSegmentId)
 
 
-  // Filter context data based on search terms
-  const filteredContextData: ContextData[] = (contextData && contextData.length > 0) 
-    ? contextData.filter(item => 
-        item.source.toLowerCase().includes(sourceFilter.toLowerCase()) ||
-        item.target.toLowerCase().includes(targetFilter.toLowerCase())
-      )
-    : filterContextData(MOCK_CORPUS_DATA, sourceFilter, targetFilter).map(row => ({
-        id: row[0],
-        source: row[1],
-        target: row[2]
-      }))
+  // Use server-side filtering, so no client-side filtering needed
+  const filteredContextData: ContextData[] = contextData || []
 
   // Fetch arbitrator results
   const fetchArbitratorResults = async () => {
@@ -152,49 +148,70 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     }
   }
 
-  // Fetch full context data
-  const fetchContextData = async () => {
+  // Fetch full context data with pagination
+  const fetchContextData = async (page: number = 1, append: boolean = false, isFiltering: boolean = false) => {
     if (!jobId) return
 
     try {
-      setIsLoadingContext(true)
-      console.log('Fetching file data for job:', jobId)
-      const response = await apiRequest(`/jobs/${jobId}/file-data/`, 'GET') as any
-      console.log('Raw file data API response:', response)
-      
+      if (append) {
+        setIsLoadingMoreContext(true)
+      } else {
+        setIsLoadingContext(true)
+        setContextError(null)
+        setContextPage(1)
+        if (page === 1) {
+          setContextData([])
+        }
+      }
+
+      let response: any
+      if (isFiltering && (sourceFilter || targetFilter)) {
+        const filterColumn = sourceFilter ? 'source' : 'target'
+        const filterValue = sourceFilter || targetFilter
+        response = await filterFileData(Number(jobId), { filter_column: filterColumn, filter_value: filterValue })
+      } else {
+        response = await apiRequest(`/jobs/${jobId}/file-data/?page=${page}&page_size=50`, 'GET')
+      }
+
       if (response?.success && response?.data?.file_data) {
-        console.log('Raw file_data from API:', response.data.file_data)
-        console.log('First segment sample:', response.data.file_data[0])
-        
-        const contextItems: ContextData[] = response.data.file_data.map((segment: any, index: number) => {
-          console.log(`Processing segment ${index}:`, segment)
-          
-          // Try different possible field names for source and target
+        const incoming = response.data.file_data as any[]
+        const toItems: ContextData[] = incoming.map((segment: any, index: number) => {
           const sourceText = segment.source || segment.source_text || segment.sourceText || ''
           const targetText = segment.target || segment.target_text || segment.targetText || ''
-          const segmentId = segment.id || segment.segment_order?.toString() || segment.segmentId || index.toString()
-          
-          console.log(`Segment ${index} - ID: ${segmentId}, Source: ${sourceText}, Target: ${targetText}`)
-          
-          return {
-            id: segmentId,
-            source: sourceText,
-            target: targetText
-          }
+          const segmentId = segment.segment_order?.toString() || segment.id?.toString() || `${page}-${index}`
+          return { id: segmentId, source: sourceText, target: targetText }
         })
-        
-        setContextData(contextItems)
-        console.log('File data loaded:', contextItems)
-        console.log('First context item:', contextItems[0])
+
+        if (append) {
+          setContextData(prev => {
+            const existingIds = new Set(prev.map(r => r.id))
+            const unique = toItems.filter(r => !existingIds.has(r.id))
+            return [...prev, ...unique]
+          })
+        } else {
+          setContextData(toItems)
+        }
+
+        const hasMore = incoming.length === 50 && !isFiltering
+        setHasMoreContext(hasMore)
+        setContextPage(page)
+        if (!hasMore) setIsLoadingMoreContext(false)
       } else {
-        console.warn('No context data found, using mock data')
-        console.log('Response structure:', response)
+        setContextError('Failed to load full context data')
+        setHasMoreContext(false)
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching file data:', error)
-      // Keep using mock data on error
+      setContextError(error?.message || 'Error fetching full context data')
     } finally {
       setIsLoadingContext(false)
+      setIsLoadingMoreContext(false)
+    }
+  }
+
+  const loadMoreContext = async () => {
+    if (!isLoadingMoreContext && hasMoreContext && !isLoadingContext) {
+      await fetchContextData(contextPage + 1, true)
     }
   }
 
@@ -222,6 +239,7 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   const fetchArbitratorSegment = async (segmentOrder: number) => {
     if (!jobId || segmentOrder === undefined || segmentOrder === null || isNaN(segmentOrder)) {
       console.warn('Invalid parameters for fetchArbitratorSegment:', { jobId, segmentOrder })
+      toast.error('Invalid parameters for fetching segment')
       return
     }
 
@@ -230,6 +248,7 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       console.log('Fetching arbitrator segment:', { jobId, segmentOrder })
       const response = await getArbitratorSegment(Number(jobId), segmentOrder)
       if (response.success && response.data) {
+        console.log('Successfully fetched arbitrator segment:', response.data)
         // Update the specific segment in the results array
         setArbitratorResults(prev => {
           const newResults = [...prev]
@@ -241,9 +260,25 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         })
       } else {
         console.error('Failed to fetch arbitrator segment:', response.message)
+        toast.error(`Failed to fetch segment: ${response.message || 'Unknown error'}`)
       }
-    } catch (error) {
-      console.error('Error fetching arbitrator segment:', error)
+    } catch (error: any) {
+      console.error('Error in fetchArbitratorSegment component:', error)
+      
+      let errorMessage = 'Unknown error'
+      if (error && typeof error === 'object') {
+        if (error.message) {
+          errorMessage = error.message
+        } else if (error.status) {
+          errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'API request failed'}`
+        }
+      } else if (error instanceof Error) {
+        errorMessage = error.message
+      } else if (typeof error === 'string') {
+        errorMessage = error
+      }
+      
+      toast.error(`Error fetching segment: ${errorMessage}`)
     } finally {
       setIsLoadingSegment(false)
     }
@@ -278,6 +313,18 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     }
   }, [currentSegmentIndex])
 
+  // Handle filter changes with debounce for server-side filtering
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (sourceFilter || targetFilter) {
+        fetchContextData(1, false, true) // Fetch filtered data
+      } else {
+        fetchContextData(1, false, false) // Fetch all data
+      }
+    }, 300) // Debounce filter input
+    return () => clearTimeout(handler)
+  }, [sourceFilter, targetFilter, jobId])
+
   // Event handlers
   const handleAcceptTranslator = async () => {
     if (!currentSegment || isSubmittingAction) return
@@ -294,7 +341,7 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       
       if (response.success) {
         setAcceptedSegments(prev => new Set(prev).add(currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0))
-        toast.success('Translator version accepted!')
+    toast.success('Translator version accepted!')
         if (currentSegmentIndex < arbitratorResults.length - 1) {
           setCurrentSegmentIndex(prev => prev + 1)
         }
@@ -329,7 +376,7 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         setAcceptedSegments(prev => new Set(prev).add(currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0))
         toast.success('Reviewer version accepted!')
         if (currentSegmentIndex < arbitratorResults.length - 1) {
-          setCurrentSegmentIndex(prev => prev + 1)
+      setCurrentSegmentIndex(prev => prev + 1)
         }
       } else {
         toast.error('Failed to accept reviewer version', {
@@ -362,7 +409,7 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         setRejectedSegments(prev => new Set(prev).add(currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0))
         toast.success('Error rejected!')
         if (currentSegmentIndex < arbitratorResults.length - 1) {
-          setCurrentSegmentIndex(prev => prev + 1)
+      setCurrentSegmentIndex(prev => prev + 1)
         }
       } else {
         toast.error('Failed to reject error', {
@@ -400,8 +447,8 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       if (response.success) {
         setEditedSegments(prev => new Set(prev).add(currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0))
         toast.success('Changes submitted successfully!')
-        setIsEditMode(false)
-        setHasChanges(false)
+    setIsEditMode(false)
+    setHasChanges(false)
         if (currentSegmentIndex < arbitratorResults.length - 1) {
           setCurrentSegmentIndex(prev => prev + 1)
         }
@@ -560,71 +607,71 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-3">
-                    {/* Left Column - Source, Target, Edit Section */}
-                    <div className="col-span-3 space-y-3">
-                      <SegmentContent currentSegment={currentSegment} />
-                      <EditSection
-                        currentSegment={currentSegment}
-                        editedTarget={editedTarget}
-                        editedRationale={editedRationale}
-                        trackChanges={trackChanges}
-                        isEditMode={isEditMode}
-                        onEditedTargetChange={(value) => {
-                          setEditedTarget(value)
-                          setHasChanges(true)
-                        }}
-                        onEditedRationaleChange={(value) => {
-                          setEditedRationale(value)
-                          setHasChanges(true)
-                        }}
-                        onTrackChangesToggle={() => setTrackChanges(!trackChanges)}
-                      />
-                      
-                      {/* Arbitrator Comment Section */}
-                      <ArbitratorCommentSection 
-                        segmentId={currentSegment.segmentId}
-                        currentSegment={currentSegment}
+                <div className="grid grid-cols-4 gap-3">
+                  {/* Left Column - Source, Target, Edit Section */}
+                  <div className="col-span-3 space-y-3">
+                    <SegmentContent currentSegment={currentSegment} />
+                    <EditSection
+                      currentSegment={currentSegment}
+                      editedTarget={editedTarget}
+                      editedRationale={editedRationale}
+                      trackChanges={trackChanges}
+                      isEditMode={isEditMode}
+                      onEditedTargetChange={(value) => {
+                        setEditedTarget(value)
+                        setHasChanges(true)
+                      }}
+                      onEditedRationaleChange={(value) => {
+                        setEditedRationale(value)
+                        setHasChanges(true)
+                      }}
+                      onTrackChangesToggle={() => setTrackChanges(!trackChanges)}
+                    />
+                    
+                    {/* Arbitrator Comment Section */}
+                    <ArbitratorCommentSection 
+                      segmentId={currentSegment.segmentId}
+                      currentSegment={currentSegment}
                         currentComment={arbitratorComment}
                         onCommentChange={setArbitratorComment}
-                      />
-                    </div>
+                    />
+                  </div>
 
-                    {/* Right Column - Errors Section */}
-                    <div className="col-span-1">
-                      <ErrorsSection
-                        errors={errors}
-                        isEditMode={isEditMode}
+                  {/* Right Column - Errors Section */}
+                  <div className="col-span-1">
+                    <ErrorsSection
+                      errors={errors}
+                      isEditMode={isEditMode}
                         onAddError={() => handleAddError({ category: "Accuracy - Mistranslation", severity: "Minor" })}
-                        onRemoveError={handleRemoveError}
+                      onRemoveError={handleRemoveError}
                         onUpdateError={(index, field, value) => {
                           const updated = [...errors]
                           updated[index] = { ...updated[index], [field]: value }
                           setErrors(updated)
                         }}
-                      />
-                    </div>
+                    />
                   </div>
+                </div>
                 )}
               </div>
 
               {/* Only show action buttons when segments are available */}
               {(!isLoading && arbitratorResults.length > 0) || isUsingMockData ? (
-                <ActionButtons
+              <ActionButtons
                   jobId={jobId}
                   currentResult={undefined}
                   onAccept={handleAcceptTranslator}
                   onReject={handleRejectError}
                   onEdit={handleEdit}
-                  onCancel={handleCancel}
-                  onSubmit={handleSubmit}
+                onCancel={handleCancel}
+                onSubmit={handleSubmit}
                   onUndo={handleUndo}
-                  isEditMode={isEditMode}
-                  hasChanges={hasChanges}
+                isEditMode={isEditMode}
+                hasChanges={hasChanges}
                   isSaving={isSubmittingAction}
                   useCallbacksOnly={true}
                   rejectLabel="Reject Error"
-                  acceptReviewerLabel="Accept Reviewer"
+                acceptReviewerLabel="Accept Reviewer"
                   onAcceptReviewer={handleAcceptReviewer}
                   isAccepted={isAccepted}
                   isRejected={isRejected}
@@ -679,6 +726,13 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
             }
           }}
           currentSegmentId={currentSegment?.segmentId || ''}
+          isLoading={isLoadingContext}
+          isLoadingMore={isLoadingMoreContext}
+          hasMore={hasMoreContext}
+          error={contextError}
+          onRetry={() => fetchContextData(1, false)}
+          onLoadMore={loadMoreContext}
+          isServerFiltered={true}
         />
         
         <TbMatchesDrawer

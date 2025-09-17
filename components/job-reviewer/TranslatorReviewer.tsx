@@ -20,6 +20,7 @@ import { ErrorsSection } from './components/ErrorsSection'
 import { ActionButtons } from './components/ActionButtons'
 import { TranslatorActionButtons } from './components/TranslatorActionButtons'
 import { ContextDialog, TbMatchesDialog } from './components/Dialogs'
+import { filterFileData } from '@/services/jobService'
 
 // Import types and utilities
 import { JobReviewerProps, Segment, ContextData } from './types'
@@ -57,11 +58,17 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
 
   // API data state
   const [translatorResults, setTranslatorResults] = useState<TranslatorResult[]>([])
-  const [contextData, setContextData] = useState<Array<{ id: string; source_text: string; target_text: string }>>([])
+  const [contextData, setContextData] = useState<Array<{ id: string; source_text: string; target_text: string; segment_order?: number }>>([])
   const [tbMatches, setTbMatches] = useState<TbMatch[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isMounted, setIsMounted] = useState(false)
   const [isLoadingSegment, setIsLoadingSegment] = useState(false)
+  // Full Context pagination/loading state (match Reviewer1)
+  const [isLoadingContext, setIsLoadingContext] = useState(false)
+  const [contextError, setContextError] = useState<string | null>(null)
+  const [hasMoreContext, setHasMoreContext] = useState(true)
+  const [contextPage, setContextPage] = useState(1)
+  const [isLoadingMoreContext, setIsLoadingMoreContext] = useState(false)
 
   // Translator action states
   const [acceptedSegments, setAcceptedSegments] = useState<Set<number>>(new Set())
@@ -70,6 +77,8 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   
   // Comment persistence per segment
   const [segmentComments, setSegmentComments] = useState<{ [key: string]: string }>({})
+  // Track which segments have submitted actions (for readonly state)
+  const [submittedSegments, setSubmittedSegments] = useState<Set<string>>(new Set())
 
   // Transform API data to expected Segment format
   const transformToSegment = (apiData: TranslatorResult): Segment | null => {
@@ -95,7 +104,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       target: apiData.target_text || '',
       editedTarget: apiData.edited_target || apiData.target_text || '',
       rationale: apiData.rationale || '',
-      comment: '', // No comment field in new structure
+      comment: apiData.comment || '',
       errors: errors,
       tb_matches: []
     }
@@ -117,22 +126,18 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     translatorResultsLength: translatorResults.length
   })
 
-  // Filter context data based on search terms
+  // Map context data (server-filtered when filters applied)
   const filteredContextData: ContextData[] = contextData.length > 0 
-    ? contextData.filter(item => {
-        const sourceMatch = item.source_text.toLowerCase().includes(sourceFilter.toLowerCase())
-        const targetMatch = item.target_text.toLowerCase().includes(targetFilter.toLowerCase())
-        return sourceMatch && targetMatch
-      }).map((item, index) => ({
-        id: item.id || `api-${index}`,
+    ? contextData.map((item, index) => ({
+        id: ((item as any).segment_order?.toString()) || (item as any).id || `api-${index}`,
         source: item.source_text,
         target: item.target_text
       }))
     : filterContextData(MOCK_CORPUS_DATA, sourceFilter, targetFilter).map((row, index) => ({
         id: row[0] || `mock-${index}`,
-        source: row[1],
-        target: row[2]
-      }))
+    source: row[1],
+    target: row[2]
+  }))
 
   // API fetch functions
   const fetchTranslatorResults = async () => {
@@ -152,16 +157,76 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   }
 
 
-  const fetchContextData = async () => {
+  // Fetch Full Context data with pagination (like Reviewer1)
+  const fetchFullContext = async (page: number = 1, append: boolean = false) => {
     try {
-      const response = await apiRequest<FileDataResponse>(`/jobs/${jobId}/file-data/`, 'GET')
-      if (response.success && response.data?.file_data) {
-        setContextData(response.data.file_data)
+      if (append) {
+        setIsLoadingMoreContext(true)
+      } else {
+        setIsLoadingContext(true)
+        setContextError(null)
+        setContextData([])
+        setContextPage(1)
       }
-    } catch (error) {
-      console.error('Error fetching context data:', error)
+      const response = await apiRequest<FileDataResponse>(`/jobs/${jobId}/file-data/?page=${page}&page_size=50`, 'GET')
+      if (response?.success && response?.data?.file_data) {
+        const newData = response.data.file_data
+        if (append) {
+          setContextData(prev => {
+            const existingKeys = new Set(prev.map(item => (item.segment_order ?? item.id)))
+            const uniqueNew = (newData as any[]).filter((item: any) => {
+              const key = item.segment_order ?? item.id
+              return !existingKeys.has(key)
+            })
+            return [...prev, ...uniqueNew]
+          })
+        } else {
+          setContextData(newData as any)
+        }
+        const hasMore = newData.length === 50
+        setHasMoreContext(hasMore)
+        setContextPage(page)
+        if (!hasMore) {
+          setIsLoadingMoreContext(false)
+        }
+      } else {
+        setContextError('Failed to load full context data')
+        setHasMoreContext(false)
+      }
+    } catch (err: any) {
+      setContextError(`Error loading full context: ${err.message}`)
+    } finally {
+      setIsLoadingContext(false)
+      setIsLoadingMoreContext(false)
     }
   }
+
+  const loadMoreContext = async () => {
+    if (!isLoadingMoreContext && hasMoreContext && !isLoadingContext) {
+      await fetchFullContext(contextPage + 1, true)
+    }
+  }
+
+  // Server-side filtering for full context (like Reviewer1)
+  useEffect(() => {
+    const run = async () => {
+      if (!jobId) return
+      const search = (sourceFilter || targetFilter || '').trim()
+      if (!search) return
+      setIsLoadingContext(true)
+      const column: 'source' | 'target' = sourceFilter ? 'source' : 'target'
+      const res: any = await filterFileData(Number(jobId), {
+        filter_column: column,
+        filter_value: search,
+        filter_type: 'contains'
+      })
+      const rows = res?.data?.file_data || []
+      setContextData(rows)
+      setHasMoreContext(false)
+      setIsLoadingContext(false)
+    }
+    run()
+  }, [sourceFilter, targetFilter])
 
   const fetchTbMatches = async (segmentId: string) => {
     try {
@@ -181,6 +246,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   const fetchTranslatorSegment = async (segmentOrder: number) => {
     if (!jobId || segmentOrder === undefined || segmentOrder === null || isNaN(segmentOrder)) {
       console.warn('Invalid parameters for fetchTranslatorSegment:', { jobId, segmentOrder })
+      toast.error('Invalid parameters for fetching segment')
       return
     }
 
@@ -189,6 +255,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       console.log('Fetching translator segment:', { jobId, segmentOrder })
       const response = await getTranslatorSegment(Number(jobId), segmentOrder)
       if (response.success && response.data) {
+        console.log('Successfully fetched translator segment:', response.data)
         // Update the specific segment in the results array
         setTranslatorResults(prev => {
           const newResults = [...prev]
@@ -200,9 +267,25 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         })
       } else {
         console.error('Failed to fetch translator segment:', response.message)
+        toast.error(`Failed to fetch segment: ${response.message || 'Unknown error'}`)
       }
-    } catch (error) {
-      console.error('Error fetching translator segment:', error)
+    } catch (error: any) {
+      console.error('Error in fetchTranslatorSegment component:', error)
+      
+      let errorMessage = 'Unknown error'
+      if (error && typeof error === 'object') {
+        if (error.message) {
+          errorMessage = error.message
+        } else if (error.status) {
+          errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'API request failed'}`
+        }
+      } else if (error instanceof Error) {
+        errorMessage = error.message
+      } else if (typeof error === 'string') {
+        errorMessage = error
+      }
+      
+      toast.error(`Error fetching segment: ${errorMessage}`)
     } finally {
       setIsLoadingSegment(false)
     }
@@ -220,7 +303,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         setIsLoading(true)
         await Promise.all([
           fetchTranslatorResults(),
-          fetchContextData()
+          fetchFullContext()
         ])
         setIsLoading(false)
       }
@@ -235,14 +318,22 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       setEditedTarget(currentSegment.editedTarget)
       setEditedRationale(currentSegment.rationale)
       
-      // Restore saved comment for this segment, or use empty string
       const segmentId = currentSegment.segmentId
-      setComment(segmentComments[segmentId] || "")
+      
+      // If segment has submitted action, use comment from API (readonly)
+      if (submittedSegments.has(segmentId)) {
+        // Use comment from API data if available
+        const apiComment = currentSegment.comment || ""
+        setComment(apiComment)
+      } else {
+        // For non-submitted segments, use saved comment or empty
+        setComment(segmentComments[segmentId] || "")
+      }
       
       setErrors([...currentSegment.errors])
       setTrackChanges(true)
     }
-  }, [currentSegment, segmentComments])
+  }, [currentSegmentIndex, submittedSegments])
 
   // Fetch TB matches only when segment index changes (user navigation)
   useEffect(() => {
@@ -256,7 +347,17 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     if (currentSegment) {
       // Mark segment as accepted
       const segmentOrder = Number(currentSegment.segmentId)
+      const segmentId = currentSegment.segmentId
+      
       setAcceptedSegments(prev => new Set(prev).add(segmentOrder))
+      setSubmittedSegments(prev => new Set(prev).add(segmentId))
+      
+      // Save current comment to API (simulate API call)
+      // In real implementation, you would call the API here
+      console.log('Submitting accept action with comment:', comment)
+      
+      // Clear comment field for next segment
+      setComment("")
       
       // Move to next segment
       const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
@@ -270,7 +371,17 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     if (currentSegment) {
       // Mark segment as rejected
       const segmentOrder = Number(currentSegment.segmentId)
+      const segmentId = currentSegment.segmentId
+      
       setRejectedSegments(prev => new Set(prev).add(segmentOrder))
+      setSubmittedSegments(prev => new Set(prev).add(segmentId))
+      
+      // Save current comment to API (simulate API call)
+      // In real implementation, you would call the API here
+      console.log('Submitting reject action with comment:', comment)
+      
+      // Clear comment field for next segment
+      setComment("")
       
       // Move to next segment
       const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
@@ -284,6 +395,8 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     if (currentSegment) {
       // Remove segment from all action sets
       const segmentOrder = Number(currentSegment.segmentId)
+      const segmentId = currentSegment.segmentId
+      
       setAcceptedSegments(prev => {
         const newSet = new Set(prev)
         newSet.delete(segmentOrder)
@@ -295,6 +408,17 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         return newSet
       })
       
+      // Remove from submitted segments to make comment editable again
+      setSubmittedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(segmentId)
+        return newSet
+      })
+      
+      // Restore the saved comment or use the API comment as starting point
+      const savedComment = segmentComments[segmentId] || currentSegment.comment || ""
+      setComment(savedComment)
+      
       // Show toast notification
       toast.success('Action undone', {
         description: 'All actions have been reset for this segment.',
@@ -304,13 +428,25 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   }
 
   const handleSubmit = () => {
-    const segmentId = currentSegment?.segmentId
-    console.log('Submitted changes for segment:', segmentId)
-    setIsEditMode(false)
-    setHasChanges(false)
-    const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
-    if (currentSegmentIndex < totalSegments - 1) {
-      setCurrentSegmentIndex(prev => prev + 1)
+    if (currentSegment) {
+      const segmentId = currentSegment.segmentId
+      
+      // Mark segment as submitted
+      setSubmittedSegments(prev => new Set(prev).add(segmentId))
+      
+      // Save current comment to API (simulate API call)
+      console.log('Submitted changes for segment with comment:', segmentId, comment)
+      
+      // Clear comment field for next segment
+      setComment("")
+      
+      setIsEditMode(false)
+      setHasChanges(false)
+      
+      const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+      if (currentSegmentIndex < totalSegments - 1) {
+        setCurrentSegmentIndex(prev => prev + 1)
+      }
     }
   }
 
@@ -363,8 +499,8 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   const handleCommentChange = (value: string) => {
     setComment(value)
     
-    // Save comment for current segment
-    if (currentSegment) {
+    // Save comment for current segment only if it's not in readonly state
+    if (currentSegment && !submittedSegments.has(currentSegment.segmentId)) {
       setSegmentComments(prev => ({
         ...prev,
         [currentSegment.segmentId]: value
@@ -417,6 +553,12 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
           onTargetFilterChange={setTargetFilter}
           onSegmentSelect={handleSegmentSelect}
           currentSegmentId={currentSegment.segmentId}
+          isLoading={isLoadingContext}
+          isLoadingMore={isLoadingMoreContext}
+          hasMore={hasMoreContext}
+          error={contextError}
+          onRetry={() => fetchFullContext(1, false)}
+          onLoadMore={loadMoreContext}
         />
 
         <TbMatchesDrawer
@@ -520,11 +662,23 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                       </CardHeader>
                       <CardContent className="flex-1 overflow-hidden">
                         <Textarea
-                          value={rejectComment}
-                          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setRejectComment(e.target.value)}
-                          placeholder="Add your comments here..."
-                          className="w-full h-24 text-sm leading-relaxed resize-none border-0 bg-gray-50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                          value={comment}
+                          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleCommentChange(e.target.value)}
+                          placeholder={submittedSegments.has(currentSegment?.segmentId || '') 
+                            ? "" // No placeholder for submitted segments, show actual comment
+                            : "Add your comments here..."}
+                          readOnly={submittedSegments.has(currentSegment?.segmentId || '')}
+                          className={`w-full h-24 text-sm leading-relaxed resize-none border-0 rounded-lg p-3 outline-none focus:outline-none focus:ring-0 focus:border-0 shadow-none ${
+                            submittedSegments.has(currentSegment?.segmentId || '') 
+                              ? 'bg-gray-100 text-gray-600 cursor-not-allowed' 
+                              : 'bg-gray-50 focus:bg-white'
+                          }`}
                         />
+                        {submittedSegments.has(currentSegment?.segmentId || '') && (
+                          <div className="mt-2 text-xs text-gray-500 italic">
+                            This comment was submitted with your action. Click "Undo" to edit it again.
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   </div>

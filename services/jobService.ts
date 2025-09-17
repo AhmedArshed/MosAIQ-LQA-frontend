@@ -521,8 +521,81 @@ export type AiResultsResponse = {
 }
 
 export async function getAiResults(jobId: number, url?: string): Promise<AiResultsResponse> {
-  const endpoint = url || `/lqa/ai-results/${jobId}/`
+  const endpoint = url || `/lqa/first-reviews/${jobId}/`
   return apiRequest(endpoint, 'GET');
+}
+
+// Get specific first-review (Reviewer1) segment
+export interface FirstReviewSegmentResponse {
+  success: boolean
+  data: AiResult | null
+  message?: string
+}
+
+export async function getFirstReviewSegment(jobId: number, segmentOrder: number): Promise<FirstReviewSegmentResponse> {
+  try {
+    const response = await apiRequest(`/lqa/first-reviews/${jobId}/segment/${segmentOrder}/`, 'GET') as any
+
+    let segmentData: AiResult | null = null
+    if (response?.success && response?.data) {
+      segmentData = response.data as AiResult
+    } else if (response?.results && response.results.length > 0) {
+      segmentData = response.results[0] as AiResult
+    } else if (response?.id) {
+      segmentData = response as AiResult
+    }
+
+    return { success: true, data: segmentData }
+  } catch (error) {
+    console.error('Error fetching first review segment:', error)
+    return {
+      success: false,
+      data: null,
+      message: error instanceof Error ? error.message : 'Failed to fetch first review segment'
+    }
+  }
+}
+
+// First Review (Reviewer1) Action API
+export interface FirstReviewActionPayload {
+  segment_id: number
+  action: 'accept' | 'reject' | 'edit'
+  comment?: string
+  edited_target?: string
+  rationale?: string
+}
+
+export interface FirstReviewActionResponse {
+  success: boolean
+  data?: any
+  message?: string
+}
+
+export async function submitFirstReviewAction(jobId: number, payload: FirstReviewActionPayload): Promise<FirstReviewActionResponse> {
+  try {
+    const response = await apiRequest(`/lqa/first-reviews/${jobId}/`, 'POST', payload) as any
+    
+    return {
+      success: true,
+      data: response
+    }
+  } catch (error: any) {
+    console.error('Error submitting first review action:', error)
+    
+    let errorMessage = 'Failed to submit first review action'
+    if (error && typeof error === 'object') {
+      if (error.message) {
+        errorMessage = error.message
+      } else if (error.status) {
+        errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+      }
+    }
+    
+    return {
+      success: false,
+      message: errorMessage
+    }
+  }
 }
 
 // LQA Accept API
@@ -539,7 +612,7 @@ export type LqaAcceptResponse = {
 }
 
 export async function acceptLqaResult(jobId: number, payload: LqaAcceptPayload): Promise<LqaAcceptResponse> {
-  return apiRequest(`/lqa/first-reviews/${jobId}/`, 'POST', payload);
+  return apiRequest(`/lqa/translations/${jobId}/`, 'POST', payload);
 }
 
 // LQA Reject API
@@ -556,7 +629,7 @@ export type LqaRejectResponse = {
 }
 
 export async function rejectLqaResult(jobId: number, payload: LqaRejectPayload): Promise<LqaRejectResponse> {
-  return apiRequest(`/lqa/first-reviews/${jobId}/`, 'POST', payload);
+  return apiRequest(`/lqa/translations/${jobId}/`, 'POST', payload);
 }
 
 // LQA Edit API
@@ -581,7 +654,7 @@ export type LqaEditResponse = {
 }
 
 export async function editLqaResult(jobId: number, payload: LqaEditPayload): Promise<LqaEditResponse> {
-  return apiRequest(`/lqa/first-reviews/${jobId}/`, 'POST', payload);
+  return apiRequest(`/lqa/translations/${jobId}/`, 'POST', payload);
 }
 
 // Translator Results API
@@ -596,6 +669,7 @@ export interface TranslatorResult {
   target_text: string
   edited_target: string
   rationale: string
+  comment: string | null
   error_1_category: string | null
   error_1_severity: string | null
   error_2_category: string | null
@@ -667,8 +741,14 @@ export interface TranslatorSegmentResponse {
 
 export async function getTranslatorSegment(jobId: number, segmentOrder: number): Promise<TranslatorSegmentResponse> {
   try {
+    console.log(`Making API request to: /lqa/translations/${jobId}/segment/${segmentOrder}/`)
     const response = await apiRequest(`/lqa/translations/${jobId}/segment/${segmentOrder}/`, 'GET') as any
-    console.log('Translator segment response:', response)
+    console.log('Translator segment API response:', response)
+    
+    // Check if we have valid data
+    if (!response) {
+      throw new Error('Empty response from API')
+    }
     
     // Handle different response structures
     let segmentData: TranslatorResult | null = null
@@ -686,12 +766,26 @@ export async function getTranslatorSegment(jobId: number, segmentOrder: number):
       success: true,
       data: segmentData
     };
-  } catch (error) {
-    console.error('Error fetching translator segment:', error);
+  } catch (error: any) {
+    console.error(`Error fetching translator segment for job ${jobId}, segment ${segmentOrder}:`)
+    console.error('Error object:', error)
+    
+    let errorMessage = `Failed to fetch translator segment for job ${jobId}, segment ${segmentOrder}`
+    
+    if (error && typeof error === 'object') {
+      if (error.message) {
+        errorMessage = error.message
+      } else if (error.status) {
+        errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+      }
+    } else if (error instanceof Error) {
+      errorMessage = error.message
+    }
+    
     return {
       success: false,
       data: null,
-      message: error instanceof Error ? error.message : 'Failed to fetch translator segment'
+      message: errorMessage
     };
   }
 }
@@ -890,17 +984,39 @@ export type ArbitratorSegmentResponse = {
 
 export async function getArbitratorSegment(jobId: number, segmentOrder: number): Promise<ArbitratorSegmentResponse> {
   try {
+    console.log(`Making API request to: /lqa/arbitrator/${jobId}/segment/${segmentOrder}/`)
     const response = await apiRequest(`/lqa/arbitrator/${jobId}/segment/${segmentOrder}/`, 'GET') as any
+    console.log('Arbitrator segment API response:', response)
+    
+    // Check if we have valid data
+    if (!response) {
+      throw new Error('Empty response from API')
+    }
+    
     return {
       success: true,
       data: response.results?.[0] || response
     }
-  } catch (error) {
-    console.error('Error fetching arbitrator segment:', error)
+  } catch (error: any) {
+    console.error(`Error fetching arbitrator segment for job ${jobId}, segment ${segmentOrder}:`)
+    console.error('Error object:', error)
+    
+    let errorMessage = `Failed to fetch arbitrator segment for job ${jobId}, segment ${segmentOrder}`
+    
+    if (error && typeof error === 'object') {
+      if (error.message) {
+        errorMessage = error.message
+      } else if (error.status) {
+        errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+      }
+    } else if (error instanceof Error) {
+      errorMessage = error.message
+    }
+    
     return {
       success: false,
       data: null,
-      message: error instanceof Error ? error.message : 'Failed to fetch arbitrator segment'
+      message: errorMessage
     }
   }
 }
@@ -936,6 +1052,36 @@ export async function getFileData(jobId: number): Promise<FileDataResponse> {
       success: false,
       data: { segments: [] },
       message: error instanceof Error ? error.message : 'Failed to fetch file data'
+    }
+  }
+}
+
+// Server-side full context filtering
+export type FileDataFilterParams = {
+  filter_column: 'source' | 'target'
+  filter_value: string
+  filter_type?: 'exact' | 'contains'
+}
+
+export async function filterFileData(jobId: number, params: FileDataFilterParams): Promise<FileDataResponse> {
+  try {
+    const query = new URLSearchParams({
+      filter_column: params.filter_column,
+      filter_value: params.filter_value,
+      filter_type: params.filter_type || 'contains',
+    })
+    const response = await apiRequest(`/jobs/${jobId}/file-data/filters/?${query.toString()}`, 'GET') as any
+    return {
+      success: true,
+      data: response.data || response,
+      message: response.message
+    }
+  } catch (error) {
+    console.error('Error filtering file data:', error)
+    return {
+      success: false,
+      data: { segments: [] },
+      message: error instanceof Error ? error.message : 'Failed to filter file data'
     }
   }
 }

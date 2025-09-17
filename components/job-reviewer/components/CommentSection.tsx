@@ -76,7 +76,7 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
     setNewComment(currentComment)
   }, [currentComment, segmentId])
 
-  // Load comments from API data
+  // Load comments from API data (guard against infinite re-renders)
   useEffect(() => {
     const apiComments: Comment[] = []
     
@@ -133,8 +133,24 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
     }
     
     // Use only API-derived comments; do not fallback to mock data
-    setComments(apiComments)
-  }, [currentSegment])
+    const nextStr = JSON.stringify(apiComments)
+    const prevStr = JSON.stringify(comments)
+    if (nextStr !== prevStr) {
+      setComments(apiComments)
+    }
+  }, [
+    segmentId,
+    userRole,
+    currentSegment?.translator_comment,
+    currentSegment?.comment,
+    currentSegment?.reviewed_at,
+    currentSegment?.rationale,
+    currentSegment?.reviewer2_name,
+    currentSegment?.arbitrator_comment,
+    currentSegment?.arbitrated_at,
+    currentSegment?.arbitrator_name,
+    comments
+  ])
 
   // Build the list to render
   let reviewer2Comments: Comment[] = []

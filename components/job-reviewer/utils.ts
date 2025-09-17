@@ -1,41 +1,26 @@
+import { diffWords } from 'diff'
+
 export const generateWordLevelDiff = (original: string, modified: string, trackChanges: boolean) => {
-  // Handle undefined/null values
   const safeOriginal = original || ""
   const safeModified = modified || ""
-  
+
   if (!trackChanges || safeOriginal === safeModified) {
     return safeModified
   }
 
-  // Split into words while preserving spaces and punctuation
-  const originalWords = safeOriginal.split(/(\s+)/)
-  const modifiedWords = safeModified.split(/(\s+)/)
-  
-  let result = []
-  let i = 0, j = 0
-  
-  while (i < originalWords.length || j < modifiedWords.length) {
-    if (i < originalWords.length && j < modifiedWords.length && originalWords[i] === modifiedWords[j]) {
-      // Words match, add as-is
-      result.push(originalWords[i])
-      i++
-      j++
-    } else {
-      // Words don't match, show changes
-      if (i < originalWords.length) {
-        // Word was removed from original
-        result.push(`<span class="bg-red-100 text-red-600 line-through px-1 rounded" title="Removed word">${originalWords[i]}</span>`)
-        i++
-      }
-      if (j < modifiedWords.length) {
-        // Word was added in modified
-        result.push(`<span class="bg-green-100 text-green-800 px-1 rounded font-medium" title="Added word">${modifiedWords[j]}</span>`)
-        j++
-      }
+  const parts = diffWords(safeOriginal, safeModified)
+  const html = parts.map(part => {
+    const text = part.value
+    if (part.added) {
+      return `<span class="bg-green-100 text-green-800 px-1 rounded font-medium" title="Added">${text}</span>`
     }
-  }
-  
-  return result.join('')
+    if (part.removed) {
+      return `<span class="bg-red-100 text-red-600 line-through px-1 rounded" title="Removed">${text}</span>`
+    }
+    return text
+  }).join("")
+
+  return html
 }
 
 export const filterContextData = (data: string[][], sourceFilter: string, targetFilter: string) => {

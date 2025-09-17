@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { apiRequest } from '@/services/api'
-import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiResultsResponse, editLqaResult, LqaEditPayload } from '@/services/jobService'
+import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiResultsResponse, editLqaResult, LqaEditPayload, getFirstReviewSegment, filterFileData } from '@/services/jobService'
 import { toast } from 'sonner'
 
 // Keep FileDataResponse for fallback
@@ -261,12 +261,49 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       if (response?.results) {
         if (url) {
           // Append to existing results for pagination
-          setAiResults(prev => [...prev, ...response.results])
+          setAiResults(prev => {
+            const next = [...prev, ...response.results]
+            // Merge action states from newly appended items
+            const newAccepted = new Set(acceptedSegments)
+            const newRejected = new Set(rejectedSegments)
+            const newEdited = new Set(editedSegments)
+            response.results.forEach((r: any) => {
+              const id = r.id
+              if (!id) return
+              // Clear previous state for this id
+              newAccepted.delete(id); newRejected.delete(id); newEdited.delete(id)
+              switch ((r as any).action) {
+                case 'accept': newAccepted.add(id); break
+                case 'reject': newRejected.add(id); break
+                case 'edit': newEdited.add(id); break
+              }
+            })
+            setAcceptedSegments(newAccepted)
+            setRejectedSegments(newRejected)
+            setEditedSegments(newEdited)
+            return next
+          })
         } else {
           // Initial load
           setAiResults(response.results)
           setJobInfo(response.job_info)
           setTotalCount(response.count || 0)
+          // Initialize action state sets from API results
+          const initAccepted = new Set<number>()
+          const initRejected = new Set<number>()
+          const initEdited = new Set<number>()
+          response.results.forEach((r: any) => {
+            const id = r.id
+            if (!id) return
+            switch ((r as any).action) {
+              case 'accept': initAccepted.add(id); break
+              case 'reject': initRejected.add(id); break
+              case 'edit': initEdited.add(id); break
+            }
+          })
+          setAcceptedSegments(initAccepted)
+          setRejectedSegments(initRejected)
+          setEditedSegments(initEdited)
         }
         setNextUrl(response.next)
       } else {
@@ -350,6 +387,26 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       setIsLoadingMoreContext(false)
     }
   }
+  // Server filter full context when filters change
+  useEffect(() => {
+    const run = async () => {
+      if (!jobId) return
+      const search = (sourceFilter || targetFilter || '').trim()
+      if (!search) return
+      setIsLoadingContext(true)
+      const column: 'source' | 'target' = sourceFilter ? 'source' : 'target'
+      const res = await filterFileData(Number(jobId), {
+        filter_column: column,
+        filter_value: search,
+        filter_type: 'contains'
+      })
+      const rows = (res.data as any)?.file_data || []
+      setFileData(rows)
+      setHasMoreContext(false)
+      setIsLoadingContext(false)
+    }
+    run()
+  }, [sourceFilter, targetFilter])
 
   // Load more context data
   const loadMoreContext = async () => {
@@ -476,20 +533,25 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
         await fetchAiResults(nextUrl)
         // Move to the first item of the newly loaded data
         setCurrentSegmentIndex(prev => prev + 1)
-        toast.success(`Loaded next 20 segments (${aiResults.length + 20} of ${totalCount} total)`)
+        toast.success(`Loaded next 20 segments (${aiResults.length + 20} of ${totalCount} total)`) 
       } catch (err) {
         console.error('Error loading next page:', err)
         toast.error('Failed to load next page')
       }
     } else if (currentSegmentIndex < aiResults.length - 1) {
       // Move to next item in loaded results
-      setCurrentSegmentIndex(prev => prev + 1)
+      const nextIndex = currentSegmentIndex + 1
+      setCurrentSegmentIndex(nextIndex)
+      const seg = aiResults[nextIndex]
+      if (seg?.segment_order) {
+        fetchSpecificFirstReviewSegment(seg.segment_order)
+      }
     } else if (currentSegmentIndex === aiResults.length - 1 && nextUrl) {
       // Fallback: We're at the last loaded item and there's more data to fetch
       try {
         await fetchAiResults(nextUrl)
         setCurrentSegmentIndex(prev => prev + 1)
-        toast.success(`Loaded next page (${aiResults.length + 20} of ${totalCount} total)`)
+        toast.success(`Loaded next page (${aiResults.length + 20} of ${totalCount} total)`) 
       } catch (err) {
         console.error('Error loading next page:', err)
         toast.error('Failed to load next page')
@@ -499,7 +561,12 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
 
   const handlePrev = () => {
     if (currentSegmentIndex > 0) {
-      setCurrentSegmentIndex(prev => prev - 1)
+      const nextIndex = currentSegmentIndex - 1
+      setCurrentSegmentIndex(nextIndex)
+      const seg = aiResults[nextIndex]
+      if (seg?.segment_order) {
+        fetchSpecificFirstReviewSegment(seg.segment_order)
+      }
     }
   }
 
@@ -655,6 +722,29 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }
 
+  // Fetch specific first-review segment on navigation
+  const fetchSpecificFirstReviewSegment = async (segmentOrder: number) => {
+    try {
+      const response = await getFirstReviewSegment(Number(jobId), segmentOrder)
+      if (response.success && response.data) {
+        setAiResults(prev => {
+          const next = [...prev]
+          const idx = next.findIndex(s => s.segment_order === segmentOrder)
+          if (idx !== -1) next[idx] = response.data!
+          return next
+        })
+        // Sync action sets for this updated segment
+        const seg = response.data as any
+        const id = seg?.id
+        if (id) {
+          setAcceptedSegments(prev => { const s = new Set(prev); s.delete(id); if (seg.action === 'accept') s.add(id); return s })
+          setRejectedSegments(prev => { const s = new Set(prev); s.delete(id); if (seg.action === 'reject') s.add(id); return s })
+          setEditedSegments(prev => { const s = new Set(prev); s.delete(id); if (seg.action === 'edit') s.add(id); return s })
+        }
+      }
+    } catch {}
+  }
+
 
 
   // Keyboard shortcuts - only on client side
@@ -798,6 +888,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
             onSourceFilterChange={setSourceFilter}
             onTargetFilterChange={setTargetFilter}
             onSegmentSelect={handleSegmentSelect}
+            serverFiltered={Boolean(sourceFilter || targetFilter)}
           />
         )}
 

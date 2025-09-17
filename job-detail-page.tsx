@@ -139,7 +139,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       needsAssignment: true,
     },
     {
-      name: "Adjudication",
+      name: "Arbitrator",
       progress: 0,
       color: "bg-green-500",
       status: "pending",
@@ -334,32 +334,34 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           : "border-gray-200 hover:border-gray-300"
                       }`}
                     >
-                      {/* Top-right View (eye) button */}
-                      <div className="absolute top-2 right-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
-                            const stageRoutes: { [key: string]: string } = {
-                              'ai-processing': `/review/${job.id}`,
-                              'reviewer-1': `/review/${job.id}`,
-                              'translator': `/translator/${job.id}`,
-                              'reviewer-2': `/reviewer2/${job.id}`,
-                              'adjudication': `/arbitrator/${job.id}`,
-                              'arbitrator': `/arbitrator/${job.id}`,
-                            }
-                            const route = stageRoutes[stageName] || `/review/${job.id}`
-                            if (typeof window !== 'undefined') {
-                              window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                            }
-                          }}
-                        >
-                          <Eye className="w-4 h-4 text-gray-600" />
-                        </Button>
-                      </div>
+                      {/* Top-right View (eye) button - hidden only for AI Processing */}
+                      {stage.name !== "AI Processing" && (
+                        <div className="absolute top-2 right-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 w-7 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
+                              const stageRoutes: { [key: string]: string } = {
+                                'ai-processing': `/review/${job.id}`,
+                                'reviewer-1': `/review/${job.id}`,
+                                'translator': `/translator/${job.id}`,
+                                'reviewer-2': `/reviewer2/${job.id}`,
+                                'adjudication': `/arbitrator/${job.id}`,
+                                'arbitrator': `/arbitrator/${job.id}`,
+                              }
+                              const route = stageRoutes[stageName] || `/review/${job.id}`
+                              if (typeof window !== 'undefined') {
+                                window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                              }
+                            }}
+                          >
+                            <Eye className="w-4 h-4 text-gray-600" />
+                          </Button>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-1">
                           <Icon className="w-3 h-3 text-gray-400" />
@@ -380,7 +382,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               ? "TRANSLATOR"
                               : stage.name === "Reviewer 2"
                                 ? "REVIEWER 2"
-                                : "ADJUDICATION"}
+                                : "ARBITRATOR"}
                       </div>
 
                       {/* Assignment Status */}
@@ -417,7 +419,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <Download className="w-4 h-4 mr-2" />
-                          Download Results
+                          Download
                         </Button>
                       </div>
                     </button>

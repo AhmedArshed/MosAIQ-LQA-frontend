@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { apiRequest } from '@/services/api'
+import { filterFileData } from '@/services/jobService'
 import { getTbMatches, TbMatch, TbMatchesResponse, getReviewer2Results, getReviewer2Segment, Reviewer2Result, Reviewer2ResultsResponse, Reviewer2SegmentResponse, submitReviewer2Action, Reviewer2ActionPayload } from '@/services/jobService'
 
 // Import components
@@ -110,6 +111,10 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
   const [tbMatches, setTbMatches] = useState<TbMatch[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingContext, setIsLoadingContext] = useState(false)
+  const [contextError, setContextError] = useState<string | null>(null)
+  const [hasMoreContext, setHasMoreContext] = useState(true)
+  const [contextPage, setContextPage] = useState(1)
+  const [isLoadingMoreContext, setIsLoadingMoreContext] = useState(false)
   const [isLoadingTbMatches, setIsLoadingTbMatches] = useState(false)
   const [isLoadingSegment, setIsLoadingSegment] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
@@ -245,23 +250,72 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }
 
-  const fetchContextData = async () => {
+  const fetchContextData = async (page: number = 1, append: boolean = false) => {
     try {
-      setIsLoadingContext(true)
-      const response = await apiRequest(`/jobs/${jobId}/file-data/`, 'GET') as FileDataResponse
-      
-      if (response?.success && response?.data?.file_data) {
-        setContextData(response.data.file_data)
+      if (append) {
+        setIsLoadingMoreContext(true)
       } else {
-        console.warn('No context data found, using mock data')
+        setIsLoadingContext(true)
+        setContextError(null)
+        setContextData([])
+        setContextPage(1)
       }
-    } catch (error) {
-      console.error('Error fetching context data:', error)
-      // Keep using mock data on error
+      const response = await apiRequest(`/jobs/${jobId}/file-data/?page=${page}&page_size=50`, 'GET') as FileDataResponse
+      if (response?.success && response?.data?.file_data) {
+        const newData = response.data.file_data
+        if (append) {
+          setContextData(prev => {
+            const existingOrders = new Set(prev.map(item => item.segment_order))
+            const uniqueNew = newData.filter(item => !existingOrders.has(item.segment_order))
+            return [...prev, ...uniqueNew]
+          })
+        } else {
+          setContextData(newData)
+        }
+        const hasMore = newData.length === 50
+        setHasMoreContext(hasMore)
+        setContextPage(page)
+        if (!hasMore) {
+          setIsLoadingMoreContext(false)
+        }
+      } else {
+        setContextError('Failed to load full context data')
+        setHasMoreContext(false)
+      }
+    } catch (error: any) {
+      setContextError(error?.message || 'Error fetching context data')
     } finally {
       setIsLoadingContext(false)
+      setIsLoadingMoreContext(false)
     }
   }
+
+  const loadMoreContext = async () => {
+    if (!isLoadingMoreContext && hasMoreContext && !isLoadingContext) {
+      await fetchContextData(contextPage + 1, true)
+    }
+  }
+
+  // Server-side filtering for full context (like Reviewer1)
+  useEffect(() => {
+    const run = async () => {
+      if (!jobId) return
+      const search = (sourceFilter || targetFilter || '').trim()
+      if (!search) return
+      setIsLoadingContext(true)
+      const column: 'source' | 'target' = sourceFilter ? 'source' : 'target'
+      const res: any = await filterFileData(Number(jobId), {
+        filter_column: column,
+        filter_value: search,
+        filter_type: 'contains'
+      })
+      const rows = res?.data?.file_data || []
+      setContextData(rows)
+      setHasMoreContext(false)
+      setIsLoadingContext(false)
+    }
+    run()
+  }, [sourceFilter, targetFilter])
 
   const fetchTbMatches = async (segmentId: string) => {
     if (!segmentId || !jobId) return
@@ -306,7 +360,7 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
       // Don't set comment from segment - let user add their own comment
       setTrackChanges(true)
     }
-  }, [currentSegment])
+  }, [currentSegmentIndex])
 
   // Fetch TB matches only when segment index changes (user navigation)
   useEffect(() => {
@@ -622,6 +676,12 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
           onTargetFilterChange={setTargetFilter}
           onSegmentSelect={handleSegmentSelect}
           currentSegmentId={currentSegment.segmentId}
+          isLoading={isLoadingContext}
+          isLoadingMore={isLoadingMoreContext}
+          hasMore={hasMoreContext}
+          error={contextError}
+          onRetry={() => fetchContextData(1, false)}
+          onLoadMore={loadMoreContext}
         />
 
         <TbMatchesDrawer

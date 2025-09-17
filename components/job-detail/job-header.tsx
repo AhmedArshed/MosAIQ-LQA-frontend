@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Settings, Share2, Archive } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 
 interface JobHeaderProps {
   job: {
@@ -30,20 +30,6 @@ export function JobHeader({ job, onBack }: JobHeaderProps) {
               <h1 className="text-base font-semibold text-gray-900">{job.name}</h1>
             </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-            <Share2 className="w-3 h-3 mr-1" />
-            Share
-          </Button>
-          <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-            <Archive className="w-3 h-3 mr-1" />
-            Archive
-          </Button>
-          <Button variant="outline" size="sm" className="h-6 text-xs bg-transparent rounded-md">
-            <Settings className="w-3 h-3 mr-1" />
-            Settings
-          </Button>
         </div>
       </div>
     </div>
