@@ -3,7 +3,16 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 interface AuthState {
   isAuthenticated: boolean
   token: string | null
-  user: { email: string , role: string } | null
+  user: {
+    id: number
+    email: string
+    first_name: string | null
+    last_name: string | null
+    display_name: string
+    role: string
+    date_joined: string
+    is_staff: boolean
+  } | null
   refreshToken: string | null
 }
 
@@ -18,11 +27,29 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    loginSuccess(state, action: PayloadAction<{ token: string; user: { email: string; role: string }; refreshToken: string }>) {
+    loginSuccess(state, action: PayloadAction<{ 
+      token: string; 
+      user: {
+        id: number
+        email: string
+        first_name: string | null
+        last_name: string | null
+        display_name: string
+        role: string
+        date_joined: string
+        is_staff: boolean
+      }; 
+      refreshToken: string 
+    }>) {
+      console.log('Redux loginSuccess - Received payload:', action.payload)
+      console.log('Redux loginSuccess - User data:', action.payload.user)
+      
       state.token = action.payload.token
       state.user = action.payload.user
       state.isAuthenticated = true
       state.refreshToken = action.payload.refreshToken // Reset refresh token on login
+      
+      console.log('Redux loginSuccess - Updated state.user:', state.user)
     },
     logout(state) {
       state.token = null
@@ -32,15 +59,22 @@ const authSlice = createSlice({
     },
     hydrateAuth(state) {
       const token = localStorage.getItem('token')
-      const email = localStorage.getItem('user_email')
-      const role = localStorage.getItem('user_role')
+      const userDataString = localStorage.getItem('user_data')
       const refreshToken = localStorage.getItem('refresh_token')
 
-      if (token && email && role) {
-        state.token = token
-        state.user = { email, role }
-        state.isAuthenticated = true
-        state.refreshToken = refreshToken
+      if (token && userDataString) {
+        try {
+          const userData = JSON.parse(userDataString)
+          state.token = token
+          state.user = userData
+          state.isAuthenticated = true
+          state.refreshToken = refreshToken
+        } catch (error) {
+          // If parsing fails, clear the invalid data
+          localStorage.removeItem('user_data')
+          localStorage.removeItem('token')
+          localStorage.removeItem('refresh_token')
+        }
       }
     },
   },

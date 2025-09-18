@@ -55,6 +55,11 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   const [sourceFilter, setSourceFilter] = useState("")
   const [targetFilter, setTargetFilter] = useState("")
   const [arbitratorComment, setArbitratorComment] = useState("")
+  
+  // Comment persistence per segment
+  const [segmentComments, setSegmentComments] = useState<{ [key: string]: string }>({})
+  // Track which segments have submitted actions (for readonly state)
+  const [submittedSegments, setSubmittedSegments] = useState<Set<string>>(new Set())
 
   // API data state
   const [arbitratorResults, setArbitratorResults] = useState<ArbitratorResult[]>([])
@@ -100,6 +105,7 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       comment: apiData.comment || '',
       translator_comments: apiData.translator_comment || '',
       reviewer2_comments: apiData.reviewer2_comment || '',
+      action: apiData.action || '',
       errors: errorsList,
       tb_matches: []
     }
@@ -310,8 +316,67 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       setEditedRationale(currentSegment.rationale)
       setErrors([...currentSegment.errors])
       setTrackChanges(true)
+      
+      const segmentId = currentSegment.segmentId
+      
+      // If segment has submitted action, use comment from API (readonly)
+      if (submittedSegments.has(segmentId)) {
+        // Use comment from API data if available
+        const apiComment = currentSegment.comment || ""
+        setArbitratorComment(apiComment)
+      } else {
+        // For non-submitted segments, use saved comment or empty
+        setArbitratorComment(segmentComments[segmentId] || "")
+      }
     }
-  }, [currentSegmentIndex])
+  }, [currentSegmentIndex, submittedSegments])
+
+  // Update action states based on API data
+  useEffect(() => {
+    if (arbitratorResults.length > 0) {
+      const accepted = new Set<number>()
+      const rejected = new Set<number>()
+      const edited = new Set<number>()
+      const submitted = new Set<string>()
+      
+      arbitratorResults.forEach((result) => {
+        const segmentId = result.segment_order?.toString() || result.id?.toString() || ''
+        const segmentOrder = result.segment_order || 0
+        
+        if (result.action) {
+          submitted.add(segmentId)
+          
+          switch (result.action.toLowerCase()) {
+            case 'accept':
+            case 'accept_translator':
+            case 'accept_reviewer':
+              accepted.add(segmentOrder)
+              break
+            case 'reject':
+            case 'reject_error':
+              rejected.add(segmentOrder)
+              break
+            case 'edit':
+              edited.add(segmentOrder)
+              break
+          }
+          
+          // If there's a comment, save it
+          if (result.comment) {
+            setSegmentComments(prev => ({
+              ...prev,
+              [segmentId]: result.comment || ''
+            }))
+          }
+        }
+      })
+      
+      setAcceptedSegments(accepted)
+      setRejectedSegments(rejected)
+      setEditedSegments(edited)
+      setSubmittedSegments(submitted)
+    }
+  }, [arbitratorResults])
 
   // Handle filter changes with debounce for server-side filtering
   useEffect(() => {
@@ -340,8 +405,25 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       const response = await submitArbitratorAction(Number(jobId), payload)
       
       if (response.success) {
-        setAcceptedSegments(prev => new Set(prev).add(currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0))
-    toast.success('Translator version accepted!')
+        const segmentId = currentSegment.segmentId
+        const segmentOrder = currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0
+        
+        // Mark segment as accepted and submitted
+        setAcceptedSegments(prev => new Set(prev).add(segmentOrder))
+        setSubmittedSegments(prev => new Set(prev).add(segmentId))
+        
+        // Save current comment to segment comments
+        if (arbitratorComment.trim()) {
+          setSegmentComments(prev => ({
+            ...prev,
+            [segmentId]: arbitratorComment
+          }))
+        }
+        
+        // Clear comment field for next segment
+        setArbitratorComment("")
+        
+        toast.success('Translator version accepted!')
         if (currentSegmentIndex < arbitratorResults.length - 1) {
           setCurrentSegmentIndex(prev => prev + 1)
         }
@@ -373,10 +455,27 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       const response = await submitArbitratorAction(Number(jobId), payload)
       
       if (response.success) {
-        setAcceptedSegments(prev => new Set(prev).add(currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0))
+        const segmentId = currentSegment.segmentId
+        const segmentOrder = currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0
+        
+        // Mark segment as accepted and submitted
+        setAcceptedSegments(prev => new Set(prev).add(segmentOrder))
+        setSubmittedSegments(prev => new Set(prev).add(segmentId))
+        
+        // Save current comment to segment comments
+        if (arbitratorComment.trim()) {
+          setSegmentComments(prev => ({
+            ...prev,
+            [segmentId]: arbitratorComment
+          }))
+        }
+        
+        // Clear comment field for next segment
+        setArbitratorComment("")
+        
         toast.success('Reviewer version accepted!')
         if (currentSegmentIndex < arbitratorResults.length - 1) {
-      setCurrentSegmentIndex(prev => prev + 1)
+          setCurrentSegmentIndex(prev => prev + 1)
         }
       } else {
         toast.error('Failed to accept reviewer version', {
@@ -406,10 +505,27 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       const response = await submitArbitratorAction(Number(jobId), payload)
       
       if (response.success) {
-        setRejectedSegments(prev => new Set(prev).add(currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0))
+        const segmentId = currentSegment.segmentId
+        const segmentOrder = currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0
+        
+        // Mark segment as rejected and submitted
+        setRejectedSegments(prev => new Set(prev).add(segmentOrder))
+        setSubmittedSegments(prev => new Set(prev).add(segmentId))
+        
+        // Save current comment to segment comments
+        if (arbitratorComment.trim()) {
+          setSegmentComments(prev => ({
+            ...prev,
+            [segmentId]: arbitratorComment
+          }))
+        }
+        
+        // Clear comment field for next segment
+        setArbitratorComment("")
+        
         toast.success('Error rejected!')
         if (currentSegmentIndex < arbitratorResults.length - 1) {
-      setCurrentSegmentIndex(prev => prev + 1)
+          setCurrentSegmentIndex(prev => prev + 1)
         }
       } else {
         toast.error('Failed to reject error', {
@@ -445,10 +561,27 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       const response = await submitArbitratorAction(Number(jobId), payload)
       
       if (response.success) {
-        setEditedSegments(prev => new Set(prev).add(currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0))
+        const segmentId = currentSegment.segmentId
+        const segmentOrder = currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0
+        
+        // Mark segment as edited and submitted
+        setEditedSegments(prev => new Set(prev).add(segmentOrder))
+        setSubmittedSegments(prev => new Set(prev).add(segmentId))
+        
+        // Save current comment to segment comments
+        if (arbitratorComment.trim()) {
+          setSegmentComments(prev => ({
+            ...prev,
+            [segmentId]: arbitratorComment
+          }))
+        }
+        
+        // Clear comment field for next segment
+        setArbitratorComment("")
+        
         toast.success('Changes submitted successfully!')
-    setIsEditMode(false)
-    setHasChanges(false)
+        setIsEditMode(false)
+        setHasChanges(false)
         if (currentSegmentIndex < arbitratorResults.length - 1) {
           setCurrentSegmentIndex(prev => prev + 1)
         }
@@ -494,6 +627,17 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         newSet.delete(currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0)
         return newSet
       })
+      
+      // Remove from submitted segments to make comment editable again
+      setSubmittedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(currentSegment.segmentId)
+        return newSet
+      })
+      
+      // Restore the saved comment or use the API comment as starting point
+      const savedComment = segmentComments[currentSegment.segmentId] || currentSegment.comment || ""
+      setArbitratorComment(savedComment)
       
       // Reset edit mode if currently editing
       if (isEditMode) {
@@ -632,8 +776,19 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                     <ArbitratorCommentSection 
                       segmentId={currentSegment.segmentId}
                       currentSegment={currentSegment}
-                        currentComment={arbitratorComment}
-                        onCommentChange={setArbitratorComment}
+                      currentComment={arbitratorComment}
+                      onCommentChange={(comment) => {
+                        setArbitratorComment(comment)
+                        // Save comment for current segment only if it's not in readonly state
+                        if (currentSegment && !submittedSegments.has(currentSegment.segmentId)) {
+                          setSegmentComments(prev => ({
+                            ...prev,
+                            [currentSegment.segmentId]: comment
+                          }))
+                        }
+                      }}
+                      isReadonly={submittedSegments.has(currentSegment.segmentId)}
+                      onUndo={handleUndo}
                     />
                   </div>
 

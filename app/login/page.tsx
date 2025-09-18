@@ -63,14 +63,24 @@ export default function LoginPage() {
   
         // Step 2: Fetch user info with access token
         const user = await fetchUserInfo(tokens.access)
+        console.log('Login - Fetched user info:', user)
   
         // Step 4: Update Redux state
+        const userData = {
+          id: user.id,
+          email: user.email,
+          first_name: user.first_name,
+          last_name: user.last_name,
+          display_name: user.display_name,
+          role: user.role,
+          date_joined: user.date_joined,
+          is_staff: user.is_staff
+        }
+        console.log('Login - Prepared user data for Redux:', userData)
+        
         dispatch(loginSuccess({
           token: tokens.access,
-          user: {
-            email: user.email,
-            role: user.role
-          },
+          user: userData,
           refreshToken: tokens.refresh
         }))
   

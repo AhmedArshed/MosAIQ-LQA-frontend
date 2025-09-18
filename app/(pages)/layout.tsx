@@ -23,6 +23,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     // Define route-based role requirements
     const getRequiredRoles = (path: string): string[] => {
       if (path.includes('/admin')) return ['admin', 'manager']
+      if (path.includes('/dashboard')) return ['admin', 'manager', 'translator'] // Allow translators to access dashboard
       // Add more role-based routes as needed
       // if (path.includes('/manager')) return ['admin', 'manager']
       return ['admin', 'manager'] // Default: all pages require admin role for now

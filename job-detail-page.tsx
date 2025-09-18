@@ -336,30 +336,26 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     >
                       {/* Top-right View (eye) button - hidden only for AI Processing */}
                       {stage.name !== "AI Processing" && (
-                        <div className="absolute top-2 right-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 w-7 p-0"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
-                              const stageRoutes: { [key: string]: string } = {
-                                'ai-processing': `/review/${job.id}`,
-                                'reviewer-1': `/review/${job.id}`,
-                                'translator': `/translator/${job.id}`,
-                                'reviewer-2': `/reviewer2/${job.id}`,
-                                'adjudication': `/arbitrator/${job.id}`,
-                                'arbitrator': `/arbitrator/${job.id}`,
-                              }
-                              const route = stageRoutes[stageName] || `/review/${job.id}`
-                              if (typeof window !== 'undefined') {
-                                window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                              }
-                            }}
-                          >
-                            <Eye className="w-4 h-4 text-gray-600" />
-                          </Button>
+                        <div 
+                          className="absolute top-2 right-2 h-7 w-7 p-0 flex items-center justify-center rounded-md hover:bg-gray-100 cursor-pointer transition-colors"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
+                            const stageRoutes: { [key: string]: string } = {
+                              'ai-processing': `/review/${job.id}`,
+                              'reviewer-1': `/review/${job.id}`,
+                              'translator': `/translator/${job.id}`,
+                              'reviewer-2': `/reviewer2/${job.id}`,
+                              'adjudication': `/arbitrator/${job.id}`,
+                              'arbitrator': `/arbitrator/${job.id}`,
+                            }
+                            const route = stageRoutes[stageName] || `/review/${job.id}`
+                            if (typeof window !== 'undefined') {
+                              window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                            }
+                          }}
+                        >
+                          <Eye className="w-4 h-4 text-gray-600" />
                         </div>
                       )}
                       <div className="flex items-center justify-between mb-2">
@@ -411,16 +407,13 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
 
                       {/* Bottom-center Download Results button */}
                       <div className="mt-3 flex justify-center">
-                        <Button
-                          variant="default"
-                          size="sm"
-                          disabled
-                          className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white shadow-sm border border-[#1d4ed8] disabled:opacity-60 disabled:cursor-not-allowed"
+                        <div
+                          className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium bg-[#2563eb] hover:bg-[#1d4ed8] text-white shadow-sm border border-[#1d4ed8] disabled:opacity-60 disabled:cursor-not-allowed rounded-md opacity-60 cursor-not-allowed"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <Download className="w-4 h-4 mr-2" />
+                          <Download className="w-4 h-4" />
                           Download
-                        </Button>
+                        </div>
                       </div>
                     </button>
                   )

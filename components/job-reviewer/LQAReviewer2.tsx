@@ -104,6 +104,11 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
   
   // Track segments that have been submitted with comments (readonly state)
   const [submittedSegmentsWithComments, setSubmittedSegmentsWithComments] = useState<Set<string>>(new Set())
+  
+  // Track action states based on API data
+  const [acceptedSegments, setAcceptedSegments] = useState<Set<string>>(new Set())
+  const [rejectedSegments, setRejectedSegments] = useState<Set<string>>(new Set())
+  const [editedSegments, setEditedSegments] = useState<Set<string>>(new Set())
 
   // API data states
   const [reviewer2Results, setReviewer2Results] = useState<Reviewer2Result[]>([])
@@ -147,6 +152,7 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
       rationale: apiData.rationale || '',
       comment: apiData.comment || '',
       translator_comment: apiData.translator_comment || '',
+      action: apiData.action || '',
       errors: errors,
       tb_matches: []
     }
@@ -156,22 +162,93 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
 
   const transformedSegment = transformToSegment(reviewer2Results[currentSegmentIndex])
   const currentSegment = transformedSegment || MOCK_SEGMENT_DATA[currentSegmentIndex]
-
+  
+  // Debug logging for action states
+  console.log('Reviewer2 - Current segment:', currentSegment)
+  console.log('Reviewer2 - Current segment action:', currentSegment?.action)
+  console.log('Reviewer2 - Action states:', {
+    accepted: Array.from(acceptedSegments),
+    rejected: Array.from(rejectedSegments),
+    edited: Array.from(editedSegments),
+    submitted: Array.from(submittedSegmentsWithComments)
+  })
+  console.log('Reviewer2 - IsReadonly check:', {
+    segmentId: currentSegment?.segmentId,
+    inSubmitted: submittedSegmentsWithComments.has(currentSegment?.segmentId || ''),
+    inAccepted: acceptedSegments.has(currentSegment?.segmentId || ''),
+    inRejected: rejectedSegments.has(currentSegment?.segmentId || ''),
+    inEdited: editedSegments.has(currentSegment?.segmentId || '')
+  })
+ 
   // Restore comment when segment changes
   useEffect(() => {
     if (currentSegment) {
       const segmentId = currentSegment.segmentId
-      // If segment is submitted with comment, show the submitted comment in readonly mode
-      // For new segments (not submitted), always start with empty comment
-      if (submittedSegmentsWithComments.has(segmentId)) {
-        // Show the submitted comment in readonly mode
-        setComment(segmentComments[segmentId] || "")
+      
+      // If segment has submitted action, use comment from API (readonly)
+      if (submittedSegmentsWithComments.has(segmentId) || acceptedSegments.has(segmentId) || rejectedSegments.has(segmentId) || editedSegments.has(segmentId)) {
+        // Use comment from API data if available, otherwise use saved comment
+        const apiComment = currentSegment.comment || segmentComments[segmentId] || ""
+        setComment(apiComment)
       } else {
-        // For new segments, always start with empty comment
-        setComment("")
+        // For non-submitted segments, use saved comment or empty
+        setComment(segmentComments[segmentId] || "")
       }
     }
-  }, [currentSegment, segmentComments, submittedSegmentsWithComments])
+  }, [currentSegmentIndex, submittedSegmentsWithComments, acceptedSegments, rejectedSegments, editedSegments])
+
+  // Update action states based on API data
+  useEffect(() => {
+    if (reviewer2Results.length > 0) {
+      const accepted = new Set<string>()
+      const rejected = new Set<string>()
+      const edited = new Set<string>()
+      const submitted = new Set<string>()
+      
+      reviewer2Results.forEach((result) => {
+        const segmentId = result.segment_order?.toString() || result.id?.toString() || ''
+        
+        console.log('Processing API result:', { segmentId, action: result.action, comment: result.comment })
+        
+        if (result.action) {
+          submitted.add(segmentId)
+          
+          switch (result.action.toLowerCase()) {
+            case 'accept':
+            case 'agree':
+              accepted.add(segmentId)
+              console.log('Added to accepted:', segmentId)
+              break
+            case 'reject':
+            case 'disagree':
+              rejected.add(segmentId)
+              console.log('Added to rejected:', segmentId)
+              break
+            case 'edit':
+              edited.add(segmentId)
+              console.log('Added to edited:', segmentId)
+              break
+          }
+          
+          // If there's a comment, add to submitted segments with comments
+          if (result.comment) {
+            setSegmentComments(prev => ({
+              ...prev,
+              [segmentId]: result.comment || ''
+            }))
+            setSubmittedSegmentsWithComments(prev => new Set(prev).add(segmentId))
+            console.log('Added comment for segment:', segmentId, result.comment)
+          }
+        }
+      })
+      
+      setAcceptedSegments(accepted)
+      setRejectedSegments(rejected)
+      setEditedSegments(edited)
+      
+      console.log('Reviewer2 - Updated action states:', { accepted, rejected, edited, submitted })
+    }
+  }, [reviewer2Results])
 
   // Filter context data based on search terms
   const filteredContextData: ContextData[] = contextData.length > 0 
@@ -396,9 +473,25 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
 
       const response = await submitReviewer2Action(Number(jobId), payload)
       if (response.success) {
-        toast.success('Segment accepted successfully!')
-        // Reset comment field for next segment
-        resetCommentForNextSegment()
+        const segmentId = currentSegment.segmentId
+        
+        // Mark segment as accepted and submitted
+        setAcceptedSegments(prev => new Set(prev).add(segmentId))
+        setSubmittedSegmentsWithComments(prev => new Set(prev).add(segmentId))
+        
+        // Save current comment to segment comments
+        if (comment.trim()) {
+          setSegmentComments(prev => ({
+            ...prev,
+            [segmentId]: comment
+          }))
+        }
+        
+        // Clear comment field for next segment
+        setComment("")
+        
+    toast.success('Segment accepted successfully!')
+    
         const totalSegments = reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length
         if (currentSegmentIndex < totalSegments - 1) {
           const nextIndex = currentSegmentIndex + 1
@@ -449,9 +542,25 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
 
       const response = await submitReviewer2Action(Number(jobId), payload)
       if (response.success) {
-        toast.success('Segment rejected successfully!')
-        // Reset comment field for next segment
-        resetCommentForNextSegment()
+        const segmentId = currentSegment.segmentId
+        
+        // Mark segment as rejected and submitted
+        setRejectedSegments(prev => new Set(prev).add(segmentId))
+        setSubmittedSegmentsWithComments(prev => new Set(prev).add(segmentId))
+        
+        // Save current comment to segment comments
+        if (comment.trim()) {
+          setSegmentComments(prev => ({
+            ...prev,
+            [segmentId]: comment
+          }))
+        }
+        
+        // Clear comment field for next segment
+        setComment("")
+        
+    toast.success('Segment rejected successfully!')
+    
         const totalSegments = reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length
         if (currentSegmentIndex < totalSegments - 1) {
           const nextIndex = currentSegmentIndex + 1
@@ -506,11 +615,27 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
 
       const response = await submitReviewer2Action(Number(jobId), payload)
       if (response.success) {
+        const segmentId = currentSegment.segmentId
+        
+        // Mark segment as edited and submitted
+        setEditedSegments(prev => new Set(prev).add(segmentId))
+        setSubmittedSegmentsWithComments(prev => new Set(prev).add(segmentId))
+        
+        // Save current comment to segment comments
+        if (comment.trim()) {
+          setSegmentComments(prev => ({
+            ...prev,
+            [segmentId]: comment
+          }))
+        }
+        
+        // Clear comment field for next segment
+        setComment("")
+        
         toast.success('Changes submitted successfully!')
-        setIsEditMode(false)
-        setHasChanges(false)
-        // Reset comment field for next segment
-        resetCommentForNextSegment()
+    setIsEditMode(false)
+    setHasChanges(false)
+        
         const totalSegments = reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length
         if (currentSegmentIndex < totalSegments - 1) {
           const nextIndex = currentSegmentIndex + 1
@@ -542,12 +667,20 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
   const handleCommentAdded = (newComment: string) => {
     setComment(newComment)
     
-    // Save comment for current segment
+    // Save comment for current segment only if it's not in readonly state
     if (currentSegment) {
-      setSegmentComments(prev => ({
-        ...prev,
-        [currentSegment.segmentId]: newComment
-      }))
+      const segmentId = currentSegment.segmentId
+      const isReadonly = submittedSegmentsWithComments.has(segmentId) || 
+                        acceptedSegments.has(segmentId) || 
+                        rejectedSegments.has(segmentId) || 
+                        editedSegments.has(segmentId)
+      
+      if (!isReadonly) {
+        setSegmentComments(prev => ({
+          ...prev,
+          [segmentId]: newComment
+        }))
+      }
     }
   }
 
@@ -567,6 +700,46 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
         const newSet = new Set(prev)
         newSet.delete(currentSegment.segmentId)
         return newSet
+      })
+    }
+  }
+
+  const handleUndo = () => {
+    if (currentSegment) {
+      const segmentId = currentSegment.segmentId
+      
+      // Remove from all action sets
+      setAcceptedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(segmentId)
+        return newSet
+      })
+      setRejectedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(segmentId)
+        return newSet
+      })
+      setEditedSegments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(segmentId)
+        return newSet
+      })
+      
+      // Remove from submitted segments to make comment editable again
+      setSubmittedSegmentsWithComments(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(segmentId)
+        return newSet
+      })
+      
+      // Restore the saved comment or use the API comment as starting point
+      const savedComment = segmentComments[segmentId] || currentSegment.comment || ""
+      setComment(savedComment)
+      
+      // Show toast notification
+      toast.success('Action undone', {
+        description: 'All actions have been reset for this segment.',
+        duration: 2000,
       })
     }
   }
@@ -757,8 +930,13 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
                       currentSegment={currentSegment}
                       userRole="reviewer2"
                       onCommentAdded={handleCommentAdded}
-                      isCommentReadonly={submittedSegmentsWithComments.has(currentSegment.segmentId)}
-                      onUndoComment={handleUndoComment}
+                      isCommentReadonly={
+                        submittedSegmentsWithComments.has(currentSegment.segmentId) ||
+                        acceptedSegments.has(currentSegment.segmentId) ||
+                        rejectedSegments.has(currentSegment.segmentId) ||
+                        editedSegments.has(currentSegment.segmentId)
+                      }
+                      onUndoComment={handleUndo}
                       currentComment={comment}
                     />
                   </div>
@@ -784,6 +962,7 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
                 onEdit={handleEdit}
                 onCancel={handleCancel}
                 onSubmit={handleSubmit}
+                onUndo={handleUndo}
                 isEditMode={isEditMode}
                 hasChanges={hasChanges}
                 useCallbacksOnly={true}
@@ -791,6 +970,9 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
                 rejectLabel="Disagree"
                 editLabel="Edit"
                 rejectDisabled={!comment.trim()}
+                isAccepted={acceptedSegments.has(currentSegment?.segmentId || '')}
+                isRejected={rejectedSegments.has(currentSegment?.segmentId || '')}
+                isEdited={editedSegments.has(currentSegment?.segmentId || '')}
               />
             </div>
           </div>

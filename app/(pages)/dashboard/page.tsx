@@ -6,8 +6,23 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useProjectList } from '@/reactQuery/hooks/useProjectList'
 import { useUserList } from '@/reactQuery/hooks/useUserList'
 import { useJobStats } from '@/reactQuery/hooks/useJobStats'
+import { useAppSelector } from '@/store/hooks'
+import TranslatorDashboard from '@/components/translator-dashboard/TranslatorDashboard'
 
 function DashboardPage() {
+  const { user } = useAppSelector((state) => state.auth)
+  
+  // Debug logging
+  console.log('Dashboard - Current user:', user)
+  console.log('Dashboard - User role:', user?.role)
+  console.log('Dashboard - Is translator?', user?.role === 'translator')
+  
+  // If user role is translator, show translator dashboard
+  if (user?.role === 'translator') {
+    return <TranslatorDashboard />
+  }
+  
+  // Default admin/manager dashboard
   const { data: projectData, isLoading: projectsLoading } = useProjectList()
   const { data: users = [], isLoading: usersLoading } = useUserList()
   const { data: jobStats = { total_jobs: 0, in_progress: 0, completed: 0, pending: 0 }, isLoading: jobsLoading } = useJobStats()

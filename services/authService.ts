@@ -7,8 +7,14 @@ export type LoginResponse = {
 }
 
 export type UserInfoResponse = {
+  id: number
   email: string
+  first_name: string | null
+  last_name: string | null
+  display_name: string
   role: string
+  date_joined: string
+  is_staff: boolean
 }
 
 
@@ -22,7 +28,17 @@ export async function login(email: string, password: string): Promise<LoginRespo
 // Fetch User Info
 // This endpoint returns the user's email and role
 export async function fetchUserInfo(token: string): Promise<UserInfoResponse> {
-  return apiRequest('/users/me/', 'GET', undefined, token)
+  const response = await apiRequest('/users/me/', 'GET', undefined, token) as any
+  console.log('fetchUserInfo - Raw API response:', response)
+  
+  // Handle different response structures
+  if (response.data) {
+    console.log('fetchUserInfo - Using response.data:', response.data)
+    return response.data as UserInfoResponse
+  } else {
+    console.log('fetchUserInfo - Using direct response:', response)
+    return response as UserInfoResponse
+  }
 }
 
 

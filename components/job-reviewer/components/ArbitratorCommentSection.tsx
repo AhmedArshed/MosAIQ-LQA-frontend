@@ -18,6 +18,8 @@ interface ArbitratorCommentSectionProps {
   currentSegment: any
   currentComment?: string
   onCommentChange?: (text: string) => void
+  isReadonly?: boolean
+  onUndo?: () => void
 }
 
 // Mock comments data for Arbitrator view - showing only 1 translator comment and reviewer reply

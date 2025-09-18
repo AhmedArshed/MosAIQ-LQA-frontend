@@ -12,7 +12,7 @@ interface ParentLayoutProps {
 
 const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated)
+  const { isAuthenticated, user } = useAppSelector((state) => state.auth)
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen)
@@ -20,6 +20,15 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
 
   // If user is not authenticated, render children without sidebar/header
   if (!isAuthenticated) {
+    return (
+      <div className="h-screen bg-gray-50">
+        {children}
+      </div>
+    )
+  }
+
+  // If user is translator, render without sidebar and header
+  if (user?.role === 'translator') {
     return (
       <div className="h-screen bg-gray-50">
         {children}
