@@ -246,6 +246,28 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
             </div>
           )}
 
+          {/* Always Visible Initiate Job Button */}
+          <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
+            <span className="text-sm text-gray-600 font-medium">Job Actions</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleInitiateJobs}
+              disabled={Object.keys(rowSelection).length === 0 || Object.keys(rowSelection).some(index => {
+                const jobItem = jobs[parseInt(index)]
+                if (!jobItem) return false
+                const isProcessing = processingJobs.has(jobItem.id)
+                const stage = (jobItem.stages || []).find((s:any) => s.status === 'in-progress') || (jobItem.stages || []).find((s:any) => s.status === 'pending')
+                const isAiStage = stage && stage.name?.toLowerCase() === 'ai processing'
+                return isProcessing || isAiStage
+              })}
+              className="gap-2 bg-[#35b083]/10 text-[#35b083] border-[#35b083]/20 hover:bg-[#35b083]/20 hover:text-[#2d9a6f] hover:border-[#35b083]/30 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Brain className="h-4 w-4" />
+              Initiate Job
+            </Button>
+          </div>
+
           {/* Active Filters */}
           {columnFilters.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200">

@@ -6,6 +6,7 @@ import { logout } from '@/store/features/auth/authSlice'
 import { Eye, ArrowLeft, LogOut, ChevronDown, User } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { getMyJobs, MyJob, MyJobsResponse } from '@/services/jobService'
 
 // Sample data structure as requested
 const availableJobs = [
@@ -99,6 +100,12 @@ export default function TranslatorDashboard() {
   const [selectedJob, setSelectedJob] = useState<any>(null)
   const [showDropdown, setShowDropdown] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  
+  // API data state
+  const [availableJobs, setAvailableJobs] = useState<MyJob[]>([])
+  const [completedJobs, setCompletedJobs] = useState<MyJob[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const openJobDetails = (job: any) => {
     setSelectedJob(job)
@@ -125,6 +132,35 @@ export default function TranslatorDashboard() {
     // TODO: Navigate to profile page
     setShowDropdown(false)
   }
+
+  // Fetch my jobs from API
+  const fetchMyJobs = async () => {
+    try {
+      setIsLoading(true)
+      setError(null)
+      
+      const response = await getMyJobs()
+      
+      if (response.success) {
+        setAvailableJobs(response.data.available_jobs)
+        setCompletedJobs(response.data.completed_jobs)
+      } else {
+        setError(response.message || 'Failed to fetch jobs')
+        toast.error('Failed to load jobs')
+      }
+    } catch (error: any) {
+      console.error('Error fetching my jobs:', error)
+      setError('Failed to fetch jobs')
+      toast.error('Failed to load jobs')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Load jobs on component mount
+  useEffect(() => {
+    fetchMyJobs()
+  }, [])
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -307,8 +343,38 @@ export default function TranslatorDashboard() {
           {/* Available Jobs Section */}
           <section>
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Available Jobs</h2>
-            <div className="cards-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[18px]">
-              {availableJobs.map((job) => (
+            {isLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[18px]">
+                {[...Array(3)].map((_, index) => (
+                  <div key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm animate-pulse">
+                    <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                    <div className="h-6 bg-gray-200 rounded mb-3"></div>
+                    <div className="h-4 bg-gray-200 rounded w-20 mb-3"></div>
+                    <div className="space-y-2">
+                      <div className="h-3 bg-gray-200 rounded"></div>
+                      <div className="h-3 bg-gray-200 rounded"></div>
+                      <div className="h-3 bg-gray-200 rounded"></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : error ? (
+              <div className="text-center py-8">
+                <p className="text-red-600 mb-4">{error}</p>
+                <button 
+                  onClick={fetchMyJobs}
+                  className="px-4 py-2 bg-[#2b7a66] text-white rounded-lg hover:bg-[#246b5a] transition-colors"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : availableJobs.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-gray-500">No available jobs at the moment</p>
+              </div>
+            ) : (
+              <div className="cards-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[18px]">
+                {availableJobs.map((job) => (
                 <div 
                   key={job.id} 
                   className="job-card bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200 cursor-pointer relative min-w-[300px]"
@@ -327,51 +393,71 @@ export default function TranslatorDashboard() {
 
                   {/* Project Name */}
                   <p className="text-xs uppercase text-gray-500 font-medium tracking-wide mb-2">
-                    {job.projectName}
+                    {job.project_name}
                   </p>
 
                   {/* Job Title */}
                   <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                    {job.title}
+                    {job.job_name}
                   </h3>
 
                   {/* Language Direction */}
                   <div className="flex items-center gap-2 mb-3">
                     <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
-                      {job.sourceLanguage} → {job.targetLanguage}
+                      {job.source_language} → {job.target_language}
                     </span>
                   </div>
 
                   {/* Job Stage */}
                   <p className="text-sm text-gray-600 mb-3">
-                    Stage: <span className="font-medium text-[#2b7a66]">{job.jobStage}</span>
+                    Stage: <span className="font-medium text-[#2b7a66]">{job.job_stage}</span>
                   </p>
 
                   {/* Stats */}
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Total Segments:</span>
-                      <span className="font-medium text-gray-900">{job.totalSegments}</span>
+                      <span className="font-medium text-gray-900">{job.total_segments}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Completed:</span>
-                      <span className="font-medium text-[#2e7d58]">{job.completedTasks}</span>
+                      <span className="font-medium text-[#2e7d58]">{job.completed_tasks}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Pending:</span>
-                      <span className="font-medium text-[#f2c94c]">{job.pendingTasks}</span>
+                      <span className="font-medium text-[#f2c94c]">{job.pending_tasks}</span>
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Completed Jobs Section */}
           <section>
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Completed Jobs</h2>
-            <div className="completed-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[18px]">
-              {completedJobs.map((job) => (
+            {isLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[18px]">
+                {[...Array(4)].map((_, index) => (
+                  <div key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm animate-pulse">
+                    <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                    <div className="h-5 bg-gray-200 rounded mb-3"></div>
+                    <div className="h-4 bg-gray-200 rounded w-16 mb-3"></div>
+                    <div className="space-y-2">
+                      <div className="h-3 bg-gray-200 rounded"></div>
+                      <div className="h-3 bg-gray-200 rounded"></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : completedJobs.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-gray-500">No completed jobs yet</p>
+              </div>
+            ) : (
+              <div className="completed-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[18px]">
+                {completedJobs.map((job) => (
                 <div 
                   key={job.id} 
                   className="completed-card bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200 cursor-pointer relative min-w-[220px]"
@@ -381,18 +467,18 @@ export default function TranslatorDashboard() {
 
                   {/* Project Name */}
                   <p className="text-xs uppercase text-gray-500 font-medium tracking-wide mb-2">
-                    {job.projectName}
+                    {job.project_name}
                   </p>
 
                   {/* Job Title */}
                   <h3 className="text-base font-semibold text-gray-900 mb-3">
-                    {job.title}
+                    {job.job_name}
                   </h3>
 
                   {/* Language Direction */}
                   <div className="flex items-center gap-2 mb-3">
                     <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
-                      {job.sourceLanguage} → {job.targetLanguage}
+                      {job.source_language} → {job.target_language}
                     </span>
                   </div>
 
@@ -400,16 +486,17 @@ export default function TranslatorDashboard() {
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Total:</span>
-                      <span className="font-medium text-gray-900">{job.totalSegments}</span>
+                      <span className="font-medium text-gray-900">{job.total_segments}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Completed:</span>
-                      <span className="font-medium text-[#2e7d58]">{job.completedTasks}</span>
+                      <span className="font-medium text-[#2e7d58]">{job.completed_tasks}</span>
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       </div>

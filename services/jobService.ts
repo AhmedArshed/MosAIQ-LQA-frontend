@@ -598,6 +598,63 @@ export async function submitFirstReviewAction(jobId: number, payload: FirstRevie
   }
 }
 
+// My Jobs API for Translator Dashboard
+export interface MyJob {
+  id: number
+  job_name: string
+  project_name: string
+  source_language: string
+  target_language: string
+  job_stage: string
+  total_segments: number
+  completed_tasks: number
+  pending_tasks: number
+  status: 'available' | 'completed' | 'in_progress'
+  created_at: string
+  updated_at: string
+}
+
+export interface MyJobsResponse {
+  success: boolean
+  data: {
+    available_jobs: MyJob[]
+    completed_jobs: MyJob[]
+  }
+  message?: string
+}
+
+export async function getMyJobs(): Promise<MyJobsResponse> {
+  try {
+    const response = await apiRequest('/lqa/my-jobs/', 'GET') as any
+    console.log('My Jobs API response:', response)
+    
+    return {
+      success: true,
+      data: {
+        available_jobs: response.available_jobs || [],
+        completed_jobs: response.completed_jobs || []
+      }
+    }
+  } catch (error: any) {
+    console.error('Error fetching my jobs:', error)
+    
+    let errorMessage = 'Failed to fetch jobs'
+    if (error && typeof error === 'object') {
+      if (error.message) {
+        errorMessage = error.message
+      } else if (error.status) {
+        errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+      }
+    }
+    
+    return {
+      success: false,
+      data: { available_jobs: [], completed_jobs: [] },
+      message: errorMessage
+    }
+  }
+}
+
 // LQA Accept API
 export type LqaAcceptPayload = {
   ai_processing_result_id: number

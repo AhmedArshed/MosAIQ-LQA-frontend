@@ -6,6 +6,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { loginSuccess } from '@/store/features/auth/authSlice'
 import { login, fetchUserInfo } from '@/services/authService'
 import { CustomToaster, errorNotify, successNotify } from '@/components/CustomToaster'
+import { toast } from 'sonner'
 import { getUserFriendlyMessage, isNetworkError, getRetryMessage } from '@/lib/errorUtils'
 
 export default function LoginPage() {

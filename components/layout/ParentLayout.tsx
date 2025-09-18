@@ -40,7 +40,7 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
     <div className="flex h-screen bg-gray-50">
       {/* Sidebar */}
       <div 
-        className={`transition-all duration-300 ease-in-out ${
+        className={`fixed left-0 top-0 h-screen z-40 transition-all duration-300 ease-in-out ${
           sidebarOpen 
             ? 'w-64' 
             : 'w-16'
@@ -50,7 +50,9 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
       </div>
 
       {/* Main content area */}
-      <div className="flex flex-col flex-1 transition-all duration-300 ease-in-out">
+      <div className={`flex flex-col flex-1 transition-all duration-300 ease-in-out ${
+        sidebarOpen ? 'ml-64' : 'ml-16'
+      }`}>
         {/* Header */}
         <AppHeader onToggleSidebar={toggleSidebar} title={title} />
 

@@ -93,10 +93,10 @@ function DashboardPage() {
               ))
             ) : (
               firstRowCards.map((stat, index) => (
-                <Card key={index} className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-0 shadow-sm">
+                <div key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 cursor-pointer relative">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <span className="material-icons-round text-blue-600 text-xl">
+                    <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
+                      <span className="material-icons-round text-emerald-700 text-xl">
                         {stat.icon}
                       </span>
                     </div>
@@ -105,7 +105,7 @@ function DashboardPage() {
                       <p className="text-sm text-gray-600">{stat.title}</p>
                     </div>
                   </div>
-                </Card>
+                </div>
               ))
             )}
           </div>
@@ -116,7 +116,7 @@ function DashboardPage() {
         {/* Recent Projects and Users */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Recent Projects */}
-          <Card className="p-6 hover:shadow-lg transition-all duration-200 overflow-hidden relative group">
+          <div className="bg-white border border-gray-200 rounded-[14px] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 cursor-pointer relative overflow-hidden group">
             <div className="absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity duration-200" 
               style={{
                 background: 'linear-gradient(135deg, #35b083 0%, transparent 100%)'
@@ -166,7 +166,7 @@ function DashboardPage() {
                 </div>
               ))}
             </div>
-          </Card>
+          </div>
 
           {/* Recent Users */}
           <Card className="p-6 hover:shadow-lg transition-all duration-200 overflow-hidden relative group">

@@ -214,6 +214,8 @@ export function ProjectDetails({ project, onBack }: ProjectDetailsProps) {
   const handleJobSubmit = (jobData: any) => {
     console.log("Job created:", jobData)
     setShowJobCreation(false)
+    // Redirect to jobs table page after successful job creation
+    window.location.href = `/projects/${project.id}`
   }
 
   const handleJobClick = (job: any) => {

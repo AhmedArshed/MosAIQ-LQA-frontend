@@ -17,6 +17,8 @@ const Page = () => {
 
     const handleJobSubmit = (jobData: any) => {
         console.log("Job created:", jobData)
+        // Redirect to jobs table page after successful job creation
+        window.location.href = `/projects/${params.id}`
     }
 
     useEffect(() => {
