@@ -91,3 +91,37 @@ export async function apiRequest<T>(
     }
   }
 }
+
+// Blob download helper that includes the same auth/headers behavior
+export async function apiRequestBlob(
+  url: string,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  data?: any,
+  token?: string
+): Promise<Blob> {
+  const customToken =
+    token ||
+    store.getState().auth.token
+
+  const isFormData = typeof window !== 'undefined' && data instanceof FormData;
+  const headers: Record<string, string> = {
+    ...(customToken && { Authorization: `Bearer ${customToken}` }),
+  };
+  if (!isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const isAbsolute = /^https?:\/\//i.test(url)
+  const finalUrl = isAbsolute ? url : `${API_BASE_URL}${url}`
+  const res = await fetch(finalUrl, {
+    method,
+    credentials: 'include',
+    headers,
+    body: data ? (isFormData ? data : JSON.stringify(data)) : undefined,
+  })
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new Error(text || 'API Error')
+  }
+  return res.blob()
+}

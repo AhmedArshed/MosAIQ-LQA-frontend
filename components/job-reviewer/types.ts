@@ -20,6 +20,7 @@ export interface JobReviewerProps {
   jobId: string
   jobName: string
   fileName: string
+  initialSegmentOrder?: string
 }
 
 export interface TbMatch {

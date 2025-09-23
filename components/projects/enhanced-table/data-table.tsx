@@ -33,6 +33,7 @@ interface DataTableProps<TData, TValue> {
   pageSize?: number
   defaultShowFilters?: boolean
   manualFiltering?: boolean
+  emptyMessage?: string
 }
 
 export function DataTable<TData, TValue>({
@@ -45,6 +46,7 @@ export function DataTable<TData, TValue>({
   pageSize = 10,
   defaultShowFilters = false,
   manualFiltering = false,
+  emptyMessage = 'No results found',
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
@@ -314,7 +316,16 @@ export function DataTable<TData, TValue>({
             ))}
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {table.getRowModel().rows.map((row) => (
+            {table.getRowModel().rows.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={table.getAllLeafColumns().length + 1}
+                  className="px-4 py-8 text-sm text-gray-500 text-center"
+                >
+                  {emptyMessage}
+                </td>
+              </tr>
+            ) : table.getRowModel().rows.map((row) => (
               <tr
                 key={row.id}
                 className={`hover:bg-gray-50 transition-colors duration-150 ${row.getIsSelected() ? 'bg-gray-50' : ''}`}

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
@@ -38,7 +38,7 @@ interface FileDataResponse {
   }
 }
 
-export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
+export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrder }: JobReviewerProps & { initialSegmentOrder?: string }) {
   const router = useRouter()
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0)
   const [isEditMode, setIsEditMode] = useState(false)
@@ -304,6 +304,27 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     }
   }, [isMounted, jobId])
 
+  // When results are loaded and URL specifies a segment, jump to that segment
+  useEffect(() => {
+    if (!initialSegmentOrder) return
+    const targetOrder = Number(initialSegmentOrder)
+    if (Number.isNaN(targetOrder)) return
+    if (translatorResults.length === 0) return
+    // Guard to avoid repeated fetch loops when array updates
+    const jumpedRef = (TranslatorReviewer as any)._jumpedOnceRef as React.MutableRefObject<boolean> | undefined
+    if (!jumpedRef) {
+      ;(TranslatorReviewer as any)._jumpedOnceRef = { current: false }
+    }
+    const guard = (TranslatorReviewer as any)._jumpedOnceRef as React.MutableRefObject<boolean>
+    if (guard.current) return
+    const index = translatorResults.findIndex(seg => seg.segment_order === targetOrder)
+    if (index >= 0) {
+      guard.current = true
+      setCurrentSegmentIndex(index)
+      fetchTranslatorSegment(targetOrder)
+    }
+  }, [initialSegmentOrder, translatorResults])
+
 
   useEffect(() => {
     if (currentSegment) {
@@ -475,15 +496,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
 
   const handleSegmentSelect = (segmentId: string) => {
     const segments = translatorResults
-    const segmentIndex = segments.findIndex(seg => {
-      // Handle both API data and mock data
-      if ('segment_order' in seg) {
-        return seg.segment_order?.toString() === segmentId
-      } else if ('segmentId' in seg) {
-        return seg.segmentId === segmentId
-      }
-      return false
-    })
+    const segmentIndex = segments.findIndex(seg => (seg.segment_order?.toString() || '') === segmentId)
     if (segmentIndex !== -1) {
       setCurrentSegmentIndex(segmentIndex)
     }
@@ -596,7 +609,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
           <div className="flex-1 p-2 overflow-hidden">
             <div className="max-w-full mx-auto h-full flex flex-col space-y-3 px-2">
               {/* No segments available message */}
-              {translatorResults.length === 0 && !isLoadingResults && (
+              {translatorResults.length === 0 && !isLoading && (
                 <div className="flex-1 flex items-center justify-center">
                   <div className="text-center py-12">
                     <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">

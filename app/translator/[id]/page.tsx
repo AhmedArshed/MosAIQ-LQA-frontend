@@ -1,7 +1,7 @@
 "use client"
 
 import { TranslatorReviewer } from '@/components/job-reviewer/TranslatorReviewer'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { CustomToaster } from "@/components/CustomToaster"
@@ -10,6 +10,7 @@ import { useAppSelector } from '@/store/hooks'
 export default function TranslatorReviewPage() {
   const params = useParams()
   const jobId = params.id as string
+  const searchParams = useSearchParams()
   const pathname = usePathname()
   const router = useRouter()
   const { isAuthenticated, token } = useAppSelector((state) => state.auth)
@@ -55,6 +56,7 @@ export default function TranslatorReviewPage() {
           jobId={jobData.jobId}
           jobName={jobData.jobName}
           fileName={jobData.fileName}
+          initialSegmentOrder={searchParams.get('segment') || undefined}
         />
       </div>
     </>

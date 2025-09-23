@@ -1,4 +1,4 @@
-import { apiRequest } from './api'
+import { apiRequest, apiRequestBlob } from './api'
 
 // Job Current Status API
 export interface JobCurrentStatus {
@@ -34,27 +34,46 @@ export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrent
     // Handle the actual API response structure
     let data: JobCurrentStatus[] = []
     
-    if (response.success && response.data && response.data.jobs) {
-      // Transform the API response to match our expected format
+    if (response?.success && response?.data && response?.data?.jobs) {
+      // Multi-job variant: data.jobs
       data = response.data.jobs.map((job: any) => {
-        // Transform all_stages object to array format
         const stages = Object.values(job.all_stages).map((stage: any) => ({
           name: stage.stage_name,
           status: stage.status,
-          totalTasks: 1, // Default value since API doesn't provide this
+          totalTasks: 1,
           completedTasks: stage.status === 'completed' ? 1 : 0,
-          agents: [] // Default empty array since API doesn't provide this
+          agents: []
         }))
-        
         return {
           id: job.job_id,
           name: job.job_name,
           status: job.overall_status,
-          stages: stages,
-          progress: job.workflow_progress.percentage,
+          stages,
+          progress: job.workflow_progress?.percentage ?? 0,
           updated_at: new Date().toISOString()
         }
       })
+    } else if (response?.success && response?.data && response?.data?.all_stages) {
+      // Single-job variant: data is a single job object
+      const job = response.data
+      const stages = Object.values(job.all_stages).map((stage: any) => ({
+        name: stage.stage_name,
+        status: stage.status,
+        totalTasks: 1,
+        completedTasks: stage.status === 'completed' ? 1 : 0,
+        agents: []
+      }))
+      data = [{
+        id: job.job_id,
+        name: job.job_name,
+        status: job.overall_status,
+        stages,
+        progress: job.workflow_progress?.percentage ?? 0,
+        updated_at: new Date().toISOString()
+      }]
+    } else if (Array.isArray(response)) {
+      // Already normalized array
+      data = response as JobCurrentStatus[]
     }
     
     console.log('Transformed data:', data)
@@ -444,6 +463,64 @@ export async function getJobStats(): Promise<{
 }> {
   return apiRequest('/jobs/stats/', 'GET')
 }
+// Job download API
+export async function downloadJobFile(jobId: number, fileType: 'original' | 'ai_processed' | 'first_review_processed' | 'translator_processed' | 'reviewer2_processed' | 'arbitrator_processed' = 'original', token?: string): Promise<Blob> {
+  const url = `/lqa/jobs/${jobId}/download/`
+  return apiRequestBlob(url, 'POST', { file_type: fileType }, token)
+}
+
+// Processing Statistics API
+export type ProcessingSource = 'ai_processing' | 'first_reviewer' | 'translator' | 'reviewer2' | 'arbitrator'
+
+export interface ProcessingStatisticsResponse {
+  success: boolean
+  data?: any
+  message?: string
+}
+
+export async function getProcessingStatistics(jobId: number, source: ProcessingSource): Promise<ProcessingStatisticsResponse> {
+  try {
+    const query = new URLSearchParams({ source })
+    const res = await apiRequest(`/lqa/jobs/${jobId}/processing-statistics/?${query.toString()}`, 'GET') as any
+    return { success: true, data: res }
+  } catch (error: any) {
+    let message = 'Failed to fetch processing statistics'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+// Download scorecard for a stage
+export async function downloadScorecard(jobId: number, source: ProcessingSource, token?: string): Promise<Blob> {
+  const url = `/lqa/jobs/${jobId}/download/`
+  // Assuming backend accepts file_type: 'scorecard' and source
+  return apiRequestBlob(url, 'POST', { file_type: 'scorecard', source }, token)
+}
+
+// Job file details metadata
+export interface JobFileDetailsResponse {
+  success: boolean
+  data?: any
+  message?: string
+}
+
+export async function getJobFileDetails(jobId: number): Promise<JobFileDetailsResponse> {
+  try {
+    const response = await apiRequest(`/lqa/jobs/${jobId}/file-details/`, 'GET') as any
+    return { success: true, data: response }
+  } catch (error: any) {
+    let message = 'Failed to fetch job file details'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
 
 // TB Matches API
 export type TbMatch = {
@@ -963,8 +1040,8 @@ export async function getTranslatorSegment(jobId: number, segmentOrder: number):
     // If still nothing, return not found with message
     return { success: false, data: null, message: `Segment ${segmentOrder} not found for job ${jobId}` }
   } catch (error: any) {
-    console.error(`Error fetching translator segment for job ${jobId}, segment ${segmentOrder}:`)
-    console.error('Error object:', error)
+    console.warn(`Error fetching translator segment for job ${jobId}, segment ${segmentOrder}:`)
+    console.warn('Error object:', error)
     
     let errorMessage = `Failed to fetch translator segment for job ${jobId}, segment ${segmentOrder}`
     

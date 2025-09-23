@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 import { getMyJobs, getMyCompletedJobs, getTranslatorResults, getTranslatorFilters, TranslatorResult, MyJob, MyJobsResponse } from '@/services/jobService'
 import { DataTable } from '@/components/projects/enhanced-table/data-table'
 import { completedJobColumns, CompletedJobRow } from './completed-jobs-columns'
-import { translatorSegmentColumns } from './translator-segments-columns'
+import { getTranslatorSegmentColumns } from './translator-segments-columns'
 
 // Sample data structure as requested
 const availableJobs = [
@@ -317,57 +317,54 @@ export default function TranslatorDashboard() {
         <div className="pt-32 px-6">
           <div className="w-[65%] mx-auto">
             <div className="details-screen">
-              <div className="rounded-lg border bg-white overflow-hidden">
-                {isLoadingResults ? (
-                  <div className="p-4">
-                    <div className="animate-pulse space-y-2">
-                      {[...Array(6)].map((_, i) => (
-                        <div key={i} className="h-10 bg-gray-100 rounded" />
-                      ))}
+              {/* Completion banner outside the table card */}
+              {(() => {
+                const allCompleted = translatorRows.length > 0 && translatorRows.every(r => (r.segment_status || '').toLowerCase() === 'completed')
+                return (
+                  <div className="mb-3">
+                    <div className="w-full rounded-2xl border border-blue-100 bg-blue-50/70">
+                      <div className="flex items-center justify-between gap-4 px-6 py-5">
+                        <div className="flex items-start gap-3">
+                          <div className={`mt-0.5 flex h-6 w-6 items-center justify-center rounded-full border ${allCompleted ? 'bg-blue-500/10 border-blue-300 text-blue-600' : 'bg-gray-100 border-gray-200 text-gray-500'}`}>
+                            <CheckCircle2 className="h-4 w-4" />
+                          </div>
+                          <div>
+                            <div className={`text-sm font-semibold ${allCompleted ? 'text-blue-700' : 'text-gray-700'}`}>All Tasks Completed Successfully!</div>
+                            <div className="text-xs text-blue-600/80">Ready to move to the next stage? Once confirmed, tasks cannot be edited.</div>
+                          </div>
+                        </div>
+                        <button
+                          className={`shrink-0 rounded-lg px-2.5 py-1 text-sm font-medium transition-colors ${allCompleted ? 'bg-[#2563eb] text-white hover:bg-[#1d4ed8]' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}`}
+                          disabled={!allCompleted}
+                          title={allCompleted ? '' : 'Please complete all segments before submitting this stage'}
+                        >
+                          Confirm & Move to Next Stage
+                        </button>
+                      </div>
                     </div>
                   </div>
-                ) : resultsError ? (
-                  <div className="p-4 text-sm text-red-600">{resultsError}</div>
-                ) : translatorRows.length === 0 ? (
-                  <div className="p-4 text-sm text-gray-500">No segments found</div>
-                ) : (
-                  <DataTable
-                    columns={translatorSegmentColumns}
-                    data={translatorRows}
-                    totalItems={segmentsTotal}
-                    currentPage={segmentsPage}
-                    pageSize={segmentsPageSize}
-                    defaultShowFilters={true}
-                    manualFiltering={true}
-                    onPaginationChange={(page, size) => {
-                      setSegmentsPage(page)
-                      setSegmentsPageSize(size)
-                    }}
-                    onFiltersChange={(filters) => {
-                      setSegmentsPage(1) // reset to first page when filters change
-                      setSegmentsFilters(filters)
-                    }}
-                  />
-                )}
-              </div>
-              {/* Submit Stage Button */}
-              <div className="flex justify-end mt-4">
-                {(() => {
-                  const allCompleted = translatorRows.length > 0 && translatorRows.every(r => (r.segment_status || '').toLowerCase() === 'completed')
-                  return (
-                    <button
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                        allCompleted
-                          ? 'bg-[#2b7a66] text-white hover:bg-[#246b5a]'
-                          : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                      }`}
-                      disabled={!allCompleted}
-                      title={allCompleted ? '' : 'Please complete all segments before submitting this stage'}
-                    >
-                      Submit Stage
-                    </button>
-                  )
-                })()}
+                )
+              })()}
+
+              <div className="rounded-lg border bg-white overflow-hidden">
+                <DataTable
+                  columns={getTranslatorSegmentColumns(Number(selectedJob.id))}
+                  data={translatorRows}
+                  totalItems={segmentsTotal}
+                  currentPage={segmentsPage}
+                  pageSize={segmentsPageSize}
+                  defaultShowFilters={false}
+                  manualFiltering={true}
+                  emptyMessage={resultsError ? resultsError : (isLoadingResults ? 'Loading...' : 'No segments found')}
+                  onPaginationChange={(page, size) => {
+                    setSegmentsPage(page)
+                    setSegmentsPageSize(size)
+                  }}
+                  onFiltersChange={(filters) => {
+                    setSegmentsPage(1)
+                    setSegmentsFilters(filters)
+                  }}
+                />
               </div>
             </div>
           </div>
