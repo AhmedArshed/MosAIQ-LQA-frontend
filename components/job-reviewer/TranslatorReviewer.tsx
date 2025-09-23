@@ -24,7 +24,6 @@ import { filterFileData } from '@/services/jobService'
 
 // Import types and utilities
 import { JobReviewerProps, Segment, ContextData } from './types'
-import { MOCK_SEGMENT_DATA, MOCK_CORPUS_DATA, MOCK_TB_MATCHES } from './constants'
 import { filterContextData, getKeyboardShortcuts } from './utils'
 
 // FileDataResponse for context API
@@ -113,8 +112,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     return transformed
   }
 
-  const currentSegment = transformToSegment(translatorResults[currentSegmentIndex]) || MOCK_SEGMENT_DATA[currentSegmentIndex]
-  const isUsingMockData = translatorResults.length === 0 || !translatorResults[currentSegmentIndex]
+  const currentSegment = translatorResults.length > 0 ? transformToSegment(translatorResults[currentSegmentIndex]) : null
   
   // Debug logging
   console.log('TranslatorReviewer Debug:', {
@@ -122,7 +120,6 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     currentSegmentIndex,
     currentSegment,
     rawApiData: translatorResults[currentSegmentIndex],
-    isUsingMockData,
     translatorResultsLength: translatorResults.length
   })
 
@@ -133,11 +130,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         source: item.source_text,
         target: item.target_text
       }))
-    : filterContextData(MOCK_CORPUS_DATA, sourceFilter, targetFilter).map((row, index) => ({
-        id: row[0] || `mock-${index}`,
-    source: row[1],
-    target: row[2]
-  }))
+    : []
 
   // API fetch functions
   const fetchTranslatorResults = async () => {
@@ -360,9 +353,9 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       setComment("")
       
       // Move to next segment
-      const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+      const totalSegments = translatorResults.length
       if (currentSegmentIndex < totalSegments - 1) {
-        setCurrentSegmentIndex(prev => prev + 1)
+      setCurrentSegmentIndex(prev => prev + 1)
       }
     }
   }
@@ -384,7 +377,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       setComment("")
       
       // Move to next segment
-      const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+      const totalSegments = translatorResults.length
       if (currentSegmentIndex < totalSegments - 1) {
         setCurrentSegmentIndex(prev => prev + 1)
       }
@@ -440,10 +433,10 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       // Clear comment field for next segment
       setComment("")
       
-      setIsEditMode(false)
-      setHasChanges(false)
+    setIsEditMode(false)
+    setHasChanges(false)
       
-      const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+      const totalSegments = translatorResults.length
       if (currentSegmentIndex < totalSegments - 1) {
         setCurrentSegmentIndex(prev => prev + 1)
       }
@@ -481,7 +474,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   }
 
   const handleSegmentSelect = (segmentId: string) => {
-    const segments = translatorResults.length > 0 ? translatorResults : MOCK_SEGMENT_DATA
+    const segments = translatorResults
     const segmentIndex = segments.findIndex(seg => {
       // Handle both API data and mock data
       if ('segment_order' in seg) {
@@ -510,7 +503,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
 
   // Keyboard shortcuts
   useEffect(() => {
-    const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+    const totalSegments = translatorResults.length
     const handleKeyDown = getKeyboardShortcuts(
       currentSegmentIndex,
       totalSegments,
@@ -564,7 +557,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         <TbMatchesDrawer
           isOpen={showTbMatchesDrawer}
           onClose={() => setShowTbMatchesDrawer(false)}
-          tbMatches={tbMatches.length > 0 ? tbMatches : MOCK_TB_MATCHES}
+          tbMatches={tbMatches}
         />
 
         {/* Main Content */}
@@ -573,7 +566,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
             fileName={fileName}
             currentSegment={currentSegment}
             currentSegmentIndex={currentSegmentIndex}
-            totalSegments={translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length}
+            totalSegments={translatorResults.length}
             onPrevious={() => {
               const newIndex = Math.max(0, currentSegmentIndex - 1)
               setCurrentSegmentIndex(newIndex)
@@ -586,7 +579,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
               }
             }}
             onNext={() => {
-              const totalSegments = translatorResults.length > 0 ? translatorResults.length : MOCK_SEGMENT_DATA.length
+              const totalSegments = translatorResults.length
               const newIndex = Math.min(totalSegments - 1, currentSegmentIndex + 1)
               setCurrentSegmentIndex(newIndex)
               const segment = translatorResults[newIndex]
@@ -602,19 +595,32 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
 
           <div className="flex-1 p-2 overflow-hidden">
             <div className="max-w-full mx-auto h-full flex flex-col space-y-3 px-2">
-              {/* Debug indicator */}
-              {isUsingMockData && (
-                <div className="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-2 rounded-md text-sm">
-                  ⚠️ Using mock data - API data not available
-                  <button 
-                    onClick={fetchTranslatorResults}
-                    className="ml-2 bg-blue-500 text-white px-2 py-1 rounded text-xs"
-                  >
-                    Retry API
-                  </button>
+              {/* No segments available message */}
+              {translatorResults.length === 0 && !isLoadingResults && (
+                <div className="flex-1 flex items-center justify-center">
+                  <div className="text-center py-12">
+                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                    </div>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Segments Available</h3>
+                    <p className="text-sm text-gray-500 mb-4">
+                      There are no segments available for translation in this job.
+                    </p>
+                    <button 
+                      onClick={fetchTranslatorResults}
+                      className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                    >
+                      Retry Loading
+                    </button>
+                  </div>
                 </div>
               )}
               
+              {/* Show main content only when segments are available */}
+              {translatorResults.length > 0 && (
+                <>
               <DrawerToggle
                 showContextDrawer={showContextDrawer}
                 showTbMatchesDrawer={showTbMatchesDrawer}
@@ -622,7 +628,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                 onToggleTbMatches={() => setShowTbMatchesDrawer(!showTbMatchesDrawer)}
               />
 
-              <div className="flex-1 overflow-y-auto space-y-3 relative">
+                  <div className="flex-1 overflow-y-auto space-y-3 relative">
                 {/* Loading overlay for individual segment */}
                 {isLoadingSegment && (
                   <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center z-10 rounded-lg">
@@ -707,6 +713,8 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                 onRejected={handleReject}
                 onUndo={handleUndo}
               />
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -722,14 +730,10 @@ export function TranslatorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         <TbMatchesDialog
           isOpen={showTbMatchesDialog}
           onClose={() => setShowTbMatchesDialog(false)}
-          tbMatches={tbMatches.length > 0 ? tbMatches.map(match => ({
+          tbMatches={tbMatches.map(match => ({
             src: match.source,
             trg: match.target,
             score: match.score || 0.95
-          })) : MOCK_TB_MATCHES.map(match => ({
-            src: match.source,
-            trg: match.target,
-            score: 0.95
           }))}
         />
       </div>

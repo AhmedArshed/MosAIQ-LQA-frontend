@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
 import { X, Filter as FilterIcon, Trash2 } from 'lucide-react'
-import { TextFilter, DateRangeFilter, StatusFilter, LanguageFilter } from './filters'
+import { TextFilter, NumberFilter, DateRangeFilter, StatusFilter, LanguageFilter, ActionFilter, SegmentStatusFilter } from './filters'
 import { ConfirmationModal } from './confirmation-modal'
 import { EditModal } from './edit-modal'
 import { ActionButtons } from './action-buttons'
@@ -27,22 +27,28 @@ interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
   onPaginationChange?: (page: number, pageSize: number) => void
+  onFiltersChange?: (filters: { id: string; value: any }[]) => void
   totalItems?: number
   currentPage?: number
   pageSize?: number
+  defaultShowFilters?: boolean
+  manualFiltering?: boolean
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
   onPaginationChange,
+  onFiltersChange,
   totalItems,
   currentPage = 1,
   pageSize = 10,
+  defaultShowFilters = false,
+  manualFiltering = false,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-  const [showFilters, setShowFilters] = useState(false)
+  const [showFilters, setShowFilters] = useState(defaultShowFilters)
   const [rowSelection, setRowSelection] = useState({})
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
@@ -55,8 +61,18 @@ export function DataTable<TData, TValue>({
     getCoreRowModel: getCoreRowModel(),
     onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
-    onColumnFiltersChange: setColumnFilters,
-    getFilteredRowModel: getFilteredRowModel(),
+    onColumnFiltersChange: (updater) => {
+      // Update internal state
+      // @ts-ignore - updater can be function or value
+      const next = typeof updater === 'function' ? updater(columnFilters) : updater
+      setColumnFilters(next)
+      // Notify parent for manual server-side filtering
+      if (manualFiltering && onFiltersChange) {
+        const simple = (next as ColumnFiltersState).map((f: any) => ({ id: f.id, value: f.value }))
+        onFiltersChange(simple)
+      }
+    },
+    ...(manualFiltering ? {} : { getFilteredRowModel: getFilteredRowModel() }),
     getPaginationRowModel: getPaginationRowModel(),
     state: {
       sorting,
@@ -75,14 +91,25 @@ export function DataTable<TData, TValue>({
     table.setPageIndex(currentPage - 1)
   }, [table, currentPage, pageSize])
 
+  // Sync defaultShowFilters when it changes
+  useEffect(() => {
+    setShowFilters(defaultShowFilters)
+  }, [defaultShowFilters])
+
   const renderColumnFilter = (column: any) => {
     const columnId = column.id as string
 
     switch (columnId) {
       case 'created_at':
         return <DateRangeFilter column={column} table={table} />
+      case 'segment_order':
+        return <NumberFilter column={column} table={table} />
       case 'status':
         return <StatusFilter column={column} table={table} />
+      case 'action':
+        return <ActionFilter column={column} table={table} />
+      case 'segment_status':
+        return <SegmentStatusFilter column={column} table={table} />
       case 'source_languages':
         return <LanguageFilter column={column} table={table} />
       default:
@@ -90,7 +117,7 @@ export function DataTable<TData, TValue>({
     }
   }
 
-  const selectedRows = table.getFilteredSelectedRowModel().rows
+  const selectedRows = (manualFiltering ? table.getSelectedRowModel().rows : table.getFilteredSelectedRowModel().rows)
   const hasSelectedRows = selectedRows.length > 0
 
   const handleEdit = (project: any) => {

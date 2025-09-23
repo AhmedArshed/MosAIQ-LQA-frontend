@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { loginSuccess } from '@/store/features/auth/authSlice'
+import { loginSuccess, hydrateAuth } from '@/store/features/auth/authSlice'
 import { login, fetchUserInfo } from '@/services/authService'
 import { CustomToaster, errorNotify, successNotify } from '@/components/CustomToaster'
 import { toast } from 'sonner'
@@ -29,6 +29,11 @@ export default function LoginPage() {
     setPassword(e.target.value)
     if (error) setError('')
   }
+
+  // Ensure hydration from localStorage on mount (supports refresh/new tabs)
+  useEffect(() => {
+    dispatch(hydrateAuth())
+  }, [dispatch])
 
   // Redirect if user is already authenticated
   useEffect(() => {

@@ -46,3 +46,46 @@ export async function fetchUserInfo(token: string): Promise<UserInfoResponse> {
 export async function logout(refresh: string, token: string): Promise<void> {
   return apiRequest('/logout/', 'POST', { refresh: refresh }, token)
 }
+
+// Setup Password API
+export type PasswordSetupPayload = {
+  token: string
+  password: string
+  confirm_password: string
+}
+
+export type PasswordSetupResponse = {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function setupPassword(payload: PasswordSetupPayload): Promise<PasswordSetupResponse> {
+  try {
+    const response = await apiRequest('/users/setup-password/', 'POST', payload) as any
+    
+    return {
+      success: true,
+      data: response,
+      message: response.message || 'Password setup successfully'
+    }
+  } catch (error: any) {
+    console.error('Error setting up password:', error)
+    
+    let errorMessage = 'Failed to set up password'
+    if (error && typeof error === 'object') {
+      if (error.message) {
+        errorMessage = error.message
+      } else if (error.status) {
+        errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+      } else if (error.payload?.detail) {
+        errorMessage = error.payload.detail
+      }
+    }
+    
+    return {
+      success: false,
+      message: errorMessage
+    }
+  }
+}

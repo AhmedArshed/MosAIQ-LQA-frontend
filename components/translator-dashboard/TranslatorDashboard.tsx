@@ -3,10 +3,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAppSelector, useAppDispatch } from '@/store/hooks'
 import { logout } from '@/store/features/auth/authSlice'
-import { Eye, ArrowLeft, LogOut, ChevronDown, User } from 'lucide-react'
+import { Eye, ArrowLeft, LogOut, ChevronDown, User, FileText, CheckCircle2, Clock } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { getMyJobs, MyJob, MyJobsResponse } from '@/services/jobService'
+import { getMyJobs, getMyCompletedJobs, getTranslatorResults, getTranslatorFilters, TranslatorResult, MyJob, MyJobsResponse } from '@/services/jobService'
+import { DataTable } from '@/components/projects/enhanced-table/data-table'
+import { completedJobColumns, CompletedJobRow } from './completed-jobs-columns'
+import { translatorSegmentColumns } from './translator-segments-columns'
 
 // Sample data structure as requested
 const availableJobs = [
@@ -106,6 +109,15 @@ export default function TranslatorDashboard() {
   const [completedJobs, setCompletedJobs] = useState<MyJob[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Translator segments for selected job
+  const [translatorRows, setTranslatorRows] = useState<TranslatorResult[]>([])
+  const [isLoadingResults, setIsLoadingResults] = useState(false)
+  const [resultsError, setResultsError] = useState<string | null>(null)
+  // Server-side filters & pagination state for translator segments table
+  const [segmentsPage, setSegmentsPage] = useState(1)
+  const [segmentsPageSize, setSegmentsPageSize] = useState(20)
+  const [segmentsTotal, setSegmentsTotal] = useState(0)
+  const [segmentsFilters, setSegmentsFilters] = useState<{ id: string; value: any }[]>([])
 
   const openJobDetails = (job: any) => {
     setSelectedJob(job)
@@ -139,14 +151,21 @@ export default function TranslatorDashboard() {
       setIsLoading(true)
       setError(null)
       
-      const response = await getMyJobs()
-      
-      if (response.success) {
-        setAvailableJobs(response.data.available_jobs)
-        setCompletedJobs(response.data.completed_jobs)
+      const [respAvailable, respCompleted] = await Promise.all([
+        getMyJobs(),
+        getMyCompletedJobs(),
+      ])
+
+      if (respAvailable.success) {
+        setAvailableJobs(respAvailable.data.available_jobs)
       } else {
-        setError(response.message || 'Failed to fetch jobs')
-        toast.error('Failed to load jobs')
+        setAvailableJobs([])
+      }
+
+      if (respCompleted.success) {
+        setCompletedJobs(respCompleted.data)
+      } else {
+        setCompletedJobs([])
       }
     } catch (error: any) {
       console.error('Error fetching my jobs:', error)
@@ -161,6 +180,63 @@ export default function TranslatorDashboard() {
   useEffect(() => {
     fetchMyJobs()
   }, [])
+
+  // Load translator segments with server-side filters & pagination
+  useEffect(() => {
+    const loadSegments = async () => {
+      if (!selectedJob?.id) {
+        setTranslatorRows([])
+        setSegmentsTotal(0)
+        return
+      }
+      try {
+        setIsLoadingResults(true)
+        setResultsError(null)
+
+        // Map UI filters to API params
+        let segment_order: number | undefined
+        let segment_status: 'pending' | 'completed' | undefined
+        let source_text: string | undefined
+        let action: 'accept' | 'reject' | 'edit' | 'pending' | undefined
+
+        segmentsFilters.forEach((f) => {
+          if (f.id === 'segment_order' && f.value) segment_order = Number(f.value)
+          if (f.id === 'segment_status' && f.value) segment_status = f.value
+          if (f.id === 'source_text' && f.value) source_text = String(f.value)
+          if (f.id === 'action' && f.value) action = f.value
+        })
+
+        const res = await getTranslatorFilters(Number(selectedJob.id), {
+          segment_order,
+          segment_status,
+          source_text,
+          action,
+          page: segmentsPage,
+          page_size: segmentsPageSize,
+        })
+
+        // Normalize response: expect { count, results }
+        const items = (res as any)?.data?.results || (Array.isArray((res as any)?.results) ? (res as any).results : [])
+        const count = (res as any)?.data?.count ?? (res as any)?.count ?? items.length
+
+        setTranslatorRows(items || [])
+        setSegmentsTotal(Number(count) || 0)
+      } catch (e) {
+        setTranslatorRows([])
+        setSegmentsTotal(0)
+        setResultsError('Failed to load segments')
+      } finally {
+        setIsLoadingResults(false)
+      }
+    }
+    loadSegments()
+  }, [selectedJob, segmentsPage, segmentsPageSize, segmentsFilters])
+
+  // Fetch server-provided filters (if any future use)
+  useEffect(() => {
+    if (!selectedJob?.id) return
+    getTranslatorFilters(Number(selectedJob.id)).catch(() => {})
+  }, [selectedJob])
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -181,7 +257,7 @@ export default function TranslatorDashboard() {
       <div className="min-h-screen bg-[#f6fbf9]">
         {/* Fixed Header */}
         <header className="page-header fixed top-4 left-0 right-0 z-50 flex justify-center">
-          <div className="w-[70%] mx-4 bg-white shadow-lg rounded-lg px-6 py-4">
+          <div className="w-[70%] mx-4 bg-white rounded-lg px-6 py-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <button 
@@ -191,8 +267,8 @@ export default function TranslatorDashboard() {
                   <ArrowLeft className="w-4 h-4 text-gray-600" />
                 </button>
                 <div>
-                  <h1 className="text-xl font-semibold text-gray-900">{selectedJob.title}</h1>
-                  <p className="text-sm text-gray-500">{selectedJob.projectName}</p>
+                  <h1 className="text-xl font-semibold text-gray-900">{selectedJob.job_name}</h1>
+                  <p className="text-sm text-gray-500">{selectedJob.project_name}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -241,42 +317,57 @@ export default function TranslatorDashboard() {
         <div className="pt-32 px-6">
           <div className="w-[65%] mx-auto">
             <div className="details-screen">
-              <div className="table-container bg-green-50 rounded-lg shadow-sm border border-green-200 overflow-hidden">
-                <div className="table-wrap">
-                  <table className="tasks-table w-full">
-                    <thead className="sticky top-0 bg-green-50 border-b border-green-200">
-                      <tr>
-                        <th className="text-left py-3 px-4 font-medium text-gray-700">Source</th>
-                        <th className="text-left py-3 px-4 font-medium text-gray-700">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-green-100">
-                      {selectedJob.tasks.map((task: any) => (
-                        <tr 
-                          key={task.id} 
-                          className="bg-white hover:bg-green-50 cursor-pointer transition-colors"
-                          onClick={() => openEditor(task.id)}
-                        >
-                          <td className="py-3 px-4">
-                            <div className="text-sm text-gray-900" title={task.text}>
-                              {task.text.split(' ').slice(0, 5).join(' ')}
-                              {task.text.split(' ').length > 5 && '...'}
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold tracking-wide border ${
-                              task.status === 'Completed' 
-                                ? 'bg-[rgba(5,150,105,0.12)] text-[#065f46] border-[rgba(5,150,105,0.35)]' 
-                                : 'bg-[rgba(247,206,70,0.15)] text-[#8a6b11] border-[rgba(247,206,70,0.45)]'
-                            }`} style={{ letterSpacing: '0.2px' }}>
-                              {task.status}
-                            </span>
-                          </td>
-                        </tr>
+              <div className="rounded-lg border bg-white overflow-hidden">
+                {isLoadingResults ? (
+                  <div className="p-4">
+                    <div className="animate-pulse space-y-2">
+                      {[...Array(6)].map((_, i) => (
+                        <div key={i} className="h-10 bg-gray-100 rounded" />
                       ))}
-                    </tbody>
-                  </table>
-                </div>
+                    </div>
+                  </div>
+                ) : resultsError ? (
+                  <div className="p-4 text-sm text-red-600">{resultsError}</div>
+                ) : translatorRows.length === 0 ? (
+                  <div className="p-4 text-sm text-gray-500">No segments found</div>
+                ) : (
+                  <DataTable
+                    columns={translatorSegmentColumns}
+                    data={translatorRows}
+                    totalItems={segmentsTotal}
+                    currentPage={segmentsPage}
+                    pageSize={segmentsPageSize}
+                    defaultShowFilters={true}
+                    manualFiltering={true}
+                    onPaginationChange={(page, size) => {
+                      setSegmentsPage(page)
+                      setSegmentsPageSize(size)
+                    }}
+                    onFiltersChange={(filters) => {
+                      setSegmentsPage(1) // reset to first page when filters change
+                      setSegmentsFilters(filters)
+                    }}
+                  />
+                )}
+              </div>
+              {/* Submit Stage Button */}
+              <div className="flex justify-end mt-4">
+                {(() => {
+                  const allCompleted = translatorRows.length > 0 && translatorRows.every(r => (r.segment_status || '').toLowerCase() === 'completed')
+                  return (
+                    <button
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        allCompleted
+                          ? 'bg-[#2b7a66] text-white hover:bg-[#246b5a]'
+                          : 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                      }`}
+                      disabled={!allCompleted}
+                      title={allCompleted ? '' : 'Please complete all segments before submitting this stage'}
+                    >
+                      Submit Stage
+                    </button>
+                  )
+                })()}
               </div>
             </div>
           </div>
@@ -289,7 +380,7 @@ export default function TranslatorDashboard() {
     <div className="min-h-screen bg-[#f6fbf9]">
       {/* Fixed Header */}
       <header className="page-header fixed top-4 left-0 right-0 z-50 flex justify-center">
-        <div className="w-[70%] mx-4 bg-white shadow-lg rounded-lg px-6 py-4">
+        <div className="w-[70%] mx-4 bg-white rounded-lg px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Jobs Dashboard</h1>
@@ -369,8 +460,14 @@ export default function TranslatorDashboard() {
                 </button>
               </div>
             ) : availableJobs.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-gray-500">No available jobs at the moment</p>
+              <div className="text-center py-12">
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Clock className="w-8 h-8 text-gray-400" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Available Jobs</h3>
+                <p className="text-sm text-gray-500">
+                  There are no jobs available for translation at the moment. Check back later for new assignments.
+                </p>
               </div>
             ) : (
               <div className="cards-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[18px]">
@@ -438,64 +535,25 @@ export default function TranslatorDashboard() {
           <section>
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Completed Jobs</h2>
             {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[18px]">
-                {[...Array(4)].map((_, index) => (
-                  <div key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm animate-pulse">
-                    <div className="h-4 bg-gray-200 rounded mb-2"></div>
-                    <div className="h-5 bg-gray-200 rounded mb-3"></div>
-                    <div className="h-4 bg-gray-200 rounded w-16 mb-3"></div>
-                    <div className="space-y-2">
-                      <div className="h-3 bg-gray-200 rounded"></div>
-                      <div className="h-3 bg-gray-200 rounded"></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <div className="text-center py-12 text-gray-500">Loading...</div>
             ) : completedJobs.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-gray-500">No completed jobs yet</p>
+              <div className="text-center py-12">
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle2 className="w-8 h-8 text-gray-400" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Completed Jobs</h3>
+                <p className="text-sm text-gray-500">
+                  You haven't completed any translation jobs yet. Completed jobs will appear here once you finish them.
+                </p>
               </div>
             ) : (
-              <div className="completed-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[18px]">
-                {completedJobs.map((job) => (
-                <div 
-                  key={job.id} 
-                  className="completed-card bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200 cursor-pointer relative min-w-[220px]"
-                  onClick={() => openJobDetails(job)}
-                >
-                  {/* No eye icon for completed jobs */}
-
-                  {/* Project Name */}
-                  <p className="text-xs uppercase text-gray-500 font-medium tracking-wide mb-2">
-                    {job.project_name}
-                  </p>
-
-                  {/* Job Title */}
-                  <h3 className="text-base font-semibold text-gray-900 mb-3">
-                    {job.job_name}
-                  </h3>
-
-                  {/* Language Direction */}
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
-                      {job.source_language} → {job.target_language}
-                    </span>
-                  </div>
-
-                  {/* Stats */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Total:</span>
-                      <span className="font-medium text-gray-900">{job.total_segments}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Completed:</span>
-                      <span className="font-medium text-[#2e7d58]">{job.completed_tasks}</span>
-                    </div>
-                  </div>
-                </div>
-                ))}
-              </div>
+              <DataTable
+                columns={completedJobColumns}
+                data={completedJobs as unknown as CompletedJobRow[]}
+                totalItems={completedJobs.length}
+                currentPage={1}
+                pageSize={completedJobs.length || 10}
+              />
             )}
           </section>
         </div>

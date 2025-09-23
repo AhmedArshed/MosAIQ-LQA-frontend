@@ -499,7 +499,13 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       const payload: ArbitratorActionPayload = {
         segment_id: currentSegment.segmentId ? parseInt(currentSegment.segmentId) : 0,
         action: 'reject',
-        comments: arbitratorComment || undefined
+        comments: arbitratorComment || undefined,
+        arbitrator_error_1_category: errors[0]?.category,
+        arbitrator_error_1_severity: errors[0]?.severity,
+        arbitrator_error_2_category: errors[1]?.category,
+        arbitrator_error_2_severity: errors[1]?.severity,
+        arbitrator_error_3_category: errors[2]?.category,
+        arbitrator_error_3_severity: errors[2]?.severity
       }
 
       const response = await submitArbitratorAction(Number(jobId), payload)
@@ -555,7 +561,13 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
         action: 'edit',
         arbitrator_edited_target: editedTarget,
         arbitrator_rationale: editedRationale,
-        comments: arbitratorComment || undefined
+        comments: arbitratorComment || undefined,
+        arbitrator_error_1_category: errors[0]?.category,
+        arbitrator_error_1_severity: errors[0]?.severity,
+        arbitrator_error_2_category: errors[1]?.category,
+        arbitrator_error_2_severity: errors[1]?.severity,
+        arbitrator_error_3_category: errors[2]?.category,
+        arbitrator_error_3_severity: errors[2]?.severity
       }
 
       const response = await submitArbitratorAction(Number(jobId), payload)
@@ -887,7 +899,6 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
           error={contextError}
           onRetry={() => fetchContextData(1, false)}
           onLoadMore={loadMoreContext}
-          isServerFiltered={true}
         />
         
         <TbMatchesDrawer

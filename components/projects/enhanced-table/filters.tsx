@@ -36,6 +36,30 @@ export function TextFilter<T>({ column }: FilterProps<T>) {
   )
 }
 
+export function NumberFilter<T>({ column }: FilterProps<T>) {
+  const columnFilterValue = column.getFilterValue() as string
+
+  return (
+    <div className="relative">
+      <Input
+        type="number"
+        value={columnFilterValue ?? ''}
+        onChange={(e) => column.setFilterValue(e.target.value)}
+        className="h-7 text-xs bg-gray-50 border-gray-200 focus:bg-white w-full pr-7"
+      />
+      {columnFilterValue && (
+        <Button
+          variant="ghost"
+          onClick={() => column.setFilterValue(undefined)}
+          className="absolute right-1 top-1/2 -translate-y-1/2 h-5 w-5 p-0 hover:bg-gray-100"
+        >
+          <X className="h-3 w-3" />
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export function DateRangeFilter<T>({ column }: FilterProps<T>) {
   const columnFilterValue = column.getFilterValue() as [Date | null, Date | null] | undefined
 
@@ -91,6 +115,69 @@ export function StatusFilter<T>({ column }: FilterProps<T>) {
             <SelectItem value="active" className="font-normal data-[highlighted]:font-normal">Active</SelectItem>
             <SelectItem value="inactive" className="font-normal data-[highlighted]:font-normal">Inactive</SelectItem>
           </SelectContent>
+      </Select>
+      {columnFilterValue && (
+        <Button
+          variant="ghost"
+          onClick={() => column.setFilterValue(undefined)}
+          className="h-7 w-7 p-0 hover:bg-gray-100"
+        >
+          <X className="h-3 w-3" />
+        </Button>
+      )}
+    </div>
+  )
+}
+
+export function ActionFilter<T>({ column }: FilterProps<T>) {
+  const columnFilterValue = column.getFilterValue() as string
+
+  return (
+    <div className="flex items-center gap-1">
+      <Select
+        value={columnFilterValue || "all"}
+        onValueChange={(value) => column.setFilterValue(value === "all" ? undefined : value)}
+      >
+        <SelectTrigger className="h-7 text-xs bg-gray-50 border-gray-200 focus:bg-white font-normal">
+          <SelectValue placeholder="" />
+        </SelectTrigger>
+        <SelectContent className="font-normal">
+          <SelectItem value="all" className="font-normal data-[highlighted]:font-normal">All Actions</SelectItem>
+          <SelectItem value="accept" className="font-normal data-[highlighted]:font-normal">accept</SelectItem>
+          <SelectItem value="reject" className="font-normal data-[highlighted]:font-normal">reject</SelectItem>
+          <SelectItem value="edit" className="font-normal data-[highlighted]:font-normal">edit</SelectItem>
+        </SelectContent>
+      </Select>
+      {columnFilterValue && (
+        <Button
+          variant="ghost"
+          onClick={() => column.setFilterValue(undefined)}
+          className="h-7 w-7 p-0 hover:bg-gray-100"
+        >
+          <X className="h-3 w-3" />
+        </Button>
+      )}
+    </div>
+  )
+}
+
+export function SegmentStatusFilter<T>({ column }: FilterProps<T>) {
+  const columnFilterValue = column.getFilterValue() as string
+
+  return (
+    <div className="flex items-center gap-1">
+      <Select
+        value={columnFilterValue || "all"}
+        onValueChange={(value) => column.setFilterValue(value === "all" ? undefined : value)}
+      >
+        <SelectTrigger className="h-7 text-xs bg-gray-50 border-gray-200 focus:bg-white font-normal">
+          <SelectValue placeholder="" />
+        </SelectTrigger>
+        <SelectContent className="font-normal">
+          <SelectItem value="all" className="font-normal data-[highlighted]:font-normal">All Statuses</SelectItem>
+          <SelectItem value="pending" className="font-normal data-[highlighted]:font-normal">pending</SelectItem>
+          <SelectItem value="completed" className="font-normal data-[highlighted]:font-normal">completed</SelectItem>
+        </SelectContent>
       </Select>
       {columnFilterValue && (
         <Button

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { apiRequest } from '@/services/api'
-import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiResultsResponse, editLqaResult, LqaEditPayload, getFirstReviewSegment, filterFileData } from '@/services/jobService'
+import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiResultsResponse, editLqaResult, LqaEditPayload, getFirstReviewSegment, filterFileData, submitFirstReviewAction, FirstReviewActionPayload } from '@/services/jobService'
 import { toast } from 'sonner'
 
 // Keep FileDataResponse for fallback
@@ -506,20 +506,56 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }, [currentSegmentIndex, currentSegment])
 
-  const handleAccept = () => {
-    if (currentSegment) {
-      // Mark segment as accepted
-      setAcceptedSegments(prev => new Set(prev).add(currentSegment.id))
+  const handleAccept = async () => {
+    if (!currentSegment || !jobId) return
+    
+    try {
+      const payload: FirstReviewActionPayload = {
+        ai_processing_result_id: currentSegment.ai_processing_result_id,
+        segment_id: currentSegment.segment_order,
+        action: 'accept'
+      }
+      
+      const response = await submitFirstReviewAction(parseInt(jobId), payload)
+      
+      if (response.success) {
+        // Mark segment as accepted
+        setAcceptedSegments(prev => new Set(prev).add(currentSegment.segment_order))
+        toast.success('Segment accepted successfully')
+        handleNext()
+      } else {
+        toast.error(response.message || 'Failed to accept segment')
+      }
+    } catch (error) {
+      console.error('Error accepting segment:', error)
+      toast.error('Failed to accept segment')
     }
-    handleNext()
   }
 
-  const handleReject = () => {
-    if (currentSegment) {
-      // Mark segment as rejected
-      setRejectedSegments(prev => new Set(prev).add(currentSegment.id))
+  const handleReject = async () => {
+    if (!currentSegment || !jobId) return
+    
+    try {
+      const payload: FirstReviewActionPayload = {
+        ai_processing_result_id: currentSegment.ai_processing_result_id,
+        segment_id: currentSegment.segment_order,
+        action: 'reject'
+      }
+      
+      const response = await submitFirstReviewAction(parseInt(jobId), payload)
+      
+      if (response.success) {
+        // Mark segment as rejected
+        setRejectedSegments(prev => new Set(prev).add(currentSegment.segment_order))
+        toast.success('Segment rejected successfully')
+        handleNext()
+      } else {
+        toast.error(response.message || 'Failed to reject segment')
+      }
+    } catch (error) {
+      console.error('Error rejecting segment:', error)
+      toast.error('Failed to reject segment')
     }
-    handleNext()
   }
 
   const handleNext = async () => {
@@ -576,30 +612,39 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   }
 
   const handleSubmit = async () => {
-    if (!currentSegment) return
+    if (!currentSegment || !jobId) return
     
     setIsSavingChanges(true)
     
     try {
-      const payload: LqaEditPayload = {
-        ai_processing_result_id: currentSegment.id,
+      const payload: FirstReviewActionPayload = {
+        ai_processing_result_id: currentSegment.ai_processing_result_id,
         segment_id: currentSegment.segment_order,
         action: "edit",
         edited_target: editedTarget,
-        rationale: editedRationale,
-        error_1_category: editableErrors[0]?.category || '',
-        error_1_severity: editableErrors[0]?.severity || '',
-        error_2_category: editableErrors[1]?.category || '',
-        error_2_severity: editableErrors[1]?.severity || '',
-        error_3_category: editableErrors[2]?.category || '',
-        error_3_severity: editableErrors[2]?.severity || '',
+        rationale: editedRationale
       }
 
-      const response = await editLqaResult(Number(jobId), payload)
+      // Map up to three editable errors into payload fields if provided
+      const nonEmptyErrors = (editableErrors || []).filter(e => (e.category && e.category.trim()) || (e.severity && e.severity.trim()))
+      if (nonEmptyErrors[0]) {
+        ;(payload as any).error_1_category = nonEmptyErrors[0].category || null
+        ;(payload as any).error_1_severity = nonEmptyErrors[0].severity || null
+      }
+      if (nonEmptyErrors[1]) {
+        ;(payload as any).error_2_category = nonEmptyErrors[1].category || null
+        ;(payload as any).error_2_severity = nonEmptyErrors[1].severity || null
+      }
+      if (nonEmptyErrors[2]) {
+        ;(payload as any).error_3_category = nonEmptyErrors[2].category || null
+        ;(payload as any).error_3_severity = nonEmptyErrors[2].severity || null
+      }
+
+      const response = await submitFirstReviewAction(parseInt(jobId), payload)
       
       if (response.success) {
         // Mark segment as edited
-        setEditedSegments(prev => new Set(prev).add(currentSegment.id))
+        setEditedSegments(prev => new Set(prev).add(currentSegment.segment_order))
         setIsEditMode(false)
         setHasChanges(false)
         
@@ -685,17 +730,17 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       // Remove segment from all action sets
       setAcceptedSegments(prev => {
         const newSet = new Set(prev)
-        newSet.delete(currentSegment.id)
+        newSet.delete(currentSegment.segment_order)
         return newSet
       })
       setRejectedSegments(prev => {
         const newSet = new Set(prev)
-        newSet.delete(currentSegment.id)
+        newSet.delete(currentSegment.segment_order)
         return newSet
       })
       setEditedSegments(prev => {
         const newSet = new Set(prev)
-        newSet.delete(currentSegment.id)
+        newSet.delete(currentSegment.segment_order)
         return newSet
       })
       
@@ -735,11 +780,11 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
         })
         // Sync action sets for this updated segment
         const seg = response.data as any
-        const id = seg?.id
-        if (id) {
-          setAcceptedSegments(prev => { const s = new Set(prev); s.delete(id); if (seg.action === 'accept') s.add(id); return s })
-          setRejectedSegments(prev => { const s = new Set(prev); s.delete(id); if (seg.action === 'reject') s.add(id); return s })
-          setEditedSegments(prev => { const s = new Set(prev); s.delete(id); if (seg.action === 'edit') s.add(id); return s })
+        const segKey = seg?.segment_order
+        if (segKey !== undefined && segKey !== null) {
+          setAcceptedSegments(prev => { const s = new Set(prev); s.delete(segKey); if (seg.action === 'accept') s.add(segKey); return s })
+          setRejectedSegments(prev => { const s = new Set(prev); s.delete(segKey); if (seg.action === 'reject') s.add(segKey); return s })
+          setEditedSegments(prev => { const s = new Set(prev); s.delete(segKey); if (seg.action === 'edit') s.add(segKey); return s })
         }
       }
     } catch {}
@@ -1034,9 +1079,9 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
                 isSaving={isSavingChanges}
                 jobId={jobId}
                 currentResult={currentSegment}
-                isAccepted={acceptedSegments.has(currentSegment.id)}
-                isRejected={rejectedSegments.has(currentSegment.id)}
-                isEdited={editedSegments.has(currentSegment.id)}
+                isAccepted={acceptedSegments.has(currentSegment.segment_order)}
+                isRejected={rejectedSegments.has(currentSegment.segment_order)}
+                isEdited={editedSegments.has(currentSegment.segment_order)}
                 onAccept={handleAccept}
                 onReject={handleReject}
                 onEdit={handleEdit}

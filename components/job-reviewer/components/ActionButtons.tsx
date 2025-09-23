@@ -98,7 +98,7 @@ export function ActionButtons({
 
   return (
     <div className="flex items-center justify-center gap-4 py-4 flex-shrink-0">
-      {hasAnyAction && onUndo ? (
+      {hasAnyAction && onUndo && currentResult?.id !== undefined ? (
         // Show undo button when any action has been taken
         <div className="flex items-center gap-4">
           <div className="text-sm text-gray-600 font-medium">

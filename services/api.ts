@@ -27,7 +27,9 @@ export async function apiRequest<T>(
       headers['Content-Type'] = 'application/json';
     }
 
-    const res = await fetch(`${API_BASE_URL}${url}`, {
+    const isAbsolute = /^https?:\/\//i.test(url)
+    const finalUrl = isAbsolute ? url : `${API_BASE_URL}${url}`
+    const res = await fetch(finalUrl, {
       method,
       credentials : 'include', // Include cookies in the request
       headers,

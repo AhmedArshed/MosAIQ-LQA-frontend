@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Check, CheckCircle } from 'lucide-react'
-import { acceptLqaResult, AiResult, LqaAcceptPayload } from '@/services/jobService'
+import { submitFirstReviewAction, AiResult, FirstReviewActionPayload } from '@/services/jobService'
 import { toast } from 'sonner'
 
 interface AcceptButtonProps {
@@ -24,13 +24,13 @@ export function AcceptButton({ jobId, result, isAccepted = false, isRejected = f
     setIsLoading(true)
     
     try {
-      const payload: LqaAcceptPayload = {
-        ai_processing_result_id: result.id,
+      const payload: FirstReviewActionPayload = {
+        ai_processing_result_id: result.ai_processing_result_id,
         segment_id: result.segment_order,
         action: "accept"
       }
 
-      const response = await acceptLqaResult(Number(jobId), payload)
+      const response = await submitFirstReviewAction(Number(jobId), payload)
       
       if (response.success) {
         toast.success('Segment accepted successfully')

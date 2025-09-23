@@ -558,6 +558,7 @@ export async function getFirstReviewSegment(jobId: number, segmentOrder: number)
 
 // First Review (Reviewer1) Action API
 export interface FirstReviewActionPayload {
+  ai_processing_result_id: number
   segment_id: number
   action: 'accept' | 'reject' | 'edit'
   comment?: string
@@ -609,9 +610,9 @@ export interface MyJob {
   total_segments: number
   completed_tasks: number
   pending_tasks: number
-  status: 'available' | 'completed' | 'in_progress'
-  created_at: string
-  updated_at: string
+  status: 'available' | 'completed' | 'in_progress' | string
+  created_at?: string
+  updated_at?: string
 }
 
 export interface MyJobsResponse {
@@ -623,18 +624,78 @@ export interface MyJobsResponse {
   message?: string
 }
 
+export interface MyCompletedJobsResponse {
+  success: boolean
+  data: MyJob[]
+  message?: string
+}
+
 export async function getMyJobs(): Promise<MyJobsResponse> {
   try {
     const response = await apiRequest('/lqa/my-jobs/', 'GET') as any
     console.log('My Jobs API response:', response)
-    
-    return {
-      success: true,
-      data: {
-        available_jobs: response.available_jobs || [],
-        completed_jobs: response.completed_jobs || []
+
+    // If backend already returns partitioned lists, use them directly
+    if (response?.available_jobs || response?.completed_jobs) {
+      // Map/normalize any items if needed
+      const normalize = (job: any): MyJob => {
+        const a0 = Array.isArray(job.assignments) && job.assignments.length > 0 ? job.assignments[0] : null
+        const normalizedStatus = (job.status || '').replace('-', '_') || 'in_progress'
+        return {
+          id: job.job_id ?? job.id,
+          job_name: job.job_name,
+          project_name: job.project_name,
+          source_language: job.source_language,
+          target_language: job.target_language,
+          job_stage: job.job_stage,
+          total_segments: job.total_segments ?? a0?.total_segments ?? 0,
+          completed_tasks: job.completed_tasks ?? a0?.completed ?? 0,
+          pending_tasks: job.pending_tasks ?? a0?.pending ?? 0,
+          status: normalizedStatus,
+          created_at: job.created_at,
+          updated_at: job.updated_at,
+        }
+      }
+      const available = (response.available_jobs || []).map(normalize)
+      const completed = (response.completed_jobs || []).map(normalize)
+      return { success: true, data: { available_jobs: available, completed_jobs: completed } }
+    }
+
+    // Otherwise, assume we received an array of jobs (or wrapped under data/results)
+    const rawJobs: any[] = Array.isArray(response)
+      ? response
+      : Array.isArray(response?.results)
+        ? response.results
+        : Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response?.jobs)
+            ? response.jobs
+            : []
+
+    const toMyJob = (job: any): MyJob => {
+      const a0 = Array.isArray(job.assignments) && job.assignments.length > 0 ? job.assignments[0] : null
+      const normalizedStatus = (job.status || '').replace('-', '_') || 'in_progress'
+      return {
+        id: job.job_id ?? job.id,
+        job_name: job.job_name,
+        project_name: job.project_name,
+        source_language: job.source_language,
+        target_language: job.target_language,
+        job_stage: job.job_stage,
+        total_segments: job.total_segments ?? a0?.total_segments ?? 0,
+        completed_tasks: job.completed_tasks ?? a0?.completed ?? 0,
+        pending_tasks: job.pending_tasks ?? a0?.pending ?? 0,
+        status: normalizedStatus,
+        created_at: job.created_at,
+        updated_at: job.updated_at,
       }
     }
+
+    const normalizedJobs = rawJobs.map(toMyJob)
+    const completed_jobs = normalizedJobs.filter(j => (j.status === 'completed' || (Array.isArray((response?.assignments)) && response.assignments?.[0]?.stage_status === 'completed')))
+    const available_jobs = normalizedJobs.filter(j => !completed_jobs.includes(j))
+
+    return { success: true, data: { available_jobs, completed_jobs } }
   } catch (error: any) {
     console.error('Error fetching my jobs:', error)
     
@@ -652,6 +713,53 @@ export async function getMyJobs(): Promise<MyJobsResponse> {
       data: { available_jobs: [], completed_jobs: [] },
       message: errorMessage
     }
+  }
+}
+
+// Completed jobs for Translator Dashboard
+export async function getMyCompletedJobs(): Promise<MyCompletedJobsResponse> {
+  try {
+    const response = await apiRequest('/lqa/my-completed-jobs/', 'GET') as any
+    console.log('My Completed Jobs API response:', response)
+
+    const normalize = (job: any): MyJob => {
+      const a0 = Array.isArray(job.assignments) && job.assignments.length > 0 ? job.assignments[0] : null
+      const normalizedStatus = (job.status || '').replace('-', '_') || 'completed'
+      return {
+        id: job.job_id ?? job.id,
+        job_name: job.job_name,
+        project_name: job.project_name,
+        source_language: job.source_language,
+        target_language: job.target_language,
+        job_stage: job.job_stage,
+        total_segments: job.total_segments ?? a0?.total_segments ?? 0,
+        completed_tasks: job.completed_tasks ?? a0?.completed ?? 0,
+        pending_tasks: job.pending_tasks ?? a0?.pending ?? 0,
+        status: normalizedStatus,
+        created_at: job.created_at,
+        updated_at: job.updated_at,
+      }
+    }
+
+    const items: any[] = Array.isArray(response)
+      ? response
+      : Array.isArray(response?.results)
+        ? response.results
+        : Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response?.jobs)
+            ? response.jobs
+            : []
+
+    return { success: true, data: items.map(normalize) }
+  } catch (error: any) {
+    console.error('Error fetching my completed jobs:', error)
+    let message = 'Failed to fetch completed jobs'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, data: [], message }
   }
 }
 
@@ -819,10 +927,41 @@ export async function getTranslatorSegment(jobId: number, segmentOrder: number):
       segmentData = response
     }
     
-    return {
-      success: true,
-      data: segmentData
-    };
+    if (segmentData) {
+      return { success: true, data: segmentData };
+    }
+
+    // Fallback 1: try filtered list by segment_order
+    try {
+      console.log(`Fallback: fetching list filtered by segment_order=${segmentOrder}`)
+      const filtered = await apiRequest(`/lqa/translations/${jobId}/?segment_order=${segmentOrder}`, 'GET') as any
+      if (filtered?.results && Array.isArray(filtered.results) && filtered.results.length > 0) {
+        const match = filtered.results.find((r: any) => r.segment_order === segmentOrder) || filtered.results[0]
+        if (match) {
+          return { success: true, data: match }
+        }
+      }
+    } catch (innerErr) {
+      console.warn('Fallback (filter by segment_order) failed:', innerErr)
+    }
+
+    // Fallback 2: compute page and fetch then find segment
+    try {
+      const page = Math.max(1, Math.ceil(segmentOrder / 20))
+      console.log(`Fallback: fetching page ${page} to find segment ${segmentOrder}`)
+      const pageResp = await apiRequest(`/lqa/translations/${jobId}/?page=${page}`, 'GET') as any
+      if (pageResp?.results && Array.isArray(pageResp.results)) {
+        const match = pageResp.results.find((r: any) => r.segment_order === segmentOrder)
+        if (match) {
+          return { success: true, data: match }
+        }
+      }
+    } catch (innerErr2) {
+      console.warn('Fallback (page fetch) failed:', innerErr2)
+    }
+
+    // If still nothing, return not found with message
+    return { success: false, data: null, message: `Segment ${segmentOrder} not found for job ${jobId}` }
   } catch (error: any) {
     console.error(`Error fetching translator segment for job ${jobId}, segment ${segmentOrder}:`)
     console.error('Error object:', error)
@@ -839,11 +978,31 @@ export async function getTranslatorSegment(jobId: number, segmentOrder: number):
       errorMessage = error.message
     }
     
-    return {
-      success: false,
-      data: null,
-      message: errorMessage
-    };
+    // Try fallbacks also on error
+    try {
+      console.log(`Attempting fallback after error: filter by segment_order=${segmentOrder}`)
+      const filtered = await apiRequest(`/lqa/translations/${jobId}/?segment_order=${segmentOrder}`, 'GET') as any
+      if (filtered?.results && Array.isArray(filtered.results) && filtered.results.length > 0) {
+        const match = filtered.results.find((r: any) => r.segment_order === segmentOrder) || filtered.results[0]
+        if (match) {
+          return { success: true, data: match }
+        }
+      }
+    } catch {}
+
+    try {
+      const page = Math.max(1, Math.ceil(segmentOrder / 20))
+      console.log(`Attempting fallback after error: fetch page ${page}`)
+      const pageResp = await apiRequest(`/lqa/translations/${jobId}/?page=${page}`, 'GET') as any
+      if (pageResp?.results && Array.isArray(pageResp.results)) {
+        const match = pageResp.results.find((r: any) => r.segment_order === segmentOrder)
+        if (match) {
+          return { success: true, data: match }
+        }
+      }
+    } catch {}
+
+    return { success: false, data: null, message: errorMessage };
   }
 }
 
@@ -873,6 +1032,45 @@ export async function submitTranslatorAction(jobId: number, payload: TranslatorA
       success: false,
       message: error instanceof Error ? error.message : 'An error occurred'
     };
+  }
+}
+
+// Translator filters API
+export interface TranslatorFiltersResponse {
+  success: boolean
+  data?: any
+  message?: string
+}
+
+export async function getTranslatorFilters(jobId: number, params?: {
+  segment_order?: number
+  segment_status?: 'pending' | 'completed'
+  source_text?: string
+  action?: 'accept' | 'reject' | 'edit' | 'pending'
+  page?: number
+  page_size?: number
+}): Promise<TranslatorFiltersResponse> {
+  try {
+    const query = new URLSearchParams()
+    query.set('stage', 'translator')
+    if (params?.segment_order !== undefined) query.set('segment_order', String(params.segment_order))
+    if (params?.segment_status) query.set('segment_status', params.segment_status)
+    if (params?.source_text) query.set('source_text', params.source_text)
+    if (params?.action) query.set('action', params.action)
+    if (params?.page) query.set('page', String(params.page))
+    if (params?.page_size) query.set('page_size', String(params.page_size))
+
+    const response = await apiRequest(`/lqa/filters/${jobId}/?${query.toString()}`, 'GET') as any
+    return { success: true, data: response }
+  } catch (error: any) {
+    const msg = (error && typeof error === 'object' && (error.message || error.payload?.detail)) || 'Failed to fetch filters'
+    console.warn('Translator filters not available:', msg)
+    let message = 'Failed to fetch filters'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
   }
 }
 
@@ -1189,6 +1387,12 @@ export interface ArbitratorActionPayload {
   arbitrator_edited_target?: string
   arbitrator_rationale?: string
   comments?: string
+  arbitrator_error_1_category?: string
+  arbitrator_error_1_severity?: string
+  arbitrator_error_2_category?: string
+  arbitrator_error_2_severity?: string
+  arbitrator_error_3_category?: string
+  arbitrator_error_3_severity?: string
 }
 
 export interface ArbitratorActionResponse {

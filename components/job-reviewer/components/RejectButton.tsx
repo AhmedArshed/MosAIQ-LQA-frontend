@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { X, XCircle } from 'lucide-react'
-import { rejectLqaResult, AiResult, LqaRejectPayload } from '@/services/jobService'
+import { submitFirstReviewAction, AiResult, FirstReviewActionPayload } from '@/services/jobService'
 import { toast } from 'sonner'
 
 interface RejectButtonProps {
@@ -24,13 +24,13 @@ export function RejectButton({ jobId, result, isRejected = false, isAccepted = f
     setIsLoading(true)
     
     try {
-      const payload: LqaRejectPayload = {
-        ai_processing_result_id: result.id,
+      const payload: FirstReviewActionPayload = {
+        ai_processing_result_id: result.ai_processing_result_id,
         segment_id: result.segment_order,
         action: "reject"
       }
 
-      const response = await rejectLqaResult(Number(jobId), payload)
+      const response = await submitFirstReviewAction(Number(jobId), payload)
       
       if (response.success) {
         toast.success('Segment rejected successfully')

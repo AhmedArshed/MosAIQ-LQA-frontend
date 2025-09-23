@@ -1,18 +1,34 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { CustomToaster, errorNotify } from '@/components/CustomToaster'
 import { getUserFriendlyMessage, isNetworkError, getRetryMessage } from '@/lib/errorUtils'
+import { setupPassword, PasswordSetupPayload, login, fetchUserInfo } from '@/services/authService'
+import { useAppDispatch } from '@/store/hooks'
+import { loginSuccess } from '@/store/features/auth/authSlice'
 
 export default function SetupPasswordPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const dispatch = useAppDispatch()
   
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [token, setToken] = useState<string | null>(null)
+
+  // Extract token from URL parameters
+  useEffect(() => {
+    const tokenParam = searchParams.get('token')
+    if (tokenParam) {
+      setToken(tokenParam)
+    } else {
+      setError('Invalid or missing invitation token')
+    }
+  }, [searchParams])
 
   // Clear error when user starts typing
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -30,6 +46,13 @@ export default function SetupPasswordPage() {
     setLoading(true)
     setError('')
 
+    // Check if token is available
+    if (!token) {
+      setError('Invalid or missing invitation token')
+      setLoading(false)
+      return
+    }
+
     // Validate passwords match
     if (password !== confirmPassword) {
       setError('Passwords do not match')
@@ -45,19 +68,50 @@ export default function SetupPasswordPage() {
     }
 
     try {
-      // TODO: Replace with actual API call
-      // const response = await setupPassword(password)
+      const payload: PasswordSetupPayload = {
+        token: token,
+        password: password,
+        confirm_password: confirmPassword
+      }
+
+      const response = await setupPassword(payload)
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      // Show success message using same design as logout
-      toast.success('Password setup successfully')
-      
-      // Navigate to login page
-      setTimeout(() => {
+      if (response.success) {
+        toast.success('Password setup successfully', {
+          description: 'Logging you in...',
+          duration: 1500,
+        })
+
+        // Attempt auto-login using the same email/password implicitly is not possible without email here.
+        // If backend returns tokens on setup success, prefer those; otherwise, redirect to login fallback.
+        const tokens = response.data?.tokens || null
+        if (tokens?.access && tokens?.refresh) {
+          try {
+            const user = await fetchUserInfo(tokens.access)
+            const userData = {
+              id: user.id,
+              email: user.email,
+              first_name: user.first_name,
+              last_name: user.last_name,
+              display_name: user.display_name,
+              role: user.role,
+              date_joined: user.date_joined,
+              is_staff: user.is_staff
+            }
+            dispatch(loginSuccess({ token: tokens.access, user: userData, refreshToken: tokens.refresh }))
+            router.push('/dashboard')
+            return
+          } catch {}
+        }
+
+        // Fallback if tokens are not provided: send user to login
         router.push('/login')
-      }, 1000)
+      } else {
+        setError(response.message || 'Failed to set up password')
+        if (response.message) {
+          errorNotify(response.message)
+        }
+      }
       
     } catch (err: any) {
       // Use same error handling as login
