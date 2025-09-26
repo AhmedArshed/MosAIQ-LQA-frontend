@@ -54,6 +54,8 @@ const getRoleColor = (role?: string) => {
       return "bg-purple-500/10 text-purple-700 border border-purple-200"
     case "manager":
       return "bg-purple-500/10 text-purple-700 border border-purple-200"
+    case "linguist":
+      return "bg-amber-50 text-amber-700 border border-amber-200"
     case "translator":
       return "bg-blue-500/10 text-blue-700 border border-blue-200"
     case "reviewer":
@@ -83,6 +85,8 @@ const getRoleLabel = (role?: string) => {
       return "Translator"
     case "client":
       return "Client"
+    case "linguist":
+      return "Linguist"
     default:
       return role || "Unknown"
   }
@@ -147,7 +151,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
   const hasActiveFilters = Object.values(columnFilters).some(value => value !== '' && value !== 'all')
 
   return (
-    <div className="rounded-lg border bg-white shadow-sm overflow-hidden">
+    <div className="bg-white border border-gray-200 rounded-[14px] shadow-sm overflow-hidden">
       {/* Bulk Actions Toolbar */}
       {hasSelectedRows && (
         <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
@@ -296,7 +300,6 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
                 <td className="px-4 py-2"></td>
                 <td className="px-4 py-2">
                   <Input
-                    placeholder="Name"
                     value={columnFilters.name}
                     onChange={(e) => setColumnFilters(prev => ({ ...prev, name: e.target.value }))}
                     className="h-8 text-sm"
@@ -304,7 +307,6 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
                 </td>
                 <td className="px-4 py-2">
                   <Input
-                    placeholder="Email"
                     value={columnFilters.email}
                     onChange={(e) => setColumnFilters(prev => ({ ...prev, email: e.target.value }))}
                     className="h-8 text-sm"
@@ -317,11 +319,8 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Roles</SelectItem>
-                      <SelectItem value="manager">Manager</SelectItem>
-                      <SelectItem value="translator">Translator</SelectItem>
-                      <SelectItem value="vendor">Vendor</SelectItem>
-                      <SelectItem value="client">Client</SelectItem>
-                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="project_manager">Project Manager</SelectItem>
+                      <SelectItem value="linguist">Linguist</SelectItem>
                     </SelectContent>
                   </Select>
                 </td>

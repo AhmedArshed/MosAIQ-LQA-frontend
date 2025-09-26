@@ -133,10 +133,10 @@ export default function ClientsPage() {
       <div className="mb-6 flex flex-col md:flex-row md:items-start md:justify-between gap-4">
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
-          <Card className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-0 shadow-sm">
+          <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <Building2 className="w-5 h-5 text-blue-600" />
+              <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
+                <Building2 className="w-5 h-5 text-emerald-700" />
               </div>
               <div>
                 {isLoading ? (
@@ -154,10 +154,10 @@ export default function ClientsPage() {
             </div>
           </Card>
 
-          <Card className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-0 shadow-sm">
+          <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                <Users className="w-5 h-5 text-green-600" />
+              <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
+                <Users className="w-5 h-5 text-emerald-700" />
               </div>
               <div>
                 {isLoading ? (

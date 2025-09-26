@@ -23,10 +23,10 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     // Define route-based role requirements
     const getRequiredRoles = (path: string): string[] => {
       if (path.includes('/admin')) return ['admin', 'manager']
-      if (path.includes('/dashboard')) return ['admin', 'manager', 'translator'] // Allow translators to access dashboard
+      if (path.includes('/dashboard')) return ['admin', 'manager', 'linguist']
       // Add more role-based routes as needed
       // if (path.includes('/manager')) return ['admin', 'manager']
-      return ['admin', 'manager'] // Default: all pages require admin role for now
+      return ['admin', 'manager']
     }
     
     const requiredRoles = getRequiredRoles(pathname)
@@ -63,6 +63,16 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
   // Show nothing while authentication is being checked
   if (!isAuthenticated || !token) {
     return null
+  }
+
+  // Linguist should NOT be wrapped with ParentLayout (no sidebar/header)
+  if (String(user?.role || '').toLowerCase() === 'linguist') {
+    return (
+      <>
+        <CustomToaster />
+        {children}
+      </>
+    )
   }
 
   return (

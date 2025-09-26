@@ -24,7 +24,7 @@ interface FormData {
   name: string
   email: string
   password: string
-  role: "project_manager" | "client" | "translator" | "reviewer" | "admin"
+  role: "project_manager" | "linguist"
   languages?: string[]
   speciality?: string
   industry?: string
@@ -137,11 +137,13 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
           case "manager":
             return "project_manager"
           case "vendor":
-            return "translator"
+            return "linguist"
           case "translator":
-            return "translator"
+            return "linguist"
           case "reviewer":
-            return "reviewer"
+            return "linguist"
+          case "linguist":
+            return "linguist"
           case "client":
             return "project_manager" // Map client to project_manager
           case "admin":
@@ -155,7 +157,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
         name: user.display_name || `${user.first_name} ${user.last_name}`.trim() || "",
         email: user.email || "",
         password: "",
-        role: mapRoleToForm(user.role) as "project_manager" | "translator" | "reviewer",
+        role: mapRoleToForm(user.role) as "project_manager" | "linguist",
         languages: [],
         speciality: "",
         industry: "",
@@ -297,10 +299,8 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
     switch (role) {
       case "project_manager":
         return "Project Manager"
-      case "translator":
-        return "Translator"
-      case "reviewer":
-        return "Reviewer"
+      case "linguist":
+        return "Linguist"
       default:
         return role
     }
@@ -332,7 +332,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="Enter full name"
-              className="mt-1 h-8 rounded-md"
+              className="mt-1 h-8 rounded-md focus:border-transparent focus:outline-none focus:ring-0"
               required
             />
           </div>
@@ -350,7 +350,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
                 setEmailError(null) // Clear email error when user types
               }}
               placeholder="Enter email address"
-              className={`mt-1 h-8 rounded-md ${emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
+              className={`mt-1 h-8 rounded-md focus:border-transparent focus:outline-none focus:ring-0 ${emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
               required
               disabled={!!user} // Disable when editing
               readOnly={!!user} // Make readonly when editing
@@ -372,17 +372,16 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
             <Label className="text-sm font-medium">Role *</Label>
             <Select
               value={formData.role}
-              onValueChange={(value: "project_manager" | "translator" | "reviewer") =>
+              onValueChange={(value: "project_manager" | "linguist") =>
                 setFormData({ ...formData, role: value })
               }
             >
-              <SelectTrigger className="mt-1 h-8 rounded-md">
+              <SelectTrigger className="mt-1 h-8 rounded-md focus:border-transparent focus:outline-none focus:ring-0">
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="project_manager">Project Manager</SelectItem>
-                <SelectItem value="translator">Translator</SelectItem>
-                <SelectItem value="reviewer">Reviewer</SelectItem>
+                <SelectItem value="linguist">Linguist</SelectItem>
               </SelectContent>
             </Select>
           </div>

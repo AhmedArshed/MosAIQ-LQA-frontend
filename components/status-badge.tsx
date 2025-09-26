@@ -5,26 +5,29 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  const getStatusConfig = (status: string) => {
-    switch (status) {
-      case "completed":
-        return { label: "Completed", className: "bg-green-100 text-green-800" }
-      case "in-progress":
-        return { label: "In Progress", className: "bg-blue-100 text-blue-800" }
-      case "review":
-        return { label: "Review", className: "bg-yellow-100 text-yellow-800" }
-      case "on-hold":
-        return { label: "On Hold", className: "bg-red-100 text-red-800" }
-      default:
-        return { label: "Pending", className: "bg-gray-100 text-gray-800" }
+  const normalized = String(status || '').toLowerCase().replace(/_/g, '-')
+
+  // Match job details stage chip styling
+  const getChipClasses = (s: string) => {
+    if (s === 'completed') {
+      return 'bg-[rgba(5,150,105,0.12)] text-[#065f46] border-[rgba(5,150,105,0.35)]'
     }
+    if (s === 'in-progress') {
+      return 'bg-[rgba(59,130,246,0.12)] text-[#1e3a8a] border-[rgba(59,130,246,0.35)]'
+    }
+    // pending/review/on-hold -> pending-style
+    return 'bg-[rgba(247,206,70,0.15)] text-[#8a6b11] border-[rgba(247,206,70,0.45)]'
   }
 
-  const config = getStatusConfig(status)
+  const label = (normalized || 'pending').replace('-', ' ')
+  const cls = getChipClasses(normalized)
 
   return (
-    <Badge variant="secondary" className={`text-xs h-5 ${config.className}`}>
-      {config.label}
-    </Badge>
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] tracking-wide border ${cls}`}
+      style={{ letterSpacing: '0.2px' }}
+    >
+      {label}
+    </span>
   )
 }

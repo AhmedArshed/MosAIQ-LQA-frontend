@@ -41,8 +41,7 @@ function UsersPage({ onNavigate }: UsersPageProps) {
     // Map role names to match the API response
     const roleMapping: { [key: string]: string } = {
       'manager': 'project_manager',
-      'translator': 'translator', 
-      'reviewer': 'reviewer'
+      'linguist': 'linguist'
     }
     
     const apiRole = roleMapping[role] || role
@@ -143,10 +142,10 @@ function UsersPage({ onNavigate }: UsersPageProps) {
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             {/* Project Managers */}
-            <Card className="p-4 bg-gradient-to-r from-purple-50 to-violet-50 border-0 shadow-sm">
+            <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                  <Award className="w-5 h-5 text-purple-600" />
+                <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
+                  <Award className="w-5 h-5 text-emerald-700" />
                 </div>
                 <div>
                   {statsLoading ? (
@@ -164,11 +163,11 @@ function UsersPage({ onNavigate }: UsersPageProps) {
               </div>
             </Card>
 
-            {/* Translators */}
-            <Card className="p-4 bg-gradient-to-r from-blue-50 to-cyan-50 border-0 shadow-sm">
+          {/* Linguist */}
+            <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <Globe className="w-5 h-5 text-blue-600" />
+                <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
+                  <Globe className="w-5 h-5 text-emerald-700" />
                 </div>
                 <div>
                   {statsLoading ? (
@@ -178,35 +177,15 @@ function UsersPage({ onNavigate }: UsersPageProps) {
                     </div>
                   ) : (
                     <>
-                      <p className="text-2xl font-bold text-gray-900">{getRoleCount("translator")}</p>
-                      <p className="text-sm text-gray-600">Translators</p>
+                      <p className="text-2xl font-bold text-gray-900">{getRoleCount("linguist")}</p>
+                      <p className="text-sm text-gray-600">Linguist</p>
                     </>
                   )}
                 </div>
               </div>
             </Card>
 
-            {/* Reviewers */}
-            <Card className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-0 shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                  <UserCheck className="w-5 h-5 text-green-600" />
-                </div>
-                <div>
-                  {statsLoading ? (
-                    <div className="space-y-1">
-                      <Skeleton className="h-5 w-12" />
-                      <Skeleton className="h-3 w-16" />
-                    </div>
-                  ) : (
-                    <>
-                      <p className="text-2xl font-bold text-gray-900">{getRoleCount("reviewer")}</p>
-                      <p className="text-sm text-gray-600">Reviewers</p>
-                    </>
-                  )}
-                </div>
-              </div>
-            </Card>
+          {/* Removed Reviewers card */}
           </div>
 
           {/* Users Table */}

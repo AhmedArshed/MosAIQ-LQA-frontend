@@ -115,7 +115,7 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
 
   return (
     <TooltipProvider>
-      <Card className="rounded-lg shadow-sm border-0 bg-white">
+      <Card className="bg-white border border-gray-200 rounded-[14px] shadow-sm">
         <CardContent className="p-0">
           {/* Bulk Actions Toolbar */}
           {hasSelectedRows && (

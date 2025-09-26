@@ -104,12 +104,10 @@ function Dashboard() {
             ))
           ) : (
             <>
-              <Card className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-0 shadow-sm">
+              <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <span className="material-icons-round text-blue-600 text-xl">
-                      folder_special
-                    </span>
+                  <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
+                    <span className="material-icons-round text-emerald-700 text-xl">folder_special</span>
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-gray-900">{totalCount}</p>
@@ -118,33 +116,29 @@ function Dashboard() {
                 </div>
               </Card>
 
-              <Card className="p-4 bg-gradient-to-r from-cyan-50 to-blue-50 border-0 shadow-sm">
+              <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-cyan-100 rounded-lg flex items-center justify-center">
-                    <span className="material-icons-round text-cyan-600 text-xl">
-                      pending_actions
-                    </span>
+                  <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
+                    <span className="material-icons-round text-emerald-700 text-xl">pending_actions</span>
                   </div>
-                                      <div>
-                      <p className="text-2xl font-bold text-gray-900">{jobStats.in_progress}</p>
-                      <p className="text-sm text-gray-600">Jobs in Progress</p>
-                    </div>
+                  <div>
+                    <p className="text-2xl font-bold text-gray-900">{jobStats.in_progress}</p>
+                    <p className="text-sm text-gray-600">Jobs in Progress</p>
                   </div>
-                </Card>
+                </div>
+              </Card>
 
-                <Card className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-0 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                      <span className="material-icons-round text-green-600 text-xl">
-                        task_alt
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-gray-900">{jobStats.completed}</p>
-                      <p className="text-sm text-gray-600">Completed Jobs</p>
-                    </div>
+              <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
+                    <span className="material-icons-round text-emerald-700 text-xl">task_alt</span>
                   </div>
-                </Card>
+                  <div>
+                    <p className="text-2xl font-bold text-gray-900">{jobStats.completed}</p>
+                    <p className="text-sm text-gray-600">Completed Jobs</p>
+                  </div>
+                </div>
+              </Card>
             </>
           )}
         </div>

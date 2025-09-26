@@ -16,7 +16,7 @@ import {
 export type GlobalUserCreatePayload = {
   name: string
   email: string
-  role: "project_manager" | "client" | "translator" | "reviewer" | "admin"
+  role: "project_manager" | "client" | "translator" | "reviewer" | "admin" | "linguist"
 }
 
 export type GlobalUserCreateResponse = {

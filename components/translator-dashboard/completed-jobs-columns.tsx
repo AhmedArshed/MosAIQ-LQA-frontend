@@ -22,7 +22,19 @@ export const completedJobColumns: ColumnDef<CompletedJobRow, any>[] = [
   },
   {
     accessorKey: 'job_name',
-    header: 'Job',
+    header: 'Job Name',
+  },
+  {
+    accessorKey: 'job_stage',
+    header: 'Stage',
+    cell: ({ row }) => {
+      const stage = row.original.job_stage || ''
+      return (
+        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs tracking-wide border bg-gray-50 text-gray-700 border-gray-200" style={{ letterSpacing: '0.2px' }}>
+          {stage}
+        </span>
+      )
+    }
   },
   {
     id: 'languages',
@@ -48,7 +60,7 @@ export const completedJobColumns: ColumnDef<CompletedJobRow, any>[] = [
       const classes = status.includes('completed')
         ? 'bg-[rgba(5,150,105,0.12)] text-[#065f46] border-[rgba(5,150,105,0.35)]'
         : status.includes('in_progress')
-          ? 'bg-[rgba(247,206,70,0.15)] text-[#8a6b11] border-[rgba(247,206,70,0.45)]'
+          ? 'bg-[rgba(59,130,246,0.12)] text-[#1e3a8a] border-[rgba(59,130,246,0.35)]'
           : 'bg-gray-100 text-gray-700 border-gray-300'
       return (
         <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs tracking-wide border ${classes}`} style={{ letterSpacing: '0.2px' }}>

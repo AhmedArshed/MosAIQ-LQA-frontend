@@ -7,21 +7,21 @@ import { useProjectList } from '@/reactQuery/hooks/useProjectList'
 import { useUserList } from '@/reactQuery/hooks/useUserList'
 import { useJobStats } from '@/reactQuery/hooks/useJobStats'
 import { useAppSelector } from '@/store/hooks'
-import TranslatorDashboard from '@/components/translator-dashboard/TranslatorDashboard'
+import LinguistDashboard from '@/components/linguistic-dashboard/LinguistDashboard'
 
 function DashboardPage() {
   const { user } = useAppSelector((state) => state.auth)
-  
-  // Debug logging
-  console.log('Dashboard - Current user:', user)
-  console.log('Dashboard - User role:', user?.role)
-  console.log('Dashboard - Is translator?', user?.role === 'translator')
-  
-  // If user role is translator, show translator dashboard
-  if (user?.role === 'translator') {
-    return <TranslatorDashboard />
+
+  // Wait until auth is hydrated to avoid rendering the wrong UI first
+  if (!user || !user.role) {
+    return null
   }
-  
+
+  // Linguist role should see the linguist dashboard within this route
+  if (String(user.role).toLowerCase() === 'linguist') {
+    return <LinguistDashboard />
+  }
+
   // Default admin/manager dashboard
   const { data: projectData, isLoading: projectsLoading } = useProjectList()
   const { data: users = [], isLoading: usersLoading } = useUserList()
@@ -93,7 +93,7 @@ function DashboardPage() {
               ))
             ) : (
               firstRowCards.map((stat, index) => (
-                <div key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 cursor-pointer relative">
+                <div key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 relative">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
                       <span className="material-icons-round text-emerald-700 text-xl">
@@ -116,7 +116,7 @@ function DashboardPage() {
         {/* Recent Projects and Users */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Recent Projects */}
-          <div className="bg-white border border-gray-200 rounded-[14px] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 cursor-pointer relative overflow-hidden group">
+          <div className="bg-white border border-gray-200 rounded-[14px] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 relative overflow-hidden group">
             <div className="absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity duration-200" 
               style={{
                 background: 'linear-gradient(135deg, #35b083 0%, transparent 100%)'
@@ -127,7 +127,6 @@ function DashboardPage() {
                 <span className="material-icons-round text-[#35b083] text-2xl">folder_special</span>
                 Recent Projects
               </h2>
-              <span className="material-icons-round text-[#35b083] text-xl cursor-pointer hover:scale-110 transition-transform">add_circle</span>
             </div>
             <div className="space-y-4">
               {projectsLoading ? (
@@ -145,7 +144,7 @@ function DashboardPage() {
                   </div>
                 ))
               ) : projects?.slice(0, 5).map((project: any, index: number) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-[#35b083]/5 hover:bg-[#35b083]/10 rounded-xl transition-colors cursor-pointer group">
+                <div key={index} className="flex items-center justify-between p-4 bg-[#35b083]/5 hover:bg-[#35b083]/10 rounded-xl transition-colors  group">
                   <div className="flex items-center gap-4">
                     <div className="bg-white p-2 rounded-lg shadow-sm">
                       <span className="material-icons-round text-[#35b083]">description</span>
@@ -153,7 +152,7 @@ function DashboardPage() {
                     <div>
                       <h3 className="text-sm font-medium text-gray-900 group-hover:text-[#35b083] transition-colors">{project.project_name}</h3>
                       <p className="text-xs text-gray-500 flex items-center gap-1">
-                        <span className="material-icons-round text-xs">schedule</span>
+                        <span className="material-icons-round text-xs">access_time</span>
                         {new Date(project.updated_at).toLocaleDateString()}
                       </p>
                     </div>
@@ -169,7 +168,7 @@ function DashboardPage() {
           </div>
 
           {/* Recent Users */}
-          <Card className="p-6 hover:shadow-lg transition-all duration-200 overflow-hidden relative group">
+          <Card className="p-6 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 overflow-hidden relative group">
             <div className="absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity duration-200" 
               style={{
                 background: 'linear-gradient(135deg, #35b083 0%, transparent 100%)'
@@ -180,7 +179,6 @@ function DashboardPage() {
                 <span className="material-icons-round text-[#35b083] text-2xl">group_add</span>
                 Recent Users
               </h2>
-              <span className="material-icons-round text-[#35b083] text-xl cursor-pointer hover:scale-110 transition-transform">person_add</span>
             </div>
             <div className="space-y-4">
               {usersLoading ? (
@@ -198,7 +196,7 @@ function DashboardPage() {
                   </div>
                 ))
               ) : users.slice(0, 5).map((user: any, index: number) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-[#35b083]/5 hover:bg-[#35b083]/10 rounded-xl transition-colors cursor-pointer group">
+                <div key={index} className="flex items-center justify-between p-4 bg-[#35b083]/5 hover:bg-[#35b083]/10 rounded-xl transition-colors  group">
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-lg bg-white shadow-sm flex items-center justify-center">
                       <span className="material-icons-round text-[#35b083]">person</span>
@@ -216,9 +214,6 @@ function DashboardPage() {
                       </p>
                     </div>
                   </div>
-                  <button className="text-gray-400 hover:text-[#35b083] transition-colors">
-                    <span className="material-icons-round">more_vert</span>
-                  </button>
                 </div>
               ))}
             </div>

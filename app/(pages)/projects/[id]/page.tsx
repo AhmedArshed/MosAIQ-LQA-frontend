@@ -46,7 +46,7 @@ function ProjectDetails() {
   
   // Real-time status polling
   const [jobsWithStatus, setJobsWithStatus] = useState<any[]>([]);
-  const intervalRef = useRef<number | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   
   // Fetch languages for filter dropdown
   useEffect(() => {
@@ -72,24 +72,27 @@ function ProjectDetails() {
     language: language || undefined,
   });
 
-  // Normalize jobsRaw to always be an array
-  let jobsRaw: any[] = [];
-  let pagination: any = undefined;
-  if (jobsData && Array.isArray((jobsData as any).jobs)) {
-    jobsRaw = (jobsData as any).jobs;
-    pagination = (jobsData as any).pagination;
-  } else if (jobsData && Array.isArray((jobsData as any).data)) {
-    jobsRaw = (jobsData as any).data;
-    pagination = (jobsData as any).pagination;
-  } else if (Array.isArray(jobsData)) {
-    jobsRaw = jobsData;
-  }
+  // Normalize jobs and pagination with memoization to keep stable references
+  const { jobsRaw, pagination } = useMemo(() => {
+    let normalizedJobs: any[] = []
+    let pg: any = undefined
+    if (jobsData && Array.isArray((jobsData as any).jobs)) {
+      normalizedJobs = (jobsData as any).jobs
+      pg = (jobsData as any).pagination
+    } else if (jobsData && Array.isArray((jobsData as any).data)) {
+      normalizedJobs = (jobsData as any).data
+      pg = (jobsData as any).pagination
+    } else if (Array.isArray(jobsData)) {
+      normalizedJobs = jobsData
+    }
 
-  // If jobsRaw is still empty, show no jobs state
-  if (!jobsRaw || jobsRaw.length === 0) {
-    jobsRaw = [];
-    pagination = { current_page: 1, page_size: 10, total_pages: 1, total_items: 0, has_next: false, has_previous: false, next_page: null, previous_page: null };
-  }
+    if (!normalizedJobs || normalizedJobs.length === 0) {
+      normalizedJobs = []
+      pg = { current_page: 1, page_size: 10, total_pages: 1, total_items: 0, has_next: false, has_previous: false, next_page: null, previous_page: null }
+    }
+
+    return { jobsRaw: normalizedJobs, pagination: pg }
+  }, [jobsData])
 
   const stats = {
     totalJobs: jobsRaw.length,
@@ -113,10 +116,10 @@ function ProjectDetails() {
     progress: job.progress ?? 0,
   })), [jobsRaw]);
 
-  // Update jobs with status when jobs prop changes
+  // Update jobs with status when jobs change (memoized)
   useEffect(() => {
-    setJobsWithStatus(jobs);
-  }, [jobsRaw]); // Use jobsRaw instead of jobs to avoid infinite loop
+    setJobsWithStatus(jobs)
+  }, [jobs])
 
   // Memoized polling function to prevent recreation on every render
   const pollCurrentStatus = useCallback(async () => {

@@ -9,7 +9,7 @@ const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://92.113.29.
 
 export async function apiRequest<T>(
   url: string,
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
   data?: any,
   token?: string
 ): Promise<T> {
@@ -95,7 +95,7 @@ export async function apiRequest<T>(
 // Blob download helper that includes the same auth/headers behavior
 export async function apiRequestBlob(
   url: string,
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
   data?: any,
   token?: string
 ): Promise<Blob> {

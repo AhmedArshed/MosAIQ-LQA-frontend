@@ -6,7 +6,7 @@ import { logout } from '@/store/features/auth/authSlice'
 import { Eye, ArrowLeft, LogOut, ChevronDown, User, FileText, CheckCircle2, Clock } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { getMyJobs, getMyCompletedJobs, getTranslatorResults, getTranslatorFilters, TranslatorResult, MyJob, MyJobsResponse } from '@/services/jobService'
+import { getMyJobs, getMyCompletedJobs, getTranslatorResults, getTranslatorFilters, TranslatorResult, MyJob, MyJobsResponse, acceptJobAssignment, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage } from '@/services/jobService'
 import { DataTable } from '@/components/projects/enhanced-table/data-table'
 import { completedJobColumns, CompletedJobRow } from './completed-jobs-columns'
 import { getTranslatorSegmentColumns } from './translator-segments-columns'
@@ -113,6 +113,7 @@ export default function TranslatorDashboard() {
   const [translatorRows, setTranslatorRows] = useState<TranslatorResult[]>([])
   const [isLoadingResults, setIsLoadingResults] = useState(false)
   const [resultsError, setResultsError] = useState<string | null>(null)
+  const [isSubmittingStage, setIsSubmittingStage] = useState(false)
   // Server-side filters & pagination state for translator segments table
   const [segmentsPage, setSegmentsPage] = useState(1)
   const [segmentsPageSize, setSegmentsPageSize] = useState(20)
@@ -206,7 +207,10 @@ export default function TranslatorDashboard() {
           if (f.id === 'action' && f.value) action = f.value
         })
 
+        // Determine stage dynamically from selected job
+        const derivedStage = String((selectedJob as any)?.job_stage || '').toLowerCase() || 'translator'
         const res = await getTranslatorFilters(Number(selectedJob.id), {
+          stage: derivedStage,
           segment_order,
           segment_status,
           source_text,
@@ -235,7 +239,8 @@ export default function TranslatorDashboard() {
   // Fetch server-provided filters (if any future use)
   useEffect(() => {
     if (!selectedJob?.id) return
-    getTranslatorFilters(Number(selectedJob.id)).catch(() => {})
+    const derivedStage = String((selectedJob as any)?.job_stage || '').toLowerCase() || 'translator'
+    getTranslatorFilters(Number(selectedJob.id), { stage: derivedStage }).catch(() => {})
   }, [selectedJob])
 
   // Close dropdown when clicking outside
@@ -273,7 +278,7 @@ export default function TranslatorDashboard() {
               </div>
               <div className="flex items-center gap-3">
                 <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-medium border border-emerald-200">
-                  Translator
+                  Linguist
                 </span>
                 
                 {/* Profile Dropdown */}
@@ -317,6 +322,34 @@ export default function TranslatorDashboard() {
         <div className="pt-32 px-6">
           <div className="w-[65%] mx-auto">
             <div className="details-screen">
+              {/* Accept assignment banner (for translator stage) */}
+              {String((selectedJob as any)?.status || '').toLowerCase() === 'assigned' && (
+                <div className="mb-3">
+                  <div className="w-full rounded-2xl border border-amber-200 bg-amber-50/60 px-6 py-4 flex items-center justify-between">
+                    <div className="text-sm text-amber-800">You have been assigned this job. Accept to start working.</div>
+                    <button
+                      className="rounded-lg px-3 py-1 text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                      onClick={async () => {
+                        try {
+                          const resp = await acceptJobAssignment(Number(selectedJob.id), 'translator')
+                          if (!(resp && resp.success)) {
+                            toast.error(resp?.message || 'Failed to accept assignment')
+                          } else {
+                            toast.success('Assignment accepted')
+                            // Refresh jobs list to update status
+                            await fetchMyJobs()
+                          }
+                        } catch (e) {
+                          toast.error('Failed to accept assignment')
+                        }
+                      }}
+                    >
+                      Accept Assignment
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Completion banner outside the table card */}
               {(() => {
                 const allCompleted = translatorRows.length > 0 && translatorRows.every(r => (r.segment_status || '').toLowerCase() === 'completed')
@@ -334,11 +367,51 @@ export default function TranslatorDashboard() {
                           </div>
                         </div>
                         <button
-                          className={`shrink-0 rounded-lg px-2.5 py-1 text-sm font-medium transition-colors ${allCompleted ? 'bg-[#2563eb] text-white hover:bg-[#1d4ed8]' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}`}
-                          disabled={!allCompleted}
+                          className={`shrink-0 rounded-lg px-2.5 py-1 text-sm font-medium transition-colors ${allCompleted ? 'bg-[#2563eb] text-white hover:bg-[#1d4ed8]' : 'bg-gray-200 text-gray-500 cursor-not-allowed'} ${isSubmittingStage ? 'opacity-80 cursor-wait' : ''}`}
+                          disabled={!allCompleted || isSubmittingStage}
                           title={allCompleted ? '' : 'Please complete all segments before submitting this stage'}
+                          onClick={async () => {
+                            if (!selectedJob?.id || !allCompleted || isSubmittingStage) return
+                            try {
+                              setIsSubmittingStage(true)
+                              const stage = String((selectedJob as any)?.job_stage || '').toLowerCase()
+                              let resp: any = null
+                              if (stage.includes('translator')) {
+                                resp = await submitTranslatorStage(Number(selectedJob.id))
+                              } else if (stage.includes('reviewer 2') || stage.includes('reviewer2')) {
+                                resp = await submitReviewer2Stage(Number(selectedJob.id))
+                              } else if (stage.includes('arbitrator') || stage.includes('adjudication')) {
+                                resp = await submitArbitratorStage(Number(selectedJob.id))
+                              } else if (stage.includes('reviewer 1') || stage.includes('first')) {
+                                resp = await submitFirstReviewerStage(Number(selectedJob.id))
+                              } else {
+                                resp = await submitTranslatorStage(Number(selectedJob.id))
+                              }
+                              if (resp && resp.success) {
+                                toast.success('Stage submitted successfully')
+                                // Refresh jobs and segments after submission
+                                await fetchMyJobs()
+                                // Reload segments
+                                try {
+                                  setIsLoadingResults(true)
+                                  const derivedStage = String((selectedJob as any)?.job_stage || '').toLowerCase() || 'translator'
+                                  const res = await getTranslatorFilters(Number(selectedJob.id), { stage: derivedStage, page: segmentsPage, page_size: segmentsPageSize })
+                                  const items = (res as any)?.data?.results || (Array.isArray((res as any)?.results) ? (res as any).results : [])
+                                  const count = (res as any)?.data?.count ?? (res as any)?.count ?? items.length
+                                  setTranslatorRows(items || [])
+                                  setSegmentsTotal(Number(count) || 0)
+                                } catch {}
+                              } else {
+                                toast.error(resp?.message || 'Failed to submit stage')
+                              }
+                            } catch (e: any) {
+                              toast.error(e?.message || 'Failed to submit stage')
+                            } finally {
+                              setIsSubmittingStage(false)
+                            }
+                          }}
                         >
-                          Confirm & Move to Next Stage
+                          {isSubmittingStage ? 'Submitting...' : 'Mark as Complete'}
                         </button>
                       </div>
                     </div>
@@ -348,13 +421,14 @@ export default function TranslatorDashboard() {
 
               <div className="rounded-lg border bg-white overflow-hidden">
                 <DataTable
-                  columns={getTranslatorSegmentColumns(Number(selectedJob.id))}
+                  columns={getTranslatorSegmentColumns(Number(selectedJob.id), String((selectedJob as any)?.job_stage || 'translator'))}
                   data={translatorRows}
                   totalItems={segmentsTotal}
                   currentPage={segmentsPage}
                   pageSize={segmentsPageSize}
                   defaultShowFilters={false}
                   manualFiltering={true}
+                selectable={false}
                   emptyMessage={resultsError ? resultsError : (isLoadingResults ? 'Loading...' : 'No segments found')}
                   onPaginationChange={(page, size) => {
                     setSegmentsPage(page)
@@ -380,12 +454,12 @@ export default function TranslatorDashboard() {
         <div className="w-[70%] mx-4 bg-white rounded-lg px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Jobs Dashboard</h1>
+              <h1 className="text-2xl font-bold text-gray-900">Linguist Dashboard</h1>
               <p className="text-sm text-gray-600 mt-1">Manage available and completed jobs at a glance</p>
             </div>
             <div className="flex items-center gap-3">
               <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-medium border border-emerald-200">
-                Translator
+                Linguist
               </span>
               
               {/* Profile Dropdown */}
@@ -474,16 +548,27 @@ export default function TranslatorDashboard() {
                   className="job-card bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200 cursor-pointer relative min-w-[300px]"
                   onClick={() => openJobDetails(job)}
                 >
-                  {/* Eye Icon */}
-                  <button 
-                    className="card-eye absolute top-3 right-3 w-6 h-6 flex items-center justify-center text-gray-400 hover:text-[#2b7a66] transition-colors"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      openJobDetails(job)
-                    }}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
+                  {/* Status chip + Eye Icon */}
+                  <div className="absolute top-3 right-3 flex items-center gap-2">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] tracking-wide border ${
+                      (job as any).status === 'completed'
+                        ? 'bg-[rgba(5,150,105,0.12)] text-[#065f46] border-[rgba(5,150,105,0.35)]'
+                        : (job as any).status === 'in_progress'
+                          ? 'bg-[rgba(59,130,246,0.12)] text-[#1e3a8a] border-[rgba(59,130,246,0.35)]'
+                          : 'bg-[rgba(247,206,70,0.15)] text-[#8a6b11] border-[rgba(247,206,70,0.45)]'
+                    }`}>
+                      {String((job as any).status || '').replace('_',' ')}
+                    </span>
+                    <button 
+                      className="card-eye w-6 h-6 flex items-center justify-center text-gray-400 hover:text-[#2b7a66] transition-colors"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        openJobDetails(job)
+                      }}
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                  </div>
 
                   {/* Project Name */}
                   <p className="text-xs uppercase text-gray-500 font-medium tracking-wide mb-2">
@@ -503,9 +588,10 @@ export default function TranslatorDashboard() {
                   </div>
 
                   {/* Job Stage */}
-                  <p className="text-sm text-gray-600 mb-3">
-                    Stage: <span className="font-medium text-[#2b7a66]">{job.job_stage}</span>
-                  </p>
+                  <div className="text-sm text-gray-600 mb-3 flex items-center gap-2">
+                    <span>Stage:</span>
+                    <span className="font-medium text-[#2b7a66]">{job.job_stage}</span>
+                  </div>
 
                   {/* Stats */}
                   <div className="space-y-2">
@@ -528,28 +614,33 @@ export default function TranslatorDashboard() {
             )}
           </section>
 
-          {/* Completed Jobs Section */}
+          {/* All Jobs Section (includes available + completed) */}
           <section>
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">Completed Jobs</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">All Jobs</h2>
             {isLoading ? (
-              <div className="text-center py-12 text-gray-500">Loading...</div>
-            ) : completedJobs.length === 0 ? (
+              <div className="grid grid-cols-1 gap-3">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="h-10 bg-gray-200 rounded animate-pulse" />
+                ))}
+              </div>
+            ) : (availableJobs.length + completedJobs.length) === 0 ? (
               <div className="text-center py-12">
                 <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <CheckCircle2 className="w-8 h-8 text-gray-400" />
                 </div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No Completed Jobs</h3>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Jobs</h3>
                 <p className="text-sm text-gray-500">
-                  You haven't completed any translation jobs yet. Completed jobs will appear here once you finish them.
+                  No jobs to show right now.
                 </p>
               </div>
             ) : (
               <DataTable
                 columns={completedJobColumns}
-                data={completedJobs as unknown as CompletedJobRow[]}
-                totalItems={completedJobs.length}
+                data={[...availableJobs, ...completedJobs] as unknown as CompletedJobRow[]}
+                totalItems={availableJobs.length + completedJobs.length}
                 currentPage={1}
-                pageSize={completedJobs.length || 10}
+                pageSize={(availableJobs.length + completedJobs.length) || 10}
+                selectable={false}
               />
             )}
           </section>

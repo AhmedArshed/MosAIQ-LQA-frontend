@@ -35,6 +35,7 @@ interface Job {
   language: string
   stages: StageData[]
   status: "pending" | "in-progress" | "review" | "completed" | "on-hold"
+  overall_status?: string
 }
 
 interface PaginationInfo {
@@ -91,7 +92,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
     }
   };
 
-  const selectedRows = Object.keys(rowSelection).length;
+  const selectedRows = Object.values(rowSelection).filter(Boolean).length;
   const hasSelectedRows = selectedRows > 0;
 
 
@@ -191,6 +192,8 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
           return job.status === filter.value;
         case 'language':
           return job.language?.toLowerCase().includes(filter.value.toLowerCase());
+        case 'stages':
+          return job.stages.some((stage: any) => stage.name === filter.value);
         default:
           return true;
       }
@@ -200,7 +203,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   // Accept pagination and handlers from props
   return (
     <>
-      <Card className="rounded-lg">
+      <Card className="bg-white border border-gray-200 rounded-[14px] shadow-sm">
         <CardContent className="p-0">
           {/* Bulk Actions Toolbar */}
           {hasSelectedRows && (
@@ -209,15 +212,41 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                 {selectedRows} item{selectedRows > 1 ? 's' : ''} selected
               </span>
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleInitiateJobs}
-                  className="gap-2 bg-[#35b083]/10 text-[#35b083] border-[#35b083]/20 hover:bg-[#35b083]/20 hover:text-[#2d9a6f] hover:border-[#35b083]/30"
-                >
-                  <Brain className="h-4 w-4" />
-                  Initiate Job
-                </Button>
+                {(() => {
+                  const selectedJobIndices = Object.keys(rowSelection).filter(index => rowSelection[parseInt(index)])
+                  const hasRunningJobs = selectedJobIndices.some(index => {
+                    const job = jobs[parseInt(index)]
+                    return job?.overall_status === 'running'
+                  })
+                  
+                  return (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleInitiateJobs}
+                            disabled={hasRunningJobs}
+                            className={`gap-2 ${
+                              hasRunningJobs 
+                                ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' 
+                                : 'bg-[#35b083]/10 text-[#35b083] border-[#35b083]/20 hover:bg-[#35b083]/20 hover:text-[#2d9a6f] hover:border-[#35b083]/30'
+                            }`}
+                          >
+                            <Brain className="h-4 w-4" />
+                            Initiate Job
+                          </Button>
+                        </TooltipTrigger>
+                        {hasRunningJobs && (
+                          <TooltipContent>
+                            <p>Please select jobs that have not been started yet</p>
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
+                    </TooltipProvider>
+                  )
+                })()}
                 <Button
                   variant="outline"
                   size="sm"
@@ -388,7 +417,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                           </div>
                         </th>
                       </tr>
-                      {/* Filter Row */}
                       {showFilters && (
                         <tr className="border-b border-gray-200 bg-gray-50">
                           <th className="w-[40px] px-4 py-2"></th> {/* Checkbox column */}
@@ -421,18 +449,24 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             />
                           </th>
                           <th className="px-4 py-2">
-                            <input
-                              type="text"
+                            <select
                               className="border rounded px-2 py-1 text-xs w-full"
                               onChange={(e) => {
                                 const value = e.target.value;
-                                if (value) {
+                                if (value && value !== 'all') {
                                   setColumnFilters((prev: any[]) => [...prev.filter((f: any) => f.id !== 'stages'), { id: 'stages', value }]);
                                 } else {
                                   setColumnFilters((prev: any[]) => prev.filter((f: any) => f.id !== 'stages'));
                                 }
                               }}
-                            />
+                            >
+                              <option value="all">All Stages</option>
+                              <option value="AI Processing">AI Processing</option>
+                              <option value="Reviewer 1">Reviewer 1</option>
+                              <option value="Translator">Translator</option>
+                              <option value="Reviewer 2">Reviewer 2</option>
+                              <option value="Arbitrator">Arbitrator</option>
+                            </select>
                           </th>
                           <th className="px-4 py-2">
                             <select
@@ -450,7 +484,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               <option value="pending">Pending</option>
                               <option value="in-progress">In Progress</option>
                               <option value="completed">Completed</option>
-                              <option value="on-hold">On Hold</option>
                             </select>
                           </th>
                           <th className="px-4 py-2"></th> {/* Actions column */}
@@ -579,18 +612,11 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                           <Tooltip>
                             <TooltipTrigger asChild>
                                                              <div className="flex items-center gap-2 cursor-help">
-                                 <Globe className="w-3 h-3 text-gray-400 flex-shrink-0" />
                                  <div className="flex items-center gap-1">
                                    {job.sourceLanguage && job.targetLanguage ? (
-                                     <>
-                                       <Badge variant="outline" className="text-xs px-2 py-0.5 bg-blue-500/10 text-blue-700 border border-blue-200">
-                                         {job.sourceLanguage.substring(0, 3).toUpperCase()}
-                                       </Badge>
-                                       <span className="text-gray-400 mx-1">→</span>
-                                       <Badge variant="outline" className="text-xs px-2 py-0.5 bg-green-500/10 text-green-700 border border-green-200">
-                                         {job.targetLanguage.substring(0, 3).toUpperCase()}
-                                       </Badge>
-                                     </>
+                                     <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
+                                       {job.sourceLanguage.substring(0, 3).toUpperCase()} <span className="text-gray-400 mx-1">→</span> {job.targetLanguage.substring(0, 3).toUpperCase()}
+                                     </span>
                                    ) : (
                                      <span className="text-gray-900 text-sm">
                                        {job.language || 'N/A'}
@@ -612,7 +638,13 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         <CompactStagePipeline stages={job.stages} onStageClick={handleStageClick} />
                       </td>
                       <td className="px-3 py-2">
-                        <StatusBadge status={job.status} />
+                        {(() => {
+                          const current = job.stages.find((s: any) => s.status === 'in-progress')
+                            || job.stages.find((s: any) => s.status === 'pending')
+                            || job.stages.find((s: any) => s.status === 'completed')
+                          const currentStatus = (current?.status as any) || job.status
+                          return <StatusBadge status={currentStatus} />
+                        })()}
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">

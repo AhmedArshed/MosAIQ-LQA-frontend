@@ -4,7 +4,16 @@ import { ColumnDef } from '@tanstack/react-table'
 import { TranslatorResult } from '@/services/jobService'
 import Link from 'next/link'
 
-export function getTranslatorSegmentColumns(jobId: number): ColumnDef<TranslatorResult, any>[] {
+function resolveEditorBasePath(stage?: string): string {
+  const s = String(stage || '').toLowerCase()
+  if (s.includes('reviewer 2') || s.includes('reviewer2')) return '/reviewer2'
+  if (s.includes('arbitrator') || s.includes('adjudication')) return '/arbitrator'
+  if (s.includes('reviewer 1') || s.includes('first') || s.includes('reviewer')) return '/review'
+  return '/translator'
+}
+
+export function getTranslatorSegmentColumns(jobId: number, stage?: string): ColumnDef<TranslatorResult, any>[] {
+  const basePath = resolveEditorBasePath(stage)
   return [
     {
       accessorKey: 'segment_order',
@@ -14,7 +23,7 @@ export function getTranslatorSegmentColumns(jobId: number): ColumnDef<Translator
         const id = row.original.segment_order
         return (
           <Link
-            href={`/translator/${jobId}?segment=${id}`}
+            href={`${basePath}/${jobId}?segment=${id}`}
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm text-black hover:underline"
@@ -36,7 +45,7 @@ export function getTranslatorSegmentColumns(jobId: number): ColumnDef<Translator
         const id = row.original.segment_order
         return (
           <Link
-            href={`/translator/${jobId}?segment=${id}`}
+            href={`${basePath}/${jobId}?segment=${id}`}
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm text-gray-900 hover:text-blue-700"

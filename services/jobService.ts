@@ -465,8 +465,9 @@ export async function getJobStats(): Promise<{
 }
 // Job download API
 export async function downloadJobFile(jobId: number, fileType: 'original' | 'ai_processed' | 'first_review_processed' | 'translator_processed' | 'reviewer2_processed' | 'arbitrator_processed' = 'original', token?: string): Promise<Blob> {
-  const url = `/lqa/jobs/${jobId}/download/`
-  return apiRequestBlob(url, 'POST', { file_type: fileType }, token)
+  const query = new URLSearchParams({ file_type: fileType })
+  const url = `/lqa/jobs/${jobId}/download/?${query.toString()}`
+  return apiRequestBlob(url, 'GET', undefined, token)
 }
 
 // Processing Statistics API
@@ -494,10 +495,12 @@ export async function getProcessingStatistics(jobId: number, source: ProcessingS
 }
 
 // Download scorecard for a stage
-export async function downloadScorecard(jobId: number, source: ProcessingSource, token?: string): Promise<Blob> {
-  const url = `/lqa/jobs/${jobId}/download/`
-  // Assuming backend accepts file_type: 'scorecard' and source
-  return apiRequestBlob(url, 'POST', { file_type: 'scorecard', source }, token)
+export type ScorecardResultType = 'ai_results' | 'first_review_results' | 'translator_results' | 'reviewer2_results' | 'arbitrator_results'
+
+export async function downloadScorecard(jobId: number, resultType: ScorecardResultType, token?: string): Promise<Blob> {
+  const query = new URLSearchParams({ result_type: resultType, output_format: 'excel' })
+  const url = `/lqa/scorecard/${jobId}/?${query.toString()}`
+  return apiRequestBlob(url, 'GET', undefined, token)
 }
 
 // Job file details metadata
@@ -513,6 +516,83 @@ export async function getJobFileDetails(jobId: number): Promise<JobFileDetailsRe
     return { success: true, data: response }
   } catch (error: any) {
     let message = 'Failed to fetch job file details'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+// Submit Ready Status API
+export interface SubmitReadyResponse {
+  success: boolean
+  data?: {
+    job_id: number
+    stages: Record<string, { is_submit_possible: boolean; submitted: boolean }>
+  }
+  message?: string
+}
+
+// Job Assignments API
+export type AssignmentRole = 'reviewer' | 'translator' | 'arbitrator'
+
+export interface JobAssignmentResponse {
+  success: boolean
+  data?: {
+    job_id: number
+    job_name: string
+    role: AssignmentRole
+    assignment?: {
+      user_id: number
+      email: string
+      display_name: string
+    } | null
+  }
+  message?: string
+}
+
+export async function getJobAssignment(jobId: number, role: AssignmentRole): Promise<JobAssignmentResponse> {
+  try {
+    const query = new URLSearchParams({ role })
+    const res = await apiRequest(`/lqa/jobs/${jobId}/assignments/?${query.toString()}`, 'GET') as any
+    return res?.success || res?.data ? res : { success: true, data: res }
+  } catch (error: any) {
+    let message = 'Failed to fetch assignment'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+export interface UpdateAssignmentPayload {
+  role: AssignmentRole
+  id: number
+}
+
+export async function updateJobAssignment(jobId: number, payload: UpdateAssignmentPayload): Promise<JobAssignmentResponse> {
+  try {
+    const res = await apiRequest(`/lqa/jobs/${jobId}/assignments/`, 'PATCH', payload) as any
+    return res?.success || res?.data ? res : { success: true, data: res }
+  } catch (error: any) {
+    let message = 'Failed to update assignment'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+export async function getSubmitReadyStatus(jobId: number): Promise<SubmitReadyResponse> {
+  try {
+    const response = await apiRequest(`/lqa/jobs/${jobId}/submit-ready/`, 'GET') as any
+    const normalized = response?.data ? response : { success: true, data: response }
+    return normalized
+  } catch (error: any) {
+    let message = 'Failed to fetch submit-ready status'
     if (error && typeof error === 'object') {
       if (error.message) message = error.message
       else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
@@ -904,6 +984,7 @@ export interface TranslatorResult {
   id: number
   job: number
   segment_order: number
+  segment_status?: 'pending' | 'completed' | string
   reviewer_name: string
   action: string
   action_display: string
@@ -1120,6 +1201,7 @@ export interface TranslatorFiltersResponse {
 }
 
 export async function getTranslatorFilters(jobId: number, params?: {
+  stage?: 'translator' | 'reviewer2' | 'arbitrator' | string
   segment_order?: number
   segment_status?: 'pending' | 'completed'
   source_text?: string
@@ -1129,7 +1211,8 @@ export async function getTranslatorFilters(jobId: number, params?: {
 }): Promise<TranslatorFiltersResponse> {
   try {
     const query = new URLSearchParams()
-    query.set('stage', 'translator')
+    const stage = (params?.stage || 'translator').toString().toLowerCase()
+    query.set('stage', stage)
     if (params?.segment_order !== undefined) query.set('segment_order', String(params.segment_order))
     if (params?.segment_status) query.set('segment_status', params.segment_status)
     if (params?.source_text) query.set('source_text', params.source_text)
@@ -1495,3 +1578,89 @@ export async function submitArbitratorAction(jobId: number, payload: ArbitratorA
     }
   }
 }
+
+// Submit First Reviewer Stage
+export interface SubmitStageResponse {
+  success: boolean
+  data?: any
+  message?: string
+}
+
+export async function submitFirstReviewerStage(jobId: number): Promise<SubmitStageResponse> {
+  try {
+    const response = await apiRequest(`/lqa/first-reviews/${jobId}/submit/`, 'POST') as any
+    return { success: true, data: response }
+  } catch (error: any) {
+    let message = 'Failed to submit first reviewer stage'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+// Submit Translator Stage
+export async function submitTranslatorStage(jobId: number): Promise<SubmitStageResponse> {
+  try {
+    const response = await apiRequest(`/lqa/translations/${jobId}/submit/`, 'POST') as any
+    return { success: true, data: response }
+  } catch (error: any) {
+    let message = 'Failed to submit translator stage'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+// Submit Reviewer2 Stage
+export async function submitReviewer2Stage(jobId: number): Promise<SubmitStageResponse> {
+  try {
+    const response = await apiRequest(`/lqa/reviewer2/${jobId}/submit/`, 'POST') as any
+    return { success: true, data: response }
+  } catch (error: any) {
+    let message = 'Failed to submit reviewer2 stage'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+// Submit Arbitrator Stage
+export async function submitArbitratorStage(jobId: number): Promise<SubmitStageResponse> {
+  try {
+    const response = await apiRequest(`/lqa/arbitrator/${jobId}/submit/`, 'POST') as any
+    return { success: true, data: response }
+  } catch (error: any) {
+    let message = 'Failed to submit arbitrator stage'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+// Accept assignment API
+export type AssignmentStage = 'reviewer1' | 'translator' | 'reviewer2' | 'arbitrator'
+
+export async function acceptJobAssignment(jobId: number, stage: AssignmentStage): Promise<SubmitStageResponse> {
+  try {
+    const response = await apiRequest(`/lqa/jobs/${jobId}/assignments/accept/`, 'POST', { stage }) as any
+    return { success: true, data: response }
+  } catch (error: any) {
+    let message = 'Failed to accept assignment'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+// Submit Reviewer2 Stage
+// (duplicate removed)

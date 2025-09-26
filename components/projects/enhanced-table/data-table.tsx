@@ -34,6 +34,7 @@ interface DataTableProps<TData, TValue> {
   defaultShowFilters?: boolean
   manualFiltering?: boolean
   emptyMessage?: string
+  selectable?: boolean
 }
 
 export function DataTable<TData, TValue>({
@@ -47,6 +48,7 @@ export function DataTable<TData, TValue>({
   defaultShowFilters = false,
   manualFiltering = false,
   emptyMessage = 'No results found',
+  selectable = true,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
@@ -81,7 +83,7 @@ export function DataTable<TData, TValue>({
       columnFilters,
       rowSelection,
     },
-    enableRowSelection: true,
+    enableRowSelection: selectable,
     onRowSelectionChange: setRowSelection,
     manualPagination: true,
     pageCount: Math.ceil((totalItems || 0) / pageSize),
@@ -139,7 +141,7 @@ export function DataTable<TData, TValue>({
   return (
     <div className="rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden">
       {/* Bulk Actions Toolbar */}
-      {hasSelectedRows && (
+      {selectable && hasSelectedRows && (
         <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
           <span className="text-sm text-gray-600">
             {selectedRows.length} item{selectedRows.length > 1 ? 's' : ''} selected
@@ -208,48 +210,50 @@ export function DataTable<TData, TValue>({
               <React.Fragment key={headerGroup.id}>
                 {/* Column Headers */}
                 <tr className="border-b border-gray-200 bg-gray-50">
-                  <th className="w-[40px] px-4 py-3">
-                    <div className="flex items-center">
-                      <div className="relative">
-                        <input
-                          type="checkbox"
-                          className="sr-only"
-                          checked={table.getIsAllRowsSelected()}
-                          onChange={table.getToggleAllRowsSelectedHandler()}
-                        />
-                        <div 
-                          className={`
-                            w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
-                            ${table.getIsAllRowsSelected()
-                              ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
-                              : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
-                            }
-                          `}
-                          onClick={() => {
-                            if (table.getIsAllRowsSelected()) {
-                              table.toggleAllRowsSelected(false);
-                            } else {
-                              table.toggleAllRowsSelected(true);
-                            }
-                          }}
-                        >
-                          {table.getIsAllRowsSelected() && (
-                            <svg 
-                              className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
-                              fill="currentColor" 
-                              viewBox="0 0 20 20"
-                            >
-                              <path 
-                                fillRule="evenodd" 
-                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
-                                clipRule="evenodd" 
-                              />
-                            </svg>
-                          )}
+                  {selectable && (
+                    <th className="w-[40px] px-4 py-3">
+                      <div className="flex items-center">
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={table.getIsAllRowsSelected()}
+                            onChange={table.getToggleAllRowsSelectedHandler()}
+                          />
+                          <div 
+                            className={`
+                              w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                              ${table.getIsAllRowsSelected()
+                                ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
+                                : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
+                              }
+                            `}
+                            onClick={() => {
+                              if (table.getIsAllRowsSelected()) {
+                                table.toggleAllRowsSelected(false);
+                              } else {
+                                table.toggleAllRowsSelected(true);
+                              }
+                            }}
+                          >
+                            {table.getIsAllRowsSelected() && (
+                              <svg 
+                                className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
+                                fill="currentColor" 
+                                viewBox="0 0 20 20"
+                              >
+                                <path 
+                                  fillRule="evenodd" 
+                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                  clipRule="evenodd" 
+                                />
+                              </svg>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </th>
+                    </th>
+                  )}
                   {headerGroup.headers.map((header) => (
                     <th
                       key={header.id}
@@ -302,7 +306,7 @@ export function DataTable<TData, TValue>({
                 {/* Filter Row */}
                 {showFilters && (
                   <tr key={`${headerGroup.id}-filters`} className="border-b border-gray-200 bg-white">
-                    <th className="w-[40px] px-4 py-2"></th>
+                    {selectable && <th className="w-[40px] px-4 py-2"></th>}
                     {headerGroup.headers.map((header) => (
                       <th key={header.id} className="px-4 py-2">
                         <div className="min-w-[150px]">
@@ -319,7 +323,7 @@ export function DataTable<TData, TValue>({
             {table.getRowModel().rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={table.getAllLeafColumns().length + 1}
+                  colSpan={table.getAllLeafColumns().length + (selectable ? 1 : 0)}
                   className="px-4 py-8 text-sm text-gray-500 text-center"
                 >
                   {emptyMessage}
@@ -330,44 +334,46 @@ export function DataTable<TData, TValue>({
                 key={row.id}
                 className={`hover:bg-gray-50 transition-colors duration-150 ${row.getIsSelected() ? 'bg-gray-50' : ''}`}
               >
-                <td className="w-[40px] px-4 py-3">
-                  <div className="flex items-center">
-                    <div className="relative">
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={row.getIsSelected()}
-                        onChange={row.getToggleSelectedHandler()}
-                      />
-                      <div 
-                        className={`
-                          w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
-                          ${row.getIsSelected() 
-                            ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
-                            : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
-                          }
-                        `}
-                        onClick={() => {
-                          row.toggleSelected();
-                        }}
-                      >
-                        {row.getIsSelected() && (
-                          <svg 
-                            className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
-                            fill="currentColor" 
-                            viewBox="0 0 20 20"
-                          >
-                            <path 
-                              fillRule="evenodd" 
-                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
-                              clipRule="evenodd" 
-                            />
-                          </svg>
-                        )}
+                {selectable && (
+                  <td className="w-[40px] px-4 py-3">
+                    <div className="flex items-center">
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={row.getIsSelected()}
+                          onChange={row.getToggleSelectedHandler()}
+                        />
+                        <div 
+                          className={`
+                            w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                            ${row.getIsSelected() 
+                              ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
+                              : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
+                            }
+                          `}
+                          onClick={() => {
+                            row.toggleSelected();
+                          }}
+                        >
+                          {row.getIsSelected() && (
+                            <svg 
+                              className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
+                              fill="currentColor" 
+                              viewBox="0 0 20 20"
+                            >
+                              <path 
+                                fillRule="evenodd" 
+                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                clipRule="evenodd" 
+                              />
+                            </svg>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </td>
+                  </td>
+                )}
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id} className="px-4 py-3 text-sm text-gray-600">
                     {cell.column.id === 'actions' ? (

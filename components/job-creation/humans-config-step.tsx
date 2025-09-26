@@ -42,13 +42,9 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
     fetchUsers()
   }, [])
 
-  // Filter users by role, with fallback to show all users if no specific roles found
-  const translators = users.filter(user => user.role === 'translator')
-  const reviewers = users.filter(user => user.role === 'reviewer')
-  
-  // If no users with specific roles, show all users as fallback
-  const fallbackTranslators = translators.length === 0 ? users : translators
-  const fallbackReviewers = reviewers.length === 0 ? users : reviewers
+  // Show all users (no role filtering)
+  const fallbackTranslators = users
+  const fallbackReviewers = users
   
   console.log('All users:', users)
   console.log('Translators (translator role):', translators)
@@ -122,11 +118,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
               )}
             </SelectContent>
           </Select>
-          {reviewers.length === 0 && (
-            <p className="text-xs text-gray-500 mt-1">
-              No users with 'reviewer' role found. Showing all available users.
-            </p>
-          )}
+          
         </div>
 
         <div>
@@ -152,11 +144,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
               )}
             </SelectContent>
           </Select>
-          {translators.length === 0 && (
-            <p className="text-xs text-gray-500 mt-1">
-              No users with 'translator' role found. Showing all available users.
-            </p>
-          )}
+          
         </div>
 
         <div>

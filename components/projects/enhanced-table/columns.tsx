@@ -114,15 +114,9 @@ export const columns: ColumnDef<Project>[] = [
       return (
         <div className="flex items-center gap-1">
           {project.source_languages?.length > 0 ? (
-            <>
-              <Badge variant="outline" className="text-xs px-2 py-0.5 bg-blue-500/10 text-blue-700 border border-blue-200">
-                {project.source_languages[0].code}
-              </Badge>
-              <span className="text-gray-400 mx-1">→</span>
-              <Badge variant="outline" className="text-xs px-2 py-0.5 bg-green-500/10 text-green-700 border border-green-200">
-                {project.target_languages?.[0]?.code || 'N/A'}
-              </Badge>
-            </>
+            <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
+              {String(project.source_languages[0].code).toUpperCase()} <span className="text-gray-400 mx-1">→</span> {String(project.target_languages?.[0]?.code || 'N/A').toUpperCase()}
+            </span>
           ) : (
             <span className="text-gray-500 text-sm">No languages</span>
           )}
