@@ -25,7 +25,7 @@ export function RejectButton({ jobId, result, isRejected = false, isAccepted = f
     
     try {
       const payload: FirstReviewActionPayload = {
-        ai_processing_result_id: result.ai_processing_result_id,
+        ai_processing_result_id: (result as any).ai_processing_result_id ?? result.id,
         segment_id: result.segment_order,
         action: "reject"
       }
