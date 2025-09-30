@@ -53,7 +53,7 @@ export function CreateClientModal({ isOpen, onClose, onSubmit }: CreateClientMod
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Enter client name"
-              className="mt-1"
+              className="mt-1 border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500"
               required
             />
           </div>

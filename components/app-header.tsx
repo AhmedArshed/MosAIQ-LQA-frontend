@@ -3,7 +3,7 @@
 
 
 // import {  Bell,  Menu, User, Settings, LogOut } from "lucide-react"
-import {    Menu, User, Settings, LogOut, ChevronDown } from "lucide-react"
+import {    Menu, User, LogOut, ChevronDown } from "lucide-react"
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { logout } from '@/store/features/auth/authSlice'
 import { logout as apiLogout } from '@/services/authService'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 
 interface AppHeaderProps {
   onToggleSidebar?: () => void
@@ -35,6 +36,7 @@ export function AppHeader({ onToggleSidebar, title = "Projects" }: AppHeaderProp
         console.warn('Logout failed or already invalidated')
       }
       dispatch(logout())
+      toast.success('Logged out successfully')
   }
 
   return (
@@ -74,10 +76,6 @@ export function AppHeader({ onToggleSidebar, title = "Projects" }: AppHeaderProp
                   <DropdownMenuItem className="cursor-pointer" onClick={() => router.push('/profile')}>
                     <User className="w-4 h-4 mr-2" />
                     Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push('/settings')}>
-                    <Settings className="w-4 h-4 mr-2" />
-                    Settings
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-600" onClick={handleLogout}>

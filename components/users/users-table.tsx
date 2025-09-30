@@ -14,6 +14,7 @@ import {
   Trash2, 
   X,
   Pencil,
+  RefreshCw,
   MoreHorizontal
 } from "lucide-react"
 import { User } from "@/types/user.types"
@@ -24,6 +25,9 @@ interface UsersTableProps {
   onEdit: (user: User) => void
   onDelete: (userId: number) => void
   isLoading?: boolean
+  showRoleColumn?: boolean
+  showFiltersToggle?: boolean
+  onResendInvite?: (userId: number) => Promise<void> | void
 }
 
 const getLanguageName = (code: string) => {
@@ -92,7 +96,7 @@ const getRoleLabel = (role?: string) => {
   }
 }
 
-export function UsersTable({ users, onEdit, onDelete, isLoading = false }: UsersTableProps) {
+export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRoleColumn = true, showFiltersToggle = true, onResendInvite }: UsersTableProps) {
   const [showFilters, setShowFilters] = useState(false)
   const [rowSelection, setRowSelection] = useState<{ [key: number]: boolean }>({})
   const [editModalOpen, setEditModalOpen] = useState(false)
@@ -104,6 +108,8 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
   const [emailFilter, setEmailFilter] = useState("")
   const [roleFilter, setRoleFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all")
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   // Column filters state
   const [columnFilters, setColumnFilters] = useState({
@@ -117,10 +123,18 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
     const displayName = user.display_name || `${user.first_name} ${user.last_name}`.trim()
     const nameMatch = !columnFilters.name || displayName.toLowerCase().includes(columnFilters.name.toLowerCase())
     const emailMatch = !columnFilters.email || user.email.toLowerCase().includes(columnFilters.email.toLowerCase())
-    const roleMatch = columnFilters.role === 'all' || (user.role && user.role.toLowerCase() === columnFilters.role.toLowerCase())
+    const roleMatch = !showRoleColumn || columnFilters.role === 'all' || (user.role && user.role.toLowerCase() === columnFilters.role.toLowerCase())
     
     return nameMatch && emailMatch && roleMatch
   })
+
+  // Pagination derived values
+  const totalItems = filteredUsers.length
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
+  const safeCurrentPage = Math.min(currentPage, totalPages)
+  const startIndex = (safeCurrentPage - 1) * pageSize
+  const endIndex = startIndex + pageSize
+  const paginatedUsers = filteredUsers.slice(startIndex, endIndex)
 
   const selectedRows = Object.keys(rowSelection).filter(key => rowSelection[parseInt(key)])
   const hasSelectedRows = selectedRows.length > 0
@@ -148,7 +162,10 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
     })
   }
 
-  const hasActiveFilters = Object.values(columnFilters).some(value => value !== '' && value !== 'all')
+  const hasActiveFilters = Object.entries(columnFilters).some(([key, value]) => {
+    if (!showRoleColumn && key === 'role') return false
+    return value !== '' && value !== 'all'
+  })
 
   return (
     <div className="bg-white border border-gray-200 rounded-[14px] shadow-sm overflow-hidden">
@@ -276,20 +293,24 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
                 Email
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
-                Role
-              </th>
+              {showRoleColumn && (
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                  Role
+                </th>
+              )}
               <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
                 <div className="flex items-center justify-between">
                   Actions
-                  <Button
-                    variant={showFilters ? "secondary" : "outline"}
-                    size="sm"
-                    onClick={() => setShowFilters(!showFilters)}
-                    className={`h-7 w-7 p-0 bg-white hover:bg-gray-50 transition-all duration-200 ${showFilters ? 'shadow-sm ring-1 ring-gray-200 bg-gray-50' : ''}`}
-                  >
-                    <FilterIcon className="h-4 w-4 text-gray-600" />
-                  </Button>
+                  {showFiltersToggle && (
+                    <Button
+                      variant={showFilters ? "secondary" : "outline"}
+                      size="sm"
+                      onClick={() => setShowFilters(!showFilters)}
+                      className={`h-7 w-7 p-0 bg-white hover:bg-gray-50 transition-all duration-200 ${showFilters ? 'shadow-sm ring-1 ring-gray-200 bg-gray-50' : ''}`}
+                    >
+                      <FilterIcon className="h-4 w-4 text-gray-600" />
+                    </Button>
+                  )}
                 </div>
               </th>
             </tr>
@@ -312,18 +333,20 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
                     className="h-8 text-sm"
                   />
                 </td>
-                <td className="px-4 py-2">
-                  <Select value={columnFilters.role} onValueChange={(value) => setColumnFilters(prev => ({ ...prev, role: value }))}>
-                    <SelectTrigger className="h-8 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Roles</SelectItem>
-                      <SelectItem value="project_manager">Project Manager</SelectItem>
-                      <SelectItem value="linguist">Linguist</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </td>
+                {showRoleColumn && (
+                  <td className="px-4 py-2">
+                    <Select value={columnFilters.role} onValueChange={(value) => setColumnFilters(prev => ({ ...prev, role: value }))}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Roles</SelectItem>
+                        <SelectItem value="project_manager">Project Manager</SelectItem>
+                        <SelectItem value="linguist">Linguist</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </td>
+                )}
                 <td className="px-4 py-2"></td>
               </tr>
             )}
@@ -362,8 +385,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
                   </td>
                 </tr>
               ))
-            ) : (
-              filteredUsers.map((user, index) => (
+            ) : paginatedUsers.map((user, index) => (
                 <tr key={user.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                   <td className="w-[40px] px-4 py-3">
                     <div className="flex items-center">
@@ -425,11 +447,13 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
                       <span className="text-gray-900 text-sm">{user.email}</span>
                     </div>
                   </td>
-                  <td className="px-3 py-2">
-                    <Badge variant="secondary" className={`text-xs font-medium px-2.5 py-1 rounded-full ${getRoleColor(user.role)}`}>
-                      {getRoleLabel(user.role)}
-                    </Badge>
-                  </td>
+                  {showRoleColumn && (
+                    <td className="px-3 py-2">
+                      <Badge variant="secondary" className={`text-xs font-medium px-2.5 py-1 rounded-full ${getRoleColor(user.role)}`}>
+                        {getRoleLabel(user.role)}
+                      </Badge>
+                    </td>
+                  )}
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       <Button
@@ -440,6 +464,21 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
                       >
                         <Pencil className="h-4 w-4 text-gray-600" />
                       </Button>
+                    {onResendInvite && (
+                      <div className="relative group">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={async () => { await onResendInvite(user.id) }}
+                          className="h-8 w-8 p-0 hover:bg-gray-100"
+                        >
+                          <RefreshCw className="h-4 w-4 text-gray-600" />
+                        </Button>
+                        <div className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none">
+                          Resend email
+                        </div>
+                      </div>
+                    )}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -451,16 +490,75 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false }: Users
                     </div>
                   </td>
                 </tr>
-              ))
-            )}
+              ))}
           </tbody>
         </table>
       </div>
 
-      {/* Summary */}
+      {/* Pagination */}
       <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
-        <div className="text-sm text-gray-600">
-          Showing <strong>{filteredUsers.length}</strong> of <strong>{users.length}</strong> users
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-gray-700">
+            <span className="hidden sm:inline">Showing</span>{' '}
+            <strong>{totalItems === 0 ? 0 : startIndex + 1}</strong>{' '}
+            <span className="hidden sm:inline">to</span>{' '}
+            <strong>{Math.min(endIndex, totalItems)}</strong>{' '}
+            <span className="hidden sm:inline">of</span>{' '}
+            <strong>{totalItems}</strong>{' '}
+            <span className="hidden sm:inline">users</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 mr-4">
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  const newPageSize = Number(e.target.value)
+                  setPageSize(newPageSize)
+                  setCurrentPage(1)
+                }}
+                className="h-8 text-sm border-gray-200 rounded-md focus:ring-blue-500 focus:border-blue-500"
+              >
+                {[10, 20, 30, 40, 50].map((size) => (
+                  <option key={size} value={size}>
+                    {size} rows
+                  </option>
+                ))}
+              </select>
+            </div>
+            <nav className="flex items-center gap-1">
+              <button
+                className="h-8 w-8 p-0 border rounded text-sm disabled:opacity-50"
+                onClick={() => setCurrentPage(1)}
+                disabled={safeCurrentPage === 1}
+              >
+                {'⏮'}
+              </button>
+              <button
+                className="h-8 w-8 p-0 border rounded text-sm disabled:opacity-50"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={safeCurrentPage === 1}
+              >
+                {'◀'}
+              </button>
+              <span className="px-3 py-1 text-sm text-gray-700">
+                Page {safeCurrentPage} of {totalPages}
+              </span>
+              <button
+                className="h-8 w-8 p-0 border rounded text-sm disabled:opacity-50"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={safeCurrentPage === totalPages}
+              >
+                {'▶'}
+              </button>
+              <button
+                className="h-8 w-8 p-0 border rounded text-sm disabled:opacity-50"
+                onClick={() => setCurrentPage(totalPages)}
+                disabled={safeCurrentPage === totalPages}
+              >
+                {'⏭'}
+              </button>
+            </nav>
+          </div>
         </div>
       </div>
 

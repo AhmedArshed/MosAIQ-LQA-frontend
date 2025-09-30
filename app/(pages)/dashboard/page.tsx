@@ -7,10 +7,13 @@ import { useProjectList } from '@/reactQuery/hooks/useProjectList'
 import { useUserList } from '@/reactQuery/hooks/useUserList'
 import { useJobStats } from '@/reactQuery/hooks/useJobStats'
 import { useAppSelector } from '@/store/hooks'
+import { useRouter } from 'next/navigation'
+import { useEffect } from 'react'
 import LinguistDashboard from '@/components/linguistic-dashboard/LinguistDashboard'
 
 function DashboardPage() {
   const { user } = useAppSelector((state) => state.auth)
+  const router = useRouter()
 
   // Wait until auth is hydrated to avoid rendering the wrong UI first
   if (!user || !user.role) {
@@ -22,206 +25,12 @@ function DashboardPage() {
     return <LinguistDashboard />
   }
 
-  // Default admin/manager dashboard
-  const { data: projectData, isLoading: projectsLoading } = useProjectList()
-  const { data: users = [], isLoading: usersLoading } = useUserList()
-  const { data: jobStats = { total_jobs: 0, in_progress: 0, completed: 0, pending: 0 }, isLoading: jobsLoading } = useJobStats()
+  // PM/Admin redirect straight to projects
+  useEffect(() => {
+    router.replace('/projects')
+  }, [router])
 
-  const projects = projectData?.projects || []
-
-  const firstRowCards = [
-    {
-      title: 'Total Projects',
-      value: projects.length,
-      icon: 'auto_awesome',
-      iconBg: '#6366F1', // Brighter indigo
-    },
-    {
-      title: 'Total Users',
-      value: users.length,
-      icon: 'diversity_3',
-      iconBg: '#9333EA', // Brighter purple
-    },
-    {
-      title: 'Total Jobs',
-      value: jobStats.total_jobs,
-      icon: 'work',
-      iconBg: '#D97706', // Brighter amber
-    },
-  ]
-
-  const secondRowCards = [
-    {
-      title: 'Jobs in Progress',
-      value: jobStats.in_progress,
-      icon: 'pending_actions',
-      iconBg: '#0EA5E9', // Sky blue
-    },
-    {
-      title: 'Pending Jobs',
-      value: jobStats.pending,
-      icon: 'schedule',
-      iconBg: '#F59E0B', // Amber
-    },
-    {
-      title: 'Completed Jobs',
-      value: jobStats.completed,
-      icon: 'task_alt',
-      iconBg: '#22C55E', // Green
-    },
-  ]
-
-  return (
-    <div className="p-6">
-      <div className="max-w-[1600px] mx-auto">
-        {/* Stats Grid */}
-        <div className="space-y-6 mb-8">
-          {/* First row: 3 cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(projectsLoading || usersLoading || jobsLoading) ? (
-              // Loading skeletons for first 3 cards
-              [...Array(3)].map((_, index) => (
-                <Card key={index} className="p-4">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-10 w-10 rounded-lg flex-shrink-0" />
-                    <div className="flex-1">
-                      <Skeleton className="h-5 w-12 mb-1" />
-                      <Skeleton className="h-3 w-16" />
-                    </div>
-                  </div>
-                </Card>
-              ))
-            ) : (
-              firstRowCards.map((stat, index) => (
-                <div key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 relative">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
-                      <span className="material-icons-round text-emerald-700 text-xl">
-                        {stat.icon}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-                      <p className="text-sm text-gray-600">{stat.title}</p>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-
-        </div>
-
-        {/* Recent Projects and Users */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Recent Projects */}
-          <div className="bg-white border border-gray-200 rounded-[14px] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 relative overflow-hidden group">
-            <div className="absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity duration-200" 
-              style={{
-                background: 'linear-gradient(135deg, #35b083 0%, transparent 100%)'
-              }}
-            />
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <span className="material-icons-round text-[#35b083] text-2xl">folder_special</span>
-                Recent Projects
-              </h2>
-            </div>
-            <div className="space-y-4">
-              {projectsLoading ? (
-                // Loading skeletons for project list
-                [...Array(5)].map((_, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
-                    <div className="flex items-center gap-4">
-                      <Skeleton className="h-8 w-8 rounded-lg" />
-                      <div>
-                        <Skeleton className="h-4 w-40 mb-2" />
-                        <Skeleton className="h-3 w-24" />
-                      </div>
-                    </div>
-                    <Skeleton className="h-6 w-20 rounded-full" />
-                  </div>
-                ))
-              ) : projects?.slice(0, 5).map((project: any, index: number) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-[#35b083]/5 hover:bg-[#35b083]/10 rounded-xl transition-colors  group">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-white p-2 rounded-lg shadow-sm">
-                      <span className="material-icons-round text-[#35b083]">description</span>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-medium text-gray-900 group-hover:text-[#35b083] transition-colors">{project.project_name}</h3>
-                      <p className="text-xs text-gray-500 flex items-center gap-1">
-                        <span className="material-icons-round text-xs">access_time</span>
-                        {new Date(project.updated_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium px-3 py-1.5 rounded-full bg-[#35b083]/10 text-[#35b083] border border-[#35b083]/20">
-                      {project.status}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Recent Users */}
-          <Card className="p-6 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200 overflow-hidden relative group">
-            <div className="absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity duration-200" 
-              style={{
-                background: 'linear-gradient(135deg, #35b083 0%, transparent 100%)'
-              }}
-            />
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <span className="material-icons-round text-[#35b083] text-2xl">group_add</span>
-                Recent Users
-              </h2>
-            </div>
-            <div className="space-y-4">
-              {usersLoading ? (
-                // Loading skeletons for users list
-                [...Array(5)].map((_, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
-                    <div className="flex items-center gap-4">
-                      <Skeleton className="h-10 w-10 rounded-lg" />
-                      <div>
-                        <Skeleton className="h-4 w-32 mb-2" />
-                        <Skeleton className="h-3 w-20" />
-                      </div>
-                    </div>
-                    <Skeleton className="h-8 w-8 rounded-lg" />
-                  </div>
-                ))
-              ) : users.slice(0, 5).map((user: any, index: number) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-[#35b083]/5 hover:bg-[#35b083]/10 rounded-xl transition-colors  group">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-white shadow-sm flex items-center justify-center">
-                      <span className="material-icons-round text-[#35b083]">person</span>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-medium text-gray-900 group-hover:text-[#35b083] transition-colors">
-                        {user.user_info?.first_name && user.user_info?.last_name 
-                          ? `${user.user_info.first_name} ${user.user_info.last_name}`
-                          : user.user_info?.email || user.email || 'Unknown User'
-                        }
-                      </h3>
-                      <p className="text-xs text-gray-500 flex items-center gap-1">
-                        <span className="material-icons-round text-xs">badge</span>
-                        {user.role}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
+  return null
 }
 
 export default withAuth(DashboardPage)

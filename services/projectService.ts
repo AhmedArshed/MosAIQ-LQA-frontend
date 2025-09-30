@@ -35,6 +35,27 @@ export type Project = {
   updated_at: string
 }
 
+export type ClientProjectsSummary = {
+  total_projects: number
+  active_projects: number
+  total_jobs: number
+  active_jobs: number
+}
+
+export type ClientProjectsResponse = {
+  client: {
+    id: number
+    company_name?: string
+    email?: string
+    created_at?: string
+    updated_at?: string
+  }
+  projects: {
+    data: Project[]
+    summary?: ClientProjectsSummary
+  }
+}
+
 
 
 export type ProjectListApiResponse = {
@@ -183,6 +204,10 @@ export async function getProjectStyleGuideTemplates(projectId: string): Promise<
 
 export async function getUserProjectVisits(): Promise<RecentProjects> {
   return apiRequest('/user-project-visits/', 'GET')
+}
+
+export async function getClientProjects(clientId: number): Promise<ClientProjectsResponse> {
+  return apiRequest(`/projects/clients/${clientId}/`, 'GET')
 }
 
 

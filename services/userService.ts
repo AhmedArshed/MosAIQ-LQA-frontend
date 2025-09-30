@@ -67,3 +67,7 @@ export async function createClientUser(userData: ClientUserPayload): Promise<Cli
 export async function createVendorUser(userData: VendorUserPayload): Promise<VendorUserCreateResponse> {
   return apiRequest('/vendors/create/', 'POST', userData)
 } 
+
+export async function resendInvitation(userId: number): Promise<{ status: string; message?: string }> {
+  return apiRequest('/users/resend-invitation/', 'POST', { user_id: userId })
+}

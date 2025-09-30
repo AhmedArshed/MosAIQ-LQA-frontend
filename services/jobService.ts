@@ -192,6 +192,11 @@ export type StyleGuideUploadPayload = {
 
 export type StyleGuideUploadResponse = {
   success: boolean;
+  style_guide_id?: number;
+  status?: string;
+  name?: string;
+  file_count?: number;
+  extracted_text?: string;
   data?: {
     id: number;
     name: string;
@@ -400,6 +405,16 @@ export async function updateStyleGuide(styleGuideId: number, payload: StyleGuide
   });
   
   return apiRequest(`/style-guide/update/${styleGuideId}/`, 'PUT', payload);
+}
+
+// Get style guide processing status
+export async function getStyleGuideStatus(styleGuideId: number): Promise<{ status: string }> {
+  return apiRequest(`/style-guide/status/${styleGuideId}/`, 'GET');
+}
+
+// Retrieve processed style guide details
+export async function getStyleGuide(styleGuideId: number): Promise<any> {
+  return apiRequest(`/style-guide/${styleGuideId}/`, 'GET');
 }
 
 export async function getAiProviders(): Promise<AiProvidersResponse> {

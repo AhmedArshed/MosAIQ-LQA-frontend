@@ -44,7 +44,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
       }
       
       // Handle static routes
-      if (path.includes('/admin') && !path.includes('/admin/')) return 'Admin Dashboard'
+      if (path.includes('/admin') && !path.includes('/admin/')) return 'Admin'
       if (path === '/projects' || path.endsWith('/projects')) return 'Projects'
       if (path.includes('/clients')) return 'Clients'
       if (path.includes('/vendors')) return 'Vendors'
@@ -53,7 +53,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
       if (path.includes('/profile')) return 'Profile'
       if (path.includes('/users')) return 'Users'
       
-      return 'Dashboard'
+      return 'Projects'
     }
 
     const newTitle = getPageTitle(pathname)

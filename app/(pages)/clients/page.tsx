@@ -10,7 +10,7 @@ import { ClientsTable } from '@/components/clients/clients-table'
 import { CreateClientModal } from '@/components/clients/create-client-modal'
 import { EditClientModal } from '@/components/clients/edit-client-modal'
 import { ConfirmationModal } from '@/components/clients/confirmation-modal'
-import { getClients, getClientStats, createClient, updateClient, deleteClient, Client, CreateClientPayload, UpdateClientPayload } from '@/services/clientService'
+import { getClients, getClientStats, createClient, updateClient, deleteClient, Client, CreateClientPayload, UpdateClientPayload, getClientUsers } from '@/services/clientService'
 import { useToast } from '@/hooks/use-toast'
 
 export default function ClientsPage() {
@@ -21,17 +21,46 @@ export default function ClientsPage() {
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [selectedClient, setSelectedClient] = useState<Client | null>(null)
+  const [totalUsersAcrossClients, setTotalUsersAcrossClients] = useState<number>(0)
+  const [usersCountLoading, setUsersCountLoading] = useState<boolean>(false)
 
   // Calculate stats from clients data
   const stats = {
     total_clients: clients.length,
-    total_users: clients.length // This will need to be updated when user stats are available
+    total_users: totalUsersAcrossClients
   }
 
   // Fetch clients and stats on component mount
   useEffect(() => {
     fetchClients()
   }, [])
+
+  useEffect(() => {
+    const fetchAllClientUserCounts = async () => {
+      if (!clients || clients.length === 0) {
+        setTotalUsersAcrossClients(0)
+        return
+      }
+      try {
+        setUsersCountLoading(true)
+        const counts = await Promise.all(
+          clients.map(async (c) => {
+            try {
+              const res = await getClientUsers(c.id)
+              return res?.count || 0
+            } catch {
+              return 0
+            }
+          })
+        )
+        const sum = counts.reduce((acc, n) => acc + n, 0)
+        setTotalUsersAcrossClients(sum)
+      } finally {
+        setUsersCountLoading(false)
+      }
+    }
+    fetchAllClientUserCounts()
+  }, [clients])
 
   const fetchClients = async () => {
     try {
@@ -139,7 +168,7 @@ export default function ClientsPage() {
                 <Building2 className="w-5 h-5 text-emerald-700" />
               </div>
               <div>
-                {isLoading ? (
+                {isLoading || usersCountLoading ? (
                   <div className="space-y-1">
                     <Skeleton className="h-5 w-12" />
                     <Skeleton className="h-3 w-16" />

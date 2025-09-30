@@ -8,7 +8,8 @@ export type CompletedJobRow = {
   job_name: string
   source_language: string
   target_language: string
-  job_stage: string
+  job_stage?: string
+  stage?: string
   total_segments: number
   completed_tasks: number
   pending_tasks: number
@@ -25,13 +26,13 @@ export const completedJobColumns: ColumnDef<CompletedJobRow, any>[] = [
     header: 'Job Name',
   },
   {
-    accessorKey: 'job_stage',
+    id: 'stage',
     header: 'Stage',
     cell: ({ row }) => {
-      const stage = row.original.job_stage || ''
+      const stage = row.original.stage || row.original.job_stage || ''
       return (
         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs tracking-wide border bg-gray-50 text-gray-700 border-gray-200" style={{ letterSpacing: '0.2px' }}>
-          {stage}
+          {stage || '—'}
         </span>
       )
     }

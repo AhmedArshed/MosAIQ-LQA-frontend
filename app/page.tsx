@@ -2,6 +2,9 @@
 
 import Link from 'next/link'
 import { Button } from '@radix-ui/themes'
+import { useRouter } from 'next/navigation'
+import { useEffect } from 'react'
+import { useAppSelector } from '@/store/hooks'
 
  function Header() {
   return (
@@ -360,6 +363,20 @@ function Footer() {
 }
 
 export default function Home() {
+  const router = useRouter()
+  const { user } = useAppSelector((state) => state.auth)
+
+  useEffect(() => {
+    if (user && user.role) {
+      const role = String(user.role).toLowerCase()
+      if (role === 'linguist') {
+        router.replace('/dashboard')
+      } else {
+        router.replace('/projects')
+      }
+    }
+  }, [user, router])
+
   return (
     <>
       <Header />

@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Upload, FileText, X, Sparkles, Save } from "lucide-react"
-import { uploadDocument, createStyleGuide, uploadStyleGuide, updateStyleGuide } from "@/services/jobService"
+import { uploadDocument, createStyleGuide, uploadStyleGuide, updateStyleGuide, getStyleGuideStatus, getStyleGuide } from "@/services/jobService"
+import { useToast } from "@/hooks/use-toast"
 import { getProjectStyleGuideTemplates } from "@/services/projectService"
 
 interface StyleGuideStepProps {
@@ -64,6 +65,7 @@ const mockTemplates = [
 ]
 
 export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideStepProps) {
+  const { toast } = useToast()
   const [dragActive, setDragActive] = useState(false)
   const [showSaveDialog, setShowSaveDialog] = useState(false)
   const [templateName, setTemplateName] = useState("")
@@ -143,12 +145,49 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
       }
 
       // Update form data with uploaded files and remember style guide id for saving
+      const newStyleGuideId = uploadRes.style_guide_id || uploadRes.data?.id
       onChange({
         ...data,
         files: [...data.files, ...files],
         uploadedFileIds: [...(data.uploadedFileIds || []), ...(uploadRes.data?.files?.map(f => f.id) || [])],
-        uploadedStyleGuideId: uploadRes.data?.id
+        uploadedStyleGuideId: newStyleGuideId
       });
+
+      // Poll status until completed or failed
+      if (newStyleGuideId) {
+        console.log('[StyleGuide] Start polling status for ID:', newStyleGuideId)
+        try {
+          let attempts = 0
+          const maxAttempts = 60 // ~2 minutes with 2s interval
+          while (attempts < maxAttempts) {
+            console.log(`[StyleGuide] Poll attempt ${attempts + 1}/${maxAttempts} for ID:`, newStyleGuideId)
+            // eslint-disable-next-line no-await-in-loop
+            const statusRes = await getStyleGuideStatus(Number(newStyleGuideId))
+            const status = (statusRes?.status || (statusRes as any)?.data?.status || '').toString().toLowerCase()
+            console.log('[StyleGuide] Current status:', status)
+            if (status === 'completed') {
+              // eslint-disable-next-line no-await-in-loop
+              const sgRes = await getStyleGuide(Number(newStyleGuideId))
+              const contentBackup = (sgRes as any)?.data?.content_backup || (sgRes as any)?.content_backup || ''
+              console.log('[StyleGuide] Completed. Fetched content length:', String(contentBackup || '').length)
+              onChange({ ...data, uploadedStyleGuideId: newStyleGuideId, styleGuidePrompt: String(contentBackup || '') })
+              toast({ title: 'Style guide ready', description: 'Content extracted successfully.' })
+              break
+            }
+            if (status === 'failed') {
+              console.error('[StyleGuide] Processing failed for ID:', newStyleGuideId)
+              setUploadError('Style guide processing failed. Please try again.')
+              toast({ title: 'Processing failed', description: 'Please try uploading again.', variant: 'destructive' })
+              break
+            }
+            // eslint-disable-next-line no-await-in-loop
+            await new Promise(r => setTimeout(r, 2000))
+            attempts += 1
+          }
+        } catch (e) {
+          console.error('[StyleGuide] Error while polling status:', e)
+        }
+      }
     } catch (err) {
       console.error('Style guide upload error:', err);
       setUploadError("Failed to upload style guide files. Please try again.");

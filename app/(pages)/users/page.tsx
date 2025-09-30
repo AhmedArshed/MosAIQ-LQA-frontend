@@ -9,7 +9,7 @@ import { Plus, Users, UserCheck, UserX, Building2, Globe, Award } from "lucide-r
 import { UserForm } from "@/components/users/user-form"
 import { UsersTable } from "@/components/users/users-table"
 import { errorNotify } from "@/components/CustomToaster"
-import { getUsers, getUserStats, deleteUser } from "@/services/userService"
+import { getUsers, getUserStats, deleteUser, resendInvitation } from "@/services/userService"
 import { User, UserStats } from "@/types/user.types"
 import { CustomToaster } from "@/components/CustomToaster"
 import { useUserList } from '@/reactQuery/hooks/useUserList'
@@ -194,6 +194,14 @@ function UsersPage({ onNavigate }: UsersPageProps) {
             onEdit={handleEditUser} 
             onDelete={handleDeleteUser}
             isLoading={usersLoading}
+            onResendInvite={async (userId: number) => {
+              try {
+                await resendInvitation(userId)
+                toast({ title: 'Invitation resent', description: 'Email has been resent successfully' })
+              } catch (e: any) {
+                toast({ title: 'Error', description: e?.message || 'Failed to resend email', variant: 'destructive' })
+              }
+            }}
           />
         </main>
       </div>

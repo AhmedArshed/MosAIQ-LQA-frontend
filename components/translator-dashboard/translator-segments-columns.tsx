@@ -12,7 +12,7 @@ function resolveEditorBasePath(stage?: string): string {
   return '/translator'
 }
 
-export function getTranslatorSegmentColumns(jobId: number, stage?: string): ColumnDef<TranslatorResult, any>[] {
+export function getTranslatorSegmentColumns(jobId: number, stage?: string, canOpenEditor: boolean = true): ColumnDef<TranslatorResult, any>[] {
   const basePath = resolveEditorBasePath(stage)
   return [
     {
@@ -21,6 +21,13 @@ export function getTranslatorSegmentColumns(jobId: number, stage?: string): Colu
       enableColumnFilter: true,
       cell: ({ row }) => {
         const id = row.original.segment_order
+        if (!canOpenEditor) {
+          return (
+            <span className="text-sm text-gray-400 cursor-not-allowed" title="Accept assignment to open editor">
+              {id}
+            </span>
+          )
+        }
         return (
           <Link
             href={`${basePath}/${jobId}?segment=${id}`}
@@ -43,6 +50,11 @@ export function getTranslatorSegmentColumns(jobId: number, stage?: string): Colu
         const words = text.split(' ')
         const preview = words.slice(0, 12).join(' ') + (words.length > 12 ? '…' : '')
         const id = row.original.segment_order
+        if (!canOpenEditor) {
+          return (
+            <span className="text-sm text-gray-400 cursor-not-allowed" title="Accept assignment to open editor">{preview}</span>
+          )
+        }
         return (
           <Link
             href={`${basePath}/${jobId}?segment=${id}`}

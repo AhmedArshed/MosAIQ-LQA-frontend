@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Briefcase, Users, ArrowLeft, LayoutDashboard, UserSquare2 } from "lucide-react"
+import { Briefcase, Users, ArrowLeft, UserSquare2 } from "lucide-react"
 import clsx from 'clsx'
 import { usePathname } from 'next/navigation'
 import { useEffect } from "react"
@@ -18,11 +18,6 @@ interface AppSidebarProps {
 }
 
 const navItems = [
-  {
-    label: 'Dashboard',
-    href: '/dashboard',
-    icon: LayoutDashboard,
-  },
   {
     label: 'Projects',
     href: '/projects',

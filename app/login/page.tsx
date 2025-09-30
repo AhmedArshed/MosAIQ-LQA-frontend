@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { loginSuccess, hydrateAuth } from '@/store/features/auth/authSlice'
 import { login, fetchUserInfo } from '@/services/authService'
-import { CustomToaster, errorNotify, successNotify } from '@/components/CustomToaster'
+import { CustomToaster, errorNotify } from '@/components/CustomToaster'
 import { toast } from 'sonner'
 import { getUserFriendlyMessage, isNetworkError, getRetryMessage } from '@/lib/errorUtils'
 
@@ -90,8 +90,8 @@ export default function LoginPage() {
           refreshToken: tokens.refresh
         }))
   
-        // Show success message
-        successNotify('Login successful! Welcome back.')
+        // Show success toast consistent with linguist flows
+        toast.success('Logged in successfully')
   
         // Step 5: Navigate after a brief delay to show the success message
         setTimeout(() => {
@@ -229,7 +229,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 transform hover:scale-[1.02] disabled:bg-green-400 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center"
+                  className="w-full bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-90 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center"
                 >
                   {loading ? (
                     <>
@@ -243,6 +243,9 @@ export default function LoginPage() {
                     'Sign In'
                   )}
                 </button>
+                <div className="mt-3 flex justify-end">
+                  <a href="/forgot-password" className="text-sm text-green-600 hover:text-green-700 hover:underline">Forgot password?</a>
+                </div>
               </form>
 
               <p className="text-center text-sm text-gray-500 mt-8">

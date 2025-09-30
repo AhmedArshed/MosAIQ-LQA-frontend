@@ -154,7 +154,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder="Enter project name"
                   required
-                  className="flex w-full rounded-md border bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 h-7 text-xs border-gray-200 focus:border-[#00A875] focus:ring-1 focus:ring-[#00A875]"
+                  className="flex w-full rounded-md border bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 h-7 text-xs border-gray-200 focus:border-transparent"
                 />
               </div>
               <div className="space-y-2">
@@ -166,7 +166,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, client: value }))}
                   required
                 >
-                  <SelectTrigger className="border-gray-300 focus:border-[#00A875] focus:ring-[#00A875] h-7 text-xs">
+                  <SelectTrigger className="border-gray-300 focus:border-transparent focus:ring-2 focus:ring-green-500 h-7 text-xs">
                     <SelectValue placeholder="Select client" />
                   </SelectTrigger>
                   <SelectContent>
@@ -185,7 +185,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
           <div className="space-y-4">
             <h3 className="text-lg font-medium text-gray-900">Language Configuration</h3>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="source-language" className="text-sm font-medium text-gray-700">
                   Source Language *
@@ -195,7 +195,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, sourceLanguage: value }))}
                   required
                 >
-                  <SelectTrigger className="border-gray-300 focus:border-[#00A875] focus:ring-[#00A875]">
+                  <SelectTrigger className="border-gray-300 focus:border-transparent focus:ring-2 focus:ring-green-500">
                     <SelectValue placeholder="Select source language" />
                   </SelectTrigger>
                   <SelectContent>
@@ -208,7 +208,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                 </Select>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2 col-span-2">
                 <Label className="text-sm font-medium text-gray-700">Target Languages *</Label>
                 <MultiSelect
                   options={languages.map((lang) => ({

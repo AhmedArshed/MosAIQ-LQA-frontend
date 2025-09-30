@@ -350,9 +350,12 @@ export default function TranslatorDashboard() {
                 </div>
               )}
 
-              {/* Completion banner outside the table card */}
+              {/* Completion banner outside the table card - only after assignment accepted */}
               {(() => {
-                const allCompleted = translatorRows.length > 0 && translatorRows.every(r => (r.segment_status || '').toLowerCase() === 'completed')
+                const assigned = String((selectedJob as any)?.status || '').toLowerCase() === 'assigned'
+                const canWork = !assigned
+                const allCompleted = canWork && translatorRows.length > 0 && translatorRows.every(r => (r.segment_status || '').toLowerCase() === 'completed')
+                if (!canWork) return null
                 return (
                   <div className="mb-3">
                     <div className="w-full rounded-2xl border border-blue-100 bg-blue-50/70">
@@ -421,7 +424,11 @@ export default function TranslatorDashboard() {
 
               <div className="rounded-lg border bg-white overflow-hidden">
                 <DataTable
-                  columns={getTranslatorSegmentColumns(Number(selectedJob.id), String((selectedJob as any)?.job_stage || 'translator'))}
+                  columns={getTranslatorSegmentColumns(
+                    Number(selectedJob.id),
+                    String((selectedJob as any)?.job_stage || 'translator'),
+                    String((selectedJob as any)?.status || '').toLowerCase() !== 'assigned'
+                  )}
                   data={translatorRows}
                   totalItems={segmentsTotal}
                   currentPage={segmentsPage}
