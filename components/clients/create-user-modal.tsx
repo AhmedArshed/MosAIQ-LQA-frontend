@@ -49,7 +49,7 @@ export function CreateUserModal({ isOpen, onClose, onSubmit }: CreateUserModalPr
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md rounded-[14px] border border-gray-200 shadow">
         <DialogHeader>
           <DialogTitle>Add New User</DialogTitle>
         </DialogHeader>
@@ -63,6 +63,7 @@ export function CreateUserModal({ isOpen, onClose, onSubmit }: CreateUserModalPr
               placeholder="Enter full name"
               required
               disabled={isSubmitting}
+              className="h-10 rounded-md border-[#00A875] focus:border-[#00A875] focus:outline-none focus:ring-2 focus:ring-[#00A875]"
             />
           </div>
           <div className="space-y-2">
@@ -75,12 +76,13 @@ export function CreateUserModal({ isOpen, onClose, onSubmit }: CreateUserModalPr
               placeholder="Enter email address"
               required
               disabled={isSubmitting}
+              className="h-10 rounded-md border-[#00A875] focus:border-[#00A875] focus:outline-none focus:ring-2 focus:ring-[#00A875]"
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="role">Role *</Label>
             <Select value={role} onValueChange={setRole} disabled={isSubmitting}>
-              <SelectTrigger>
+              <SelectTrigger className="h-10 rounded-md border-[#00A875] focus:border-[#00A875] focus:ring-2 focus:ring-[#00A875]">
                 <SelectValue placeholder="Select a role" />
               </SelectTrigger>
               <SelectContent>

@@ -185,7 +185,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
           <div className="space-y-4">
             <h3 className="text-lg font-medium text-gray-900">Language Configuration</h3>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="source-language" className="text-sm font-medium text-gray-700">
                   Source Language *
@@ -208,9 +208,11 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                 </Select>
               </div>
 
-              <div className="space-y-2 col-span-2">
-                <Label className="text-sm font-medium text-gray-700">Target Languages *</Label>
+              <div className="space-y-2">
+                <Label htmlFor="target-languages" className="text-sm font-medium text-gray-700">Target Languages *</Label>
                 <MultiSelect
+                  id="target-languages"
+                  className="min-w-0 w-full h-7 min-h-[28px] text-xs border-gray-200 focus:border-transparent focus:ring-2 focus:ring-green-500"
                   options={languages.map((lang) => ({
                     value: lang.id.toString(),
                     label: lang.name,

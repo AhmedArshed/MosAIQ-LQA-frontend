@@ -341,16 +341,16 @@ export default function ClientDashboard() {
 
           {addUserOpen && (
             <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-              <div className="bg-white rounded-lg shadow-lg p-4 w-full max-w-md">
+              <div className="bg-white rounded-[14px] border border-gray-200 shadow p-4 w-full max-w-md">
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">Add Client User</h3>
                 <div className="space-y-3">
                   <div>
                     <label className="text-sm text-gray-700">Full name *</label>
-                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder="John Doe" className="h-9 mt-1" />
+                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder="John Doe" className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500" />
                   </div>
                   <div>
                     <label className="text-sm text-gray-700">Email Address *</label>
-                    <Input value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="user@example.com" className="h-9 mt-1" />
+                    <Input value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="user@example.com" className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500" />
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 mt-4">
@@ -365,16 +365,16 @@ export default function ClientDashboard() {
 
           {editUserOpen && selectedUser && (
             <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-              <div className="bg-white rounded-lg shadow-lg p-4 w-full max-w-md">
+              <div className="bg-white rounded-[14px] border border-gray-200 shadow p-4 w-full max-w-md">
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">Edit Client User</h3>
                 <div className="space-y-3">
                   <div>
                     <label className="text-sm text-gray-700">Full Name</label>
-                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder={selectedUser.full_name || selectedUser.name || ''} className="h-9 mt-1" />
+                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder={selectedUser.full_name || selectedUser.name || ''} className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500" />
                   </div>
                   <div>
                     <label className="text-sm text-gray-700">Email Address</label>
-                    <Input value={selectedUser.email} readOnly className="h-9 mt-1 bg-gray-50" />
+                    <Input value={selectedUser.email} readOnly className="mt-1 h-9 rounded-md border-gray-200 bg-gray-50 focus:border-transparent focus:outline-none" />
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 mt-4">

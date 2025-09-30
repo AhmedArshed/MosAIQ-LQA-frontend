@@ -313,7 +313,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
           <DialogTitle>{user ? "Edit User" : "Add New User"}</DialogTitle>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto pr-2">
-          <form id="user-form" onSubmit={handleSubmit} className="space-y-4">
+          <form id="user-form" onSubmit={handleSubmit} className="space-y-4 p-2">
             {submitError && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
