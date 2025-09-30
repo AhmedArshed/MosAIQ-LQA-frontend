@@ -332,7 +332,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="Enter full name"
-              className="mt-1 h-8 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500"
               required
             />
           </div>
@@ -350,7 +350,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
                 setEmailError(null) // Clear email error when user types
               }}
               placeholder="Enter email address"
-              className={`mt-1 h-8 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500 ${emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
+              className={`mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500 ${emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
               required
               disabled={!!user} // Disable when editing
               readOnly={!!user} // Make readonly when editing
@@ -376,7 +376,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
                 setFormData({ ...formData, role: value })
               }
             >
-              <SelectTrigger className="mt-1 h-8 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500">
+              <SelectTrigger className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500">
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>
