@@ -39,9 +39,7 @@ export function CreateClientModal({ isOpen, onClose, onSubmit }: CreateClientMod
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Create New Client</DialogTitle>
-          <DialogDescription>
-            Add a new client to your system.
-          </DialogDescription>
+          
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
