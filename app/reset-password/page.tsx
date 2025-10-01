@@ -22,7 +22,7 @@ export default function ResetPasswordPage() {
     if (password !== confirm) return toast.error('Passwords do not match')
     setLoading(true)
     try {
-      const response = await resetPassword({ token, new_password: password })
+      const response = await resetPassword({ token, password })
       
       if (response.success) {
         toast.success(response.message || 'Password reset successful. Please sign in.')

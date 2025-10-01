@@ -36,6 +36,9 @@ export function JobHeader({ job, onBack, projectId, projectName }: JobHeaderProp
             Back
           </Button>
           
+          {/* Divider */}
+          <div className="h-6 w-px bg-gray-200"></div>
+          
           {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <div 
@@ -43,7 +46,7 @@ export function JobHeader({ job, onBack, projectId, projectName }: JobHeaderProp
               onClick={() => router.push('/projects')}
             >
               <FolderOpen className="w-3 h-3" />
-              <span>Projects</span>
+              <span>MosAIQ</span>
             </div>
             {projectName && projectId && (
               <>

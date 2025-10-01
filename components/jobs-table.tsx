@@ -15,7 +15,7 @@ import { StagePopup } from "./stage-popup"
 import { ConfirmationModal } from "./jobs/enhanced-jobs-table/confirmation-modal"
 import { EditModal } from "./jobs/enhanced-jobs-table/edit-modal"
 import Link from "next/link"
-import { toast } from "@/hooks/use-toast"
+import { toast } from "sonner"
 
 interface StageData {
   name: string
@@ -115,28 +115,17 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       const response = await deleteJob(parseInt(selectedJob.id));
       
       if (response.success) {
-        toast({
-          title: "Success",
-          description: response.message || "Job deleted successfully",
-        });
+        toast.success(response.message || "Job deleted successfully");
         setDeleteModalOpen(false);
         setSelectedJob(null);
         // Refresh the page to update the job list
         window.location.reload();
       } else {
-        toast({
-          title: "Error",
-          description: response.message || "Failed to delete job",
-          variant: "destructive",
-        });
+        toast.error(response.message || "Failed to delete job");
       }
     } catch (error) {
       console.error('Error deleting job:', error);
-      toast({
-        title: "Error",
-        description: "An unexpected error occurred while deleting the job",
-        variant: "destructive",
-      });
+      toast.error("An unexpected error occurred while deleting the job");
     }
   };
 
@@ -175,18 +164,11 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       const failCount = results.length - successCount;
 
       if (successCount > 0) {
-        toast({
-          title: "Success",
-          description: `${successCount} job(s) deleted successfully${failCount > 0 ? `, ${failCount} failed` : ''}`,
-        });
+        toast.success(`${successCount} job(s) deleted successfully${failCount > 0 ? `, ${failCount} failed` : ''}`);
       }
 
       if (failCount > 0 && successCount === 0) {
-        toast({
-          title: "Error",
-          description: "Failed to delete selected jobs",
-          variant: "destructive",
-        });
+        toast.error("Failed to delete selected jobs");
       }
 
       setBulkDeleteModalOpen(false);
@@ -195,11 +177,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       window.location.reload();
     } catch (error) {
       console.error('Error deleting jobs:', error);
-      toast({
-        title: "Error",
-        description: "An unexpected error occurred while deleting jobs",
-        variant: "destructive",
-      });
+      toast.error("An unexpected error occurred while deleting jobs");
     }
   };
 
@@ -254,11 +232,21 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       // Clear selection after successful initiation
       setRowSelection({});
       
+      // Show success toast
+      const jobCount = selectedJobIds.length;
+      toast.success(
+        jobCount === 1 
+          ? 'AI processing started successfully' 
+          : `AI processing started for ${jobCount} jobs`
+      );
       
       console.log('Jobs initiated successfully');
       
     } catch (error) {
       console.error('Error initiating jobs:', error);
+      
+      // Show error toast
+      toast.error('Failed to start AI processing');
       
       // Remove jobs from processing state on error
       setProcessingJobs((prev: Set<string>) => {
@@ -447,7 +435,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                     <>
                       {/* Column Headers */}
                       <tr className="border-b border-gray-200 bg-gray-50">
-                        <th className="w-[40px] px-4 py-3">
+                        <th className="w-[40px] px-4 py-2">
                           <div className="flex items-center">
                             <div className="relative">
                               <input
@@ -504,7 +492,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             </div>
                           </div>
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div
                               className="cursor-pointer select-none flex items-center gap-1"
@@ -517,22 +505,22 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             </div>
                           </div>
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Language</div>
                           </div>
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Stages</div>
                           </div>
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Status</div>
                           </div>
                         </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Actions</div>
                             <Button

@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Plus, Settings, Users, FolderOpen, ChevronRight } from "lucide-react"
+import { ArrowLeft, Plus, Settings, Users, FolderOpen, ChevronRight, Briefcase } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from 'next/navigation'
 
@@ -28,6 +28,9 @@ export function ProjectHeader({ clientName, project, onBack }: ProjectHeaderProp
             Back
           </Button>
           
+          {/* Divider */}
+          <div className="h-6 w-px bg-gray-200"></div>
+          
           {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <div 
@@ -35,10 +38,11 @@ export function ProjectHeader({ clientName, project, onBack }: ProjectHeaderProp
               onClick={() => router.push('/projects')}
             >
               <FolderOpen className="w-3 h-3" />
-              <span>Projects</span>
+              <span>MosAIQ</span>
             </div>
             <ChevronRight className="w-3 h-3" />
             <div className="flex items-center gap-1 text-[#35b083]">
+              <Briefcase className="w-3 h-3" />
               <span className="font-medium">{project?.project_name}</span>
             </div>
           </div>

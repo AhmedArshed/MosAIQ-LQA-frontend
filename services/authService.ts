@@ -134,7 +134,7 @@ export async function forgotPassword(payload: ForgotPasswordPayload): Promise<Fo
 // Reset Password API
 export type ResetPasswordPayload = {
   token: string
-  new_password: string
+  password: string
 }
 
 export type ResetPasswordResponse = {

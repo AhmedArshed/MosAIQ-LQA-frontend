@@ -517,14 +517,38 @@ export async function downloadScorecard(jobId: number, resultType: ScorecardResu
 // Job file details metadata
 export interface JobFileDetailsResponse {
   success: boolean
-  data?: any
+  data?: {
+    job_id: number
+    job_name?: string
+    created_at?: string
+    total_segments: number
+    total_words: number
+    source_language: string
+    target_language: string
+    project_id?: number
+    project_name?: string
+  }
   message?: string
 }
 
 export async function getJobFileDetails(jobId: number): Promise<JobFileDetailsResponse> {
   try {
     const response = await apiRequest(`/lqa/jobs/${jobId}/file-details/`, 'GET') as any
-    return { success: true, data: response }
+    
+    // Ensure project information is included if available
+    const data = {
+      job_id: response.job_id || jobId,
+      job_name: response.job_name || response.name,
+      created_at: response.created_at,
+      total_segments: response.total_segments || 0,
+      total_words: response.total_words || 0,
+      source_language: response.source_language || '',
+      target_language: response.target_language || '',
+      project_id: response.project_id || response.project?.id,
+      project_name: response.project_name || response.project?.name || response.project?.project_name,
+    }
+    
+    return { success: true, data }
   } catch (error: any) {
     let message = 'Failed to fetch job file details'
     if (error && typeof error === 'object') {

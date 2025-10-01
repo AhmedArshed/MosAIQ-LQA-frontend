@@ -230,165 +230,155 @@ function ProjectDetails() {
   }
 
   return (
-    <main className="flex-1 p-4 bg-gradient-to-br from-blue-50/30 via-purple-50/20 to-pink-50/30 min-h-screen">
+    <div className="flex-1 flex flex-col bg-white">
       <ProjectHeader
         project={project}
         clientName={project?.client?.user_info?.display_name || 'Unknown Client'}
         onBack={handleBack}
       />
       
-      {/* Project Metadata */}
-      <div className="mb-6">
-        {project ? (
-          <Card className="p-4 bg-white border border-gray-200 shadow-sm">
-            <div className="flex items-center justify-between flex-wrap">
-              {/* Project Name */}
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-[#35b083] rounded-lg flex items-center justify-center">
-                  <span className="material-icons-round text-white text-sm">folder_special</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-base font-semibold text-gray-900 truncate">{project.project_name}</h2>
-                </div>
-              </div>
-
-              {/* Client Information */}
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <span className="material-icons-round text-blue-600 text-sm">business</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Client</p>
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    {project.client?.user_info?.display_name || 
-                     (project.client as any)?.display_name || 
-                     (project.client as any)?.name || 
-                     (project as any)?.client_name ||
-                     (project.client?.user_info?.first_name && project.client?.user_info?.last_name 
-                       ? `${project.client.user_info.first_name} ${project.client.user_info.last_name}`
-                       : project.client?.user_info?.email || 'Client #' + project.client?.id)}
-                  </p>
-                </div>
-              </div>
-
-              {/* Created Date */}
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                  <span className="material-icons-round text-green-600 text-sm">schedule</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Created</p>
-                  <ClientDate 
-                    date={project.created_at} 
-                    format="short"
-                    className="text-sm font-medium text-gray-900"
-                  />
-                </div>
-              </div>
-
-              {/* Languages */}
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                  <span className="material-icons-round text-purple-600 text-sm">language</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Languages</p>
-                  <div className="flex items-center gap-2">
-                    {/* Source languages */}
-                    <div className="flex flex-wrap gap-1">
-                      {project.source_languages?.length > 0 ? (
-                        project.source_languages.map((lang: any, index: number) => (
-                          <Badge key={`src-${index}`} variant="outline" className="text-xs px-2 py-0.5 bg-blue-50 border-blue-200 text-blue-700">
-                            {lang.name}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-sm text-gray-500">No source languages</span>
-                      )}
+      <main className="flex-1 p-4 overflow-auto bg-white">
+        <div className="max-w-7xl mx-auto space-y-4">
+          {/* Project Metadata - Card Grid */}
+          <div className="grid grid-cols-4 gap-3">
+            {project ? (
+              <>
+                {/* Client Card */}
+                <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                  <div className="flex items-start gap-3">
+                    <div className="h-7 w-7 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center">
+                      <span className="material-icons-round text-blue-600 text-sm">business</span>
                     </div>
-
-                    {/* Arrow */}
-                    <span className="text-gray-400 text-sm">→</span>
-
-                    {/* Target languages */}
-                    <div className="flex flex-wrap gap-1">
-                      {project.target_languages?.length > 0 ? (
-                        project.target_languages.map((lang: any, index: number) => (
-                          <Badge key={`tgt-${index}`} variant="outline" className="text-xs px-2 py-0.5 bg-green-50 border-green-200 text-green-700">
-                            {lang.name}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-sm text-gray-500">No target languages</span>
-                      )}
+                    <div>
+                      <div className="text-lg font-semibold text-gray-900">
+                        {project.client?.user_info?.display_name || 
+                         (project.client as any)?.display_name || 
+                         (project.client as any)?.name || 
+                         (project as any)?.client_name ||
+                         (project.client?.user_info?.first_name && project.client?.user_info?.last_name 
+                           ? `${project.client.user_info.first_name} ${project.client.user_info.last_name}`
+                           : project.client?.user_info?.email || 'Client #' + project.client?.id)}
+                      </div>
+                      <div className="text-xs text-gray-500">Client</div>
                     </div>
                   </div>
-                </div>
-              </div>
-            </div>
-          </Card>
-        ) : (
-          // Loading skeleton for project metadata
-          <Card className="p-4 bg-white border border-gray-200 shadow-sm">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[...Array(4)].map((_, index) => (
-                <div key={index} className="space-y-1">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="w-8 h-8 rounded-lg" />
-                    <div className="flex-1 space-y-1">
-                      <Skeleton className="h-3 w-16" />
-                      <Skeleton className="h-4 w-24" />
+                </Card>
+
+                {/* Created Date Card */}
+                <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                  <div className="flex items-start gap-3">
+                    <div className="h-7 w-7 rounded-full bg-green-50 border border-green-100 flex items-center justify-center">
+                      <span className="material-icons-round text-green-600 text-sm">schedule</span>
+                    </div>
+                    <div>
+                      <ClientDate 
+                        date={project.created_at} 
+                        format="short"
+                        className="text-lg font-semibold text-gray-900"
+                      />
+                      <div className="text-xs text-gray-500">Created</div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[...Array(3)].map((_, index) => (
-                  <div key={index} className="space-y-1">
-                    <Skeleton className="h-3 w-20" />
-                    <Skeleton className="h-4 w-full" />
+                </Card>
+
+                {/* Source Languages Card */}
+                <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                  <div className="flex items-start gap-3">
+                    <div className="h-7 w-7 rounded-full bg-purple-50 border border-purple-100 flex items-center justify-center">
+                      <span className="material-icons-round text-purple-600 text-sm">translate</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap gap-1 mb-1">
+                        {project.source_languages?.length > 0 ? (
+                          project.source_languages.map((lang: any, index: number) => (
+                            <Badge key={`src-${index}`} variant="outline" className="text-xs px-2 py-0.5 bg-blue-50 border-blue-200 text-blue-700">
+                              {lang.name}
+                            </Badge>
+                          ))
+                        ) : (
+                          <span className="text-sm text-gray-500">None</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-gray-500">Source Languages</div>
+                    </div>
                   </div>
+                </Card>
+
+                {/* Target Languages Card */}
+                <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                  <div className="flex items-start gap-3">
+                    <div className="h-7 w-7 rounded-full bg-orange-50 border border-orange-100 flex items-center justify-center">
+                      <span className="material-icons-round text-orange-600 text-sm">language</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap gap-1 mb-1">
+                        {project.target_languages?.length > 0 ? (
+                          project.target_languages.map((lang: any, index: number) => (
+                            <Badge key={`tgt-${index}`} variant="outline" className="text-xs px-2 py-0.5 bg-green-50 border-green-200 text-green-700">
+                              {lang.name}
+                            </Badge>
+                          ))
+                        ) : (
+                          <span className="text-sm text-gray-500">None</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-gray-500">Target Languages</div>
+                    </div>
+                  </div>
+                </Card>
+              </>
+            ) : (
+              // Loading skeleton for project metadata
+              <>
+                {[...Array(4)].map((_, index) => (
+                  <Card key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm">
+                    <div className="flex items-start gap-3">
+                      <Skeleton className="h-7 w-7 rounded-full" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-5 w-20" />
+                        <Skeleton className="h-3 w-16" />
+                      </div>
+                    </div>
+                  </Card>
                 ))}
-              </div>
-            </div>
-          </Card>
-        )}
-      </div>
-      
-      {/* Overall Progress Display */}
-      <div className="mb-6">
-        <StageProgressDisplay 
-          jobs={jobsWithStatus.length > 0 ? jobsWithStatus : jobs} 
-          isLoading={jobsLoading}
-        />
-      </div>
-      
-      {/* Jobs Table */}
-      <JobsTable
-        jobs={jobsWithStatus.length > 0 ? jobsWithStatus : jobs}
-        pagination={pagination}
-        pageSizeOptions={[10, 20, 50, 100]}
-        onPaginationChange={(newPage, newPageSize) => {
-          setPage(newPage);
-          setPageSize(newPageSize);
-        }}
-        searchValue={search}
-        onSearchChange={value => {
-          setSearch(value);
-          setPage(1);
-        }}
-        orderBy={orderBy}
-        orderDirection={orderDirection}
-        onOrderChange={(column, direction) => {
-          setOrderBy(column);
-          setOrderDirection(direction);
-          setPage(1);
-        }}
-        isLoading={jobsLoading}
-      />
-    </main>
+              </>
+            )}
+          </div>
+          
+          {/* Overall Progress Display */}
+          <div>
+            <StageProgressDisplay 
+              jobs={jobsWithStatus.length > 0 ? jobsWithStatus : jobs} 
+              isLoading={jobsLoading}
+            />
+          </div>
+          
+          {/* Jobs Table */}
+          <JobsTable
+            jobs={jobsWithStatus.length > 0 ? jobsWithStatus : jobs}
+            pagination={pagination}
+            pageSizeOptions={[10, 20, 50, 100]}
+            onPaginationChange={(newPage, newPageSize) => {
+              setPage(newPage);
+              setPageSize(newPageSize);
+            }}
+            searchValue={search}
+            onSearchChange={value => {
+              setSearch(value);
+              setPage(1);
+            }}
+            orderBy={orderBy}
+            orderDirection={orderDirection}
+            onOrderChange={(column, direction) => {
+              setOrderBy(column);
+              setOrderDirection(direction);
+              setPage(1);
+            }}
+            isLoading={jobsLoading}
+          />
+        </div>
+      </main>
+    </div>
   );
 }
 
