@@ -152,9 +152,6 @@ export const jobColumns: ColumnDef<Job>[] = [
       
       return (
         <ActionButtons
-          onEdit={() => {
-            console.log('Edit job:', job.id)
-          }}
           onDelete={() => {
             console.log('Delete job:', job.id)
           }}

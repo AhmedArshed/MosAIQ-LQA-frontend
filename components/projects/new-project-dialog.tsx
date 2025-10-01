@@ -7,14 +7,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {  Plus } from "lucide-react"
+import {  } from "lucide-react"
 import { MultiSelect } from "@/components/ui/multi-select" // Adjust the import path as necessary
 import { getLanguages, Language } from '@/services/langService'
 // import { createProject } from '@/services/projectService' // Adjust the import path as necessary
 import { useCreateProject } from '@/reactQuery/hooks/useCreateProject'
 import { getClients, Client } from '@/services/clientService' // Adjust the import path as necessary
-
-import { successNotify , errorNotify} from "@/components/CustomToaster" // Adjust the import path as necessary
+import { toast } from 'sonner'
 
 // import { PROJECT_STATUS } from "@/constants/projects" // Adjust the import path as necessary
 
@@ -54,9 +53,11 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
 
 
   useEffect(() => {
-    fetchLanguages()
-    fetchClients()
-  }, [])
+    if (!open) return
+    // Lazy-load only when modal opens
+    if (languages.length === 0) fetchLanguages()
+    if (clients.length === 0) fetchClients()
+  }, [open])
 
 
 
@@ -96,7 +97,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
       },
       {
         onSuccess: (response) => {
-          successNotify(`Project ${formData.name} created successfully`);
+          toast.success(`Project ${formData.name} created successfully`);
           setFormData({
             name: "",
             client: "",
@@ -111,7 +112,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
             error?.payload?.message ||
             error?.message ||
             "Failed to create project. Please try again.";
-          errorNotify(msg);
+          toast.error(msg);
           console.error("Project creation error:", {
             message: error?.message,
             status: error?.status,
@@ -154,7 +155,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder="Enter project name"
                   required
-                  className="flex w-full rounded-md border bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 h-7 text-xs border-gray-200 focus:border-transparent"
+                  className="h-7 text-xs border-[#35b083]/30 focus:border-[#35b083]"
                 />
               </div>
               <div className="space-y-2">
@@ -166,7 +167,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, client: value }))}
                   required
                 >
-                  <SelectTrigger className="border-gray-300 focus:border-transparent focus:ring-2 focus:ring-green-500 h-7 text-xs">
+                  <SelectTrigger className="border-[#35b083]/30 focus:border-[#35b083] h-7 text-xs">
                     <SelectValue placeholder="Select client" />
                   </SelectTrigger>
                   <SelectContent>
@@ -195,7 +196,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, sourceLanguage: value }))}
                   required
                 >
-                  <SelectTrigger className="border-gray-300 focus:border-transparent focus:ring-2 focus:ring-green-500">
+                  <SelectTrigger className="border-[#35b083]/30 focus:border-[#35b083]">
                     <SelectValue placeholder="Select source language" />
                   </SelectTrigger>
                   <SelectContent>
@@ -212,7 +213,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                 <Label htmlFor="target-languages" className="text-sm font-medium text-gray-700">Target Languages *</Label>
                 <MultiSelect
                   id="target-languages"
-                  className="min-w-0 w-full h-7 min-h-[28px] text-xs border-gray-200 focus:border-transparent focus:ring-2 focus:ring-green-500"
+                  className="min-w-0 w-full min-h-[36px] h-auto text-xs border-[#35b083]/30 focus:border-[#35b083]"
                   options={languages.map((lang) => ({
                     value: lang.id.toString(),
                     label: lang.name,
@@ -250,10 +251,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   Creating...
                 </>
               ) : (
-                <>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Project
-                </>
+                <>Create Project</>
               )}
             </Button>
           </div>

@@ -71,6 +71,7 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
   const [templateName, setTemplateName] = useState("")
   const [savedTemplates, setSavedTemplates] = useState(mockTemplates)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [savingUploaded, setSavingUploaded] = useState(false)
   const [saveUploadedError, setSaveUploadedError] = useState<string | null>(null)
@@ -130,8 +131,17 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
 
     setUploading(true);
     setUploadError(null);
+    setUploadProgress(0);
 
     try {
+      // Simulate upload progress
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => {
+          if (prev >= 90) return 90;
+          return prev + 10;
+        });
+      }, 200);
+
       // Upload files using the new style guide API
       const uploadRes = await uploadStyleGuide({
         files: files,
@@ -139,6 +149,9 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
         source_language_id: project.source_languages[0]?.id || 0,
         target_language_id: project.target_languages[0]?.id || 0,
       });
+
+      clearInterval(progressInterval);
+      setUploadProgress(100);
 
       if (!uploadRes.success) {
         throw new Error(uploadRes.message || "Failed to upload style guide files");
@@ -191,8 +204,10 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
     } catch (err) {
       console.error('Style guide upload error:', err);
       setUploadError("Failed to upload style guide files. Please try again.");
+      setUploadProgress(0);
     } finally {
       setUploading(false);
+      setTimeout(() => setUploadProgress(0), 1000);
     }
   };
 
@@ -389,9 +404,15 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
             
             {uploading && (
               <div className="mt-4 space-y-2">
-                <div className="flex items-center justify-center gap-2">
-                  <div className="w-4 h-4 border-2 border-[#35b083] border-t-transparent rounded-full animate-spin"></div>
-                  <span className="text-sm text-gray-600">Uploading style guide files...</span>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600">Uploading...</span>
+                  <span className="text-[#35b083] font-medium">{uploadProgress}%</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-[#35b083] h-2 rounded-full transition-all duration-300 ease-out"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
                 </div>
               </div>
             )}

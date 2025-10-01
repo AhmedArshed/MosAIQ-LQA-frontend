@@ -158,9 +158,6 @@ export function StageProgressDisplay({ jobs, isLoading = false }: StageProgressD
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg font-semibold text-gray-900">Overall Progress</h3>
-              {isExpanded && (
-                <p className="text-sm text-gray-600">{totalJobs} jobs in progress</p>
-              )}
             </div>
             <div className="flex items-center gap-3">
               <Badge variant="outline" className="px-3 py-1 text-sm font-medium">

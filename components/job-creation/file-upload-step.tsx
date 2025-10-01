@@ -290,16 +290,6 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
             <div className="space-y-2">
               <div className="flex items-center space-x-2">
                 <Checkbox
-                  id="includeHidden"
-                  checked={data.includeHiddenRows}
-                  onCheckedChange={(checked) => onChange({ ...data, includeHiddenRows: checked as boolean })}
-                />
-                <Label htmlFor="includeHidden" className="text-sm">
-                  Include Hidden Rows
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
                   id="excludeLocked"
                   checked={data.excludeLocked}
                   onCheckedChange={(checked) => onChange({ ...data, excludeLocked: checked as boolean })}

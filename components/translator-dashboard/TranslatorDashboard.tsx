@@ -336,6 +336,11 @@ export default function TranslatorDashboard() {
                             toast.error(resp?.message || 'Failed to accept assignment')
                           } else {
                             toast.success('Assignment accepted')
+                            // Update selected job status to reflect acceptance
+                            setSelectedJob((prev: any) => ({
+                              ...prev,
+                              status: 'in_progress'
+                            }))
                             // Refresh jobs list to update status
                             await fetchMyJobs()
                           }
@@ -435,8 +440,9 @@ export default function TranslatorDashboard() {
                   pageSize={segmentsPageSize}
                   defaultShowFilters={false}
                   manualFiltering={true}
-                selectable={false}
-                  emptyMessage={resultsError ? resultsError : (isLoadingResults ? 'Loading...' : 'No segments found')}
+                  selectable={false}
+                  isLoading={isLoadingResults}
+                  emptyMessage={resultsError ? resultsError : 'No segments found'}
                   onPaginationChange={(page, size) => {
                     setSegmentsPage(page)
                     setSegmentsPageSize(size)

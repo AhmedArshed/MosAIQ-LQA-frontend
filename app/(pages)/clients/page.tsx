@@ -11,10 +11,9 @@ import { CreateClientModal } from '@/components/clients/create-client-modal'
 import { EditClientModal } from '@/components/clients/edit-client-modal'
 import { ConfirmationModal } from '@/components/clients/confirmation-modal'
 import { getClients, getClientStats, createClient, updateClient, deleteClient, Client, CreateClientPayload, UpdateClientPayload, getClientUsers } from '@/services/clientService'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from 'sonner'
 
 export default function ClientsPage() {
-  const { toast } = useToast()
   const [clients, setClients] = useState<Client[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [createModalOpen, setCreateModalOpen] = useState(false)
@@ -68,11 +67,7 @@ export default function ClientsPage() {
       const response = await getClients()
       setClients(response.data)
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to fetch clients",
-        variant: "destructive",
-      })
+      toast.error("Failed to fetch clients")
       console.error('Error fetching clients:', error)
     } finally {
       setIsLoading(false)
@@ -84,16 +79,9 @@ export default function ClientsPage() {
       await createClient(clientData)
       await fetchClients()
       setCreateModalOpen(false)
-      toast({
-        title: "Success",
-        description: "Client created successfully",
-      })
+      toast.success("Client created successfully")
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to create client",
-        variant: "destructive",
-      })
+      toast.error("Failed to create client")
       console.error('Error creating client:', error)
     }
   }
@@ -109,16 +97,9 @@ export default function ClientsPage() {
         await fetchClients() // Refresh the list
         setEditModalOpen(false)
         setSelectedClient(null)
-        toast({
-          title: "Success",
-          description: "Client updated successfully",
-        })
+        toast.success("Client updated successfully")
       } catch (error) {
-        toast({
-          title: "Error",
-          description: "Failed to update client",
-          variant: "destructive",
-        })
+        toast.error("Failed to update client")
         console.error('Error updating client:', error)
       }
     }
@@ -131,16 +112,9 @@ export default function ClientsPage() {
         await fetchClients() // Refresh the list
         setDeleteModalOpen(false)
         setSelectedClient(null)
-        toast({
-          title: "Success",
-          description: "Client deleted successfully",
-        })
+        toast.success("Client deleted successfully")
       } catch (error) {
-        toast({
-          title: "Error",
-          description: "Failed to delete client",
-          variant: "destructive",
-        })
+        toast.error("Failed to delete client")
         console.error('Error deleting client:', error)
       }
     }
@@ -177,28 +151,6 @@ export default function ClientsPage() {
                   <>
                     <p className="text-2xl font-bold text-gray-900">{stats.total_clients}</p>
                     <p className="text-sm text-gray-600">Total Clients</p>
-                  </>
-                )}
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
-                <Users className="w-5 h-5 text-emerald-700" />
-              </div>
-              <div>
-                {isLoading ? (
-                  <div className="space-y-1">
-                    <Skeleton className="h-5 w-12" />
-                    <Skeleton className="h-3 w-16" />
-                  </div>
-                ) : (
-                  <>
-                    <p className="text-2xl font-bold text-gray-900">{stats.total_users}</p>
-                    <p className="text-sm text-gray-600">Total Users</p>
-                    <p className="text-xs text-gray-500 mt-1">Across all clients</p>
                   </>
                 )}
               </div>

@@ -56,10 +56,10 @@ export function MultiSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn("w-full justify-between min-h-[36px] h-auto px-3 py-2", className)}
+          className={cn("w-full justify-between items-start min-h-[44px] h-auto px-3 py-2", className)}
           style={{ width: "var(--radix-popover-trigger-width)" }}
         >
-          <div className="flex flex-wrap gap-1 flex-1">
+          <div className="flex flex-wrap gap-1 flex-1 max-h-32 overflow-y-auto pr-2">
             {selectedOptions.length > 0 ? (
               selectedOptions.map((option) => (
                 <Badge
@@ -89,7 +89,7 @@ export function MultiSelect({
               <span className="text-muted-foreground text-sm">{placeholder}</span>
             )}
           </div>
-          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="mt-0.5 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 60 }}>

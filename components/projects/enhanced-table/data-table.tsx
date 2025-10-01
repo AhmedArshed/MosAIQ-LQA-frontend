@@ -14,7 +14,7 @@ import {
 } from '@tanstack/react-table'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-
+import { Skeleton } from '@/components/ui/skeleton'
 import { X, Filter as FilterIcon, Trash2 } from 'lucide-react'
 import { TextFilter, NumberFilter, DateRangeFilter, StatusFilter, LanguageFilter, ActionFilter, SegmentStatusFilter } from './filters'
 import { ConfirmationModal } from './confirmation-modal'
@@ -35,6 +35,7 @@ interface DataTableProps<TData, TValue> {
   manualFiltering?: boolean
   emptyMessage?: string
   selectable?: boolean
+  isLoading?: boolean
 }
 
 export function DataTable<TData, TValue>({
@@ -49,6 +50,7 @@ export function DataTable<TData, TValue>({
   manualFiltering = false,
   emptyMessage = 'No results found',
   selectable = true,
+  isLoading = false,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
@@ -320,7 +322,23 @@ export function DataTable<TData, TValue>({
             ))}
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {table.getRowModel().rows.length === 0 ? (
+            {isLoading ? (
+              // Loading skeleton rows
+              [...Array(pageSize > 10 ? 10 : pageSize)].map((_, index) => (
+                <tr key={`skeleton-${index}`} className="border-b border-gray-100">
+                  {selectable && (
+                    <td className="w-[40px] px-4 py-3">
+                      <Skeleton className="h-4 w-4 rounded" />
+                    </td>
+                  )}
+                  {table.getAllLeafColumns().map((column, colIndex) => (
+                    <td key={`skeleton-${index}-${colIndex}`} className="px-4 py-3">
+                      <Skeleton className="h-4 w-full" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : table.getRowModel().rows.length === 0 ? (
               <tr>
                 <td
                   colSpan={table.getAllLeafColumns().length + (selectable ? 1 : 0)}

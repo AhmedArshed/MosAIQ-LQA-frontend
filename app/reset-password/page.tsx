@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { CustomToaster, errorNotify, successNotify } from '@/components/CustomToaster'
+import { toast } from 'sonner'
+import { resetPassword } from '@/services/authService'
 
 export default function ResetPasswordPage() {
   const router = useRouter()
@@ -16,29 +17,41 @@ export default function ResetPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!token) return errorNotify('Invalid or missing token')
-    if (password.length < 8) return errorNotify('Password must be at least 8 characters')
-    if (password !== confirm) return errorNotify('Passwords do not match')
+    if (!token) return toast.error('Invalid or missing token')
+    if (password.length < 8) return toast.error('Password must be at least 8 characters')
+    if (password !== confirm) return toast.error('Passwords do not match')
     setLoading(true)
     try {
-      // TODO: integrate real API: POST /users/password/reset/ { token, password }
-      await new Promise(r => setTimeout(r, 800))
-      successNotify('Password reset successful. Please sign in.')
-      router.push('/login')
+      const response = await resetPassword({ token, new_password: password })
+      
+      if (response.success) {
+        toast.success(response.message || 'Password reset successful. Please sign in.')
+        setTimeout(() => {
+          router.push('/login')
+        }, 1500)
+      } else {
+        toast.error(response.message || 'Failed to reset password')
+      }
     } catch (e: any) {
-      errorNotify(e?.message || 'Failed to reset password')
+      toast.error(e?.message || 'Failed to reset password')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <>
-      <CustomToaster />
       <div className="min-h-screen flex flex-col md:flex-row">
         {/* Left side - Decorative */}
-        <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-green-400 to-green-600 p-12 text-white items-center justify-center">
-          <div className="max-w-xl">
+        <div className="hidden md:flex md:w-1/2 relative p-12 text-white items-center justify-center overflow-hidden">
+          {/* Background Image */}
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: 'url(/login.jpg)' }}
+          />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-60" />
+          {/* Content */}
+          <div className="max-w-xl relative z-10">
             <h2 className="text-4xl font-bold mb-6">Set your new password</h2>
             <p className="text-lg mb-8 text-green-50">Choose a strong password to keep your account secure.</p>
             <div className="grid grid-cols-2 gap-6">
@@ -130,7 +143,6 @@ export default function ResetPasswordPage() {
           </div>
         </div>
       </div>
-    </>
   )
 }
 

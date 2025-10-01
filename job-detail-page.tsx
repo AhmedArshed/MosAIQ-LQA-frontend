@@ -55,7 +55,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const [statsData, setStatsData] = useState<any>(null)
   const [assignments, setAssignments] = useState<{ [key: string]: any }>({})
   const [activeAssignmentStage, setActiveAssignmentStage] = useState<string>("")
-  const [fileDetails, setFileDetails] = useState<{ job_id: number; job_name?: string; created_at?: string; total_segments: number; total_words: number; source_language: string; target_language: string } | null>(null)
+  const [fileDetails, setFileDetails] = useState<{ job_id: number; job_name?: string; created_at?: string; total_segments: number; total_words: number; source_language: string; target_language: string; project_id?: number; project_name?: string } | null>(null)
   const [isMetaLoading, setIsMetaLoading] = useState<boolean>(false)
   const [submitReady, setSubmitReady] = useState<{ job_id: number; stages: Record<string, { is_submit_possible: boolean; submitted: boolean }> } | null>(null)
   const [reassignOpen, setReassignOpen] = useState(false)
@@ -209,21 +209,14 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   }
 
   const handleStageClick = (stage: any) => {
-    if (stage.needsAssignment && !assignments[stage.name]) {
-      // If clicking on the same stage that's already active for assignment, hide it
-      if (activeAssignmentStage === stage.name) {
-        setActiveAssignmentStage("")
-        setSelectedStage(null)
-      } else {
-        // Set this stage as the active assignment stage for the bottom section
-        setActiveAssignmentStage(stage.name)
-        // Clear any selected stage details
-        setSelectedStage(null)
-      }
+    // Always show stage details when clicked
+    if (selectedStage?.name === stage.name) {
+      // If clicking the same stage again, toggle it off
+      setSelectedStage(null)
+      setActiveAssignmentStage("")
     } else {
-      // Show stage details
+      // Show this stage's details
       setSelectedStage(stage)
-      // Clear any active assignment stage
       setActiveAssignmentStage("")
     }
   }
@@ -372,7 +365,12 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col">
-        <JobHeader job={{ ...jobDetails, name: fileDetails?.job_name || jobDetails.name }} onBack={onBack} />
+        <JobHeader 
+          job={{ ...jobDetails, name: fileDetails?.job_name || jobDetails.name }} 
+          onBack={onBack}
+          projectId={fileDetails?.project_id?.toString()}
+          projectName={fileDetails?.project_name}
+        />
 
         <main className="flex-1 p-4 overflow-auto">
           <div className="max-w-7xl mx-auto space-y-4">
@@ -550,7 +548,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                             <Eye className="w-4 h-4 text-gray-600" />
                           </span>
                         )}
-                        </div>
+                      </div>
                       <div className="mb-2">
                         <div className="flex items-center gap-2 text-xs text-gray-700">
                           <span>Status:</span>

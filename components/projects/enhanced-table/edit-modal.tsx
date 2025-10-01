@@ -17,7 +17,6 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
     const formData = new FormData(e.target as HTMLFormElement)
     const updatedData = {
       project_name: formData.get('project_name') as string,
-      status: formData.get('status') as string,
       // Add other fields as needed
     }
     onSave(updatedData)
@@ -40,18 +39,7 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
               className="mt-1"
             />
           </div>
-          <div>
-            <Label htmlFor="status">Status</Label>
-            <Select name="status" defaultValue={data?.status || 'active'}>
-              <SelectTrigger className="mt-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {/* Status removed as requested */}
           <div className="flex justify-end gap-3 pt-4">
             <Button
               type="button"
@@ -60,7 +48,7 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
             >
               Cancel
             </Button>
-            <Button type="submit">
+            <Button type="submit" className="bg-[#35b083] hover:bg-[#2d9970]">
               Save Changes
             </Button>
           </div>

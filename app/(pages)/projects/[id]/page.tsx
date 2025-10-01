@@ -94,13 +94,6 @@ function ProjectDetails() {
     return { jobsRaw: normalizedJobs, pagination: pg }
   }, [jobsData])
 
-  const stats = {
-    totalJobs: jobsRaw.length,
-    inProgress: jobsRaw.filter((job) => job.status === "in-progress").length,
-    completed: jobsRaw.filter((job) => job.status === "completed").length,
-    pending: jobsRaw.filter((job) => job.status === "pending").length,
-  };
-
   // Map ProjectJob to Job for JobsTable - memoized to prevent infinite re-renders
   const jobs = useMemo(() => jobsRaw.map((job) => ({
     id: typeof job.id === 'number' ? String(job.id) : job.id,
@@ -113,6 +106,7 @@ function ProjectDetails() {
       status: stage.status as "completed" | "in-progress" | "pending" | "failed",
     })),
     status: (job.status as "pending" | "in-progress" | "review" | "completed" | "on-hold"),
+    overall_status: (job as any).overall_status,
     progress: job.progress ?? 0,
   })), [jobsRaw]);
 
@@ -143,6 +137,7 @@ function ProjectDetails() {
               language: (job as any).source_language?.name || '',
               stages: statusData.stages || [],
               status: statusData.status || job.status,
+              overall_status: statusData.overall_status || (job as any).overall_status,
               progress: statusData.progress ?? (job.progress ?? 0),
             };
           }
@@ -158,6 +153,7 @@ function ProjectDetails() {
               status: stage.status as "completed" | "in-progress" | "pending" | "failed",
             })),
             status: (job.status as "pending" | "in-progress" | "review" | "completed" | "on-hold"),
+            overall_status: (job as any).overall_status,
             progress: job.progress ?? 0,
           };
         });

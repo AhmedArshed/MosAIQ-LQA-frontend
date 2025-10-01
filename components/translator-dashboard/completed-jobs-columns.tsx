@@ -29,10 +29,17 @@ export const completedJobColumns: ColumnDef<CompletedJobRow, any>[] = [
     id: 'stage',
     header: 'Stage',
     cell: ({ row }) => {
-      const stage = row.original.stage || row.original.job_stage || ''
+      const job = row.original
+      const stage = job.job_stage || job.stage || ''
+      
+      // Debug log if stage is missing
+      if (!stage) {
+        console.log('Stage column: No stage found for job:', job.job_name, 'Row data:', job)
+      }
+      
       return (
         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs tracking-wide border bg-gray-50 text-gray-700 border-gray-200" style={{ letterSpacing: '0.2px' }}>
-          {stage || '—'}
+          {stage || 'N/A'}
         </span>
       )
     }
@@ -63,9 +70,13 @@ export const completedJobColumns: ColumnDef<CompletedJobRow, any>[] = [
         : status.includes('in_progress')
           ? 'bg-[rgba(59,130,246,0.12)] text-[#1e3a8a] border-[rgba(59,130,246,0.35)]'
           : 'bg-gray-100 text-gray-700 border-gray-300'
+      
+      // Format status text: replace underscores with spaces and capitalize
+      const displayStatus = String(row.original.status || '').replace(/_/g, ' ')
+      
       return (
         <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs tracking-wide border ${classes}`} style={{ letterSpacing: '0.2px' }}>
-          {row.original.status}
+          {displayStatus}
         </span>
       )
     }

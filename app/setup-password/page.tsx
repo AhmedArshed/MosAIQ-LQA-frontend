@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { CustomToaster, errorNotify } from '@/components/CustomToaster'
 import { getUserFriendlyMessage, isNetworkError, getRetryMessage } from '@/lib/errorUtils'
 import { setupPassword, PasswordSetupPayload, login, fetchUserInfo } from '@/services/authService'
 import { useAppDispatch } from '@/store/hooks'
@@ -109,7 +108,7 @@ export default function SetupPasswordPage() {
       } else {
         setError(response.message || 'Failed to set up password')
         if (response.message) {
-          errorNotify(response.message)
+          toast.error(response.message)
         }
       }
       
@@ -121,9 +120,9 @@ export default function SetupPasswordPage() {
       setError(errorMessage)
       
       if (isNetworkError(err)) {
-        errorNotify(`Unable to connect to server. ${retryMessage}`)
+        toast.error(`Unable to connect to server. ${retryMessage}`)
       } else {
-        errorNotify(errorMessage)
+        toast.error(errorMessage)
       }
     } finally {
       setLoading(false)
@@ -131,12 +130,18 @@ export default function SetupPasswordPage() {
   }
 
   return (
-    <>
-      <CustomToaster />
       <div className="min-h-screen flex flex-col md:flex-row">
         {/* Left side - Decorative */}
-        <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-green-400 to-green-600 p-12 text-white items-center justify-center">
-          <div className="max-w-xl">
+        <div className="hidden md:flex md:w-1/2 relative p-12 text-white items-center justify-center overflow-hidden">
+          {/* Background Image */}
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: 'url(/login.jpg)' }}
+          />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-60" />
+          {/* Content */}
+          <div className="max-w-xl relative z-10">
               <h2 className="text-4xl font-bold mb-6">Setup Your Password</h2>
               <p className="text-lg mb-8 text-green-50">
                 Create a secure password to access your MosAIQ LQA account. Choose a strong password to protect your translation projects.
@@ -265,6 +270,5 @@ export default function SetupPasswordPage() {
           </div>
         </div>
       </div>
-    </>
   )
 }

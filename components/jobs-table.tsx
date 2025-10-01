@@ -2,18 +2,20 @@
 
 import React, { useState, useEffect } from "react"
 import { apiRequest } from "@/services/api"
+import { deleteJob } from "@/services/jobService"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, Pencil, User, Brain, Zap } from "lucide-react"
+import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, User, Brain, Zap } from "lucide-react"
 import { StatusBadge } from "./status-badge"
 import { CompactStagePipeline } from "./compact-stage-pipeline"
 import { StagePopup } from "./stage-popup"
 import { ConfirmationModal } from "./jobs/enhanced-jobs-table/confirmation-modal"
 import { EditModal } from "./jobs/enhanced-jobs-table/edit-modal"
 import Link from "next/link"
+import { toast } from "@/hooks/use-toast"
 
 interface StageData {
   name: string
@@ -106,15 +108,122 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
     setDeleteModalOpen(true);
   };
 
+  const handleConfirmDelete = async () => {
+    if (!selectedJob) return;
+    
+    try {
+      const response = await deleteJob(parseInt(selectedJob.id));
+      
+      if (response.success) {
+        toast({
+          title: "Success",
+          description: response.message || "Job deleted successfully",
+        });
+        setDeleteModalOpen(false);
+        setSelectedJob(null);
+        // Refresh the page to update the job list
+        window.location.reload();
+      } else {
+        toast({
+          title: "Error",
+          description: response.message || "Failed to delete job",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Error deleting job:', error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred while deleting the job",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleBulkDelete = () => {
     setBulkDeleteModalOpen(true);
   };
 
+  const handleConfirmBulkDelete = async () => {
+    // Apply client-side filtering to get the correct jobs
+    const currentFilteredJobs = jobs.filter((job: Job) => {
+      return columnFilters.every((filter: any) => {
+        switch (filter.id) {
+          case 'status':
+            return job.status === filter.value;
+          case 'language':
+            return job.language?.toLowerCase().includes(filter.value.toLowerCase());
+          case 'stages':
+            return job.stages.some((stage: any) => stage.name === filter.value);
+          default:
+            return true;
+        }
+      });
+    });
 
-  const handleInitiateJobs = async () => {
     const selectedJobIds = Object.keys(rowSelection)
       .filter(index => rowSelection[parseInt(index)])
-      .map(index => jobs[parseInt(index)]?.id);
+      .map(index => currentFilteredJobs[parseInt(index)]?.id);
+
+    if (selectedJobIds.length === 0) return;
+
+    try {
+      const deletePromises = selectedJobIds.map(jobId => deleteJob(parseInt(jobId)));
+      const results = await Promise.all(deletePromises);
+      
+      const successCount = results.filter(r => r.success).length;
+      const failCount = results.length - successCount;
+
+      if (successCount > 0) {
+        toast({
+          title: "Success",
+          description: `${successCount} job(s) deleted successfully${failCount > 0 ? `, ${failCount} failed` : ''}`,
+        });
+      }
+
+      if (failCount > 0 && successCount === 0) {
+        toast({
+          title: "Error",
+          description: "Failed to delete selected jobs",
+          variant: "destructive",
+        });
+      }
+
+      setBulkDeleteModalOpen(false);
+      setRowSelection({});
+      // Refresh the page to update the job list
+      window.location.reload();
+    } catch (error) {
+      console.error('Error deleting jobs:', error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred while deleting jobs",
+        variant: "destructive",
+      });
+    }
+  };
+
+
+  const handleInitiateJobs = async () => {
+    // Apply client-side filtering to get the correct jobs
+    const currentFilteredJobs = jobs.filter((job: Job) => {
+      return columnFilters.every((filter: any) => {
+        switch (filter.id) {
+          case 'status':
+            return job.status === filter.value;
+          case 'language':
+            return job.language?.toLowerCase().includes(filter.value.toLowerCase());
+          case 'stages':
+            return job.stages.some((stage: any) => stage.name === filter.value);
+          default:
+            return true;
+        }
+      });
+    });
+
+    const selectedJobIds = Object.keys(rowSelection)
+      .filter(index => rowSelection[parseInt(index)])
+      .map(index => currentFilteredJobs[parseInt(index)]?.id);
 
     console.log('Selected job IDs:', selectedJobIds);
 
@@ -214,9 +323,32 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
               <div className="flex items-center gap-2">
                 {(() => {
                   const selectedJobIndices = Object.keys(rowSelection).filter(index => rowSelection[parseInt(index)])
-                  const hasRunningJobs = selectedJobIndices.some(index => {
-                    const job = jobs[parseInt(index)]
-                    return job?.overall_status === 'running'
+                  
+                  // Check if all selected jobs have overall_status = "pending"
+                  const allJobsPending = selectedJobIndices.length > 0 && selectedJobIndices.every(index => {
+                    const job = filteredJobs[parseInt(index)]
+                    if (!job) {
+                      console.warn('No job found at index:', index)
+                      return false
+                    }
+                    const overallStatus = String(job?.overall_status || '').toLowerCase()
+                    const isPending = overallStatus === 'pending'
+                    
+                    console.log('Job status check:', {
+                      name: job.name,
+                      overall_status: job.overall_status,
+                      isPending: isPending
+                    })
+                    
+                    return isPending
+                  })
+                  
+                  const isDisabled = !allJobsPending
+                  
+                  console.log('✅ Button state:', {
+                    selectedCount: selectedJobIndices.length,
+                    allJobsPending: allJobsPending,
+                    isDisabled: isDisabled
                   })
                   
                   return (
@@ -227,9 +359,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             variant="outline"
                             size="sm"
                             onClick={handleInitiateJobs}
-                            disabled={hasRunningJobs}
+                            disabled={isDisabled}
                             className={`gap-2 ${
-                              hasRunningJobs 
+                              isDisabled 
                                 ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' 
                                 : 'bg-[#35b083]/10 text-[#35b083] border-[#35b083]/20 hover:bg-[#35b083]/20 hover:text-[#2d9a6f] hover:border-[#35b083]/30'
                             }`}
@@ -238,9 +370,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             Initiate Job
                           </Button>
                         </TooltipTrigger>
-                        {hasRunningJobs && (
+                        {isDisabled && (
                           <TooltipContent>
-                            <p>Please select jobs that have not been started yet</p>
+                            <p>Only jobs with status "pending" can be initiated</p>
                           </TooltipContent>
                         )}
                       </Tooltip>
@@ -694,22 +826,6 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  onClick={() => handleEdit(job)}
-                                  className="h-8 w-8 p-0 hover:bg-gray-100"
-                                >
-                                  <Pencil className="h-4 w-4 text-gray-600" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
-                                <p>Edit Job - Modify job details and settings</p>
-                              </TooltipContent>
-                            </Tooltip>
-                            
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
                                   onClick={() => handleDelete(job)}
                                   className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
                                 >
@@ -830,10 +946,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       <ConfirmationModal
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
-        onConfirm={() => {
-          console.log('Deleting job:', selectedJob?.id)
-          // Handle delete logic here
-        }}
+        onConfirm={handleConfirmDelete}
         title="Delete Job"
         message={`Are you sure you want to delete "${selectedJob?.name}"? This action cannot be undone.`}
         confirmText="Delete"
@@ -843,10 +956,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       <ConfirmationModal
         isOpen={bulkDeleteModalOpen}
         onClose={() => setBulkDeleteModalOpen(false)}
-        onConfirm={() => {
-          console.log('Deleting selected jobs:', Object.keys(rowSelection).map(index => jobs[parseInt(index)]?.id))
-          // Handle bulk delete logic here
-        }}
+        onConfirm={handleConfirmBulkDelete}
         title="Delete Selected Jobs"
         message={`Are you sure you want to delete ${selectedRows} selected job${selectedRows > 1 ? 's' : ''}? This action cannot be undone.`}
         confirmText="Delete All"

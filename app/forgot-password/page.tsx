@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { CustomToaster, errorNotify, successNotify } from '@/components/CustomToaster'
+import { toast } from 'sonner'
+import { forgotPassword } from '@/services/authService'
 
 export default function ForgotPasswordPage() {
   const router = useRouter()
@@ -15,24 +16,36 @@ export default function ForgotPasswordPage() {
     e.preventDefault()
     setLoading(true)
     try {
-      // TODO: integrate real API: POST /users/password/forgot/ { email }
-      await new Promise(r => setTimeout(r, 800))
-      successNotify('If an account exists, a reset link was sent.')
-      router.push('/login')
+      const response = await forgotPassword({ email })
+      
+      if (response.success) {
+        toast.success(response.message || 'If an account exists, a reset link was sent.')
+        setTimeout(() => {
+          router.push('/login')
+        }, 1500)
+      } else {
+        toast.error(response.message || 'Failed to send reset email')
+      }
     } catch (e: any) {
-      errorNotify(e?.message || 'Failed to send reset email')
+      toast.error(e?.message || 'Failed to send reset email')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <>
-      <CustomToaster />
       <div className="min-h-screen flex flex-col md:flex-row">
         {/* Left side - Decorative (match setup/login) */}
-        <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-green-400 to-green-600 p-12 text-white items-center justify-center">
-          <div className="max-w-xl">
+        <div className="hidden md:flex md:w-1/2 relative p-12 text-white items-center justify-center overflow-hidden">
+          {/* Background Image */}
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: 'url(/login.jpg)' }}
+          />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-60" />
+          {/* Content */}
+          <div className="max-w-xl relative z-10">
             <h2 className="text-4xl font-bold mb-6">Forgot your password?</h2>
             <p className="text-lg mb-8 text-green-50">
               Enter your email and we’ll send you a secure link to reset your password.
@@ -104,7 +117,6 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
       </div>
-    </>
   )
 }
 

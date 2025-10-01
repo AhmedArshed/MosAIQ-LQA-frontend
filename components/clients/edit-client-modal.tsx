@@ -58,6 +58,7 @@ export function EditClientModal({ isOpen, onClose, onSubmit, client }: EditClien
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Enter client name"
+              className="border-[#35b083]/30 focus:border-[#35b083] focus:outline-none focus:ring-2 focus:ring-[#35b083]"
               required
               disabled={isSubmitting}
             />

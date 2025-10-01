@@ -2,10 +2,14 @@
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Briefcase, Users, ArrowLeft, UserSquare2 } from "lucide-react"
+import { Briefcase, Users, ArrowLeft, UserSquare2, LogOut } from "lucide-react"
 import clsx from 'clsx'
 import { usePathname } from 'next/navigation'
 import { useEffect } from "react"
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import { logout } from '@/store/features/auth/authSlice'
+import { logout as apiLogout } from '@/services/authService'
+import { toast } from 'sonner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface AppSidebarProps {
@@ -44,6 +48,20 @@ export function AppSidebar({
   isCollapsed = false,
 }: AppSidebarProps) {
   const pathname = usePathname()
+  const dispatch = useAppDispatch()
+  const user = useAppSelector((s) => s.auth.user)
+  const accessToken = useAppSelector((s) => s.auth.token)
+  const refreshToken = useAppSelector((s) => s.auth.refreshToken)
+
+  const handleLogout = async () => {
+    try {
+      if (accessToken && refreshToken) {
+        await apiLogout(refreshToken, accessToken)
+      }
+    } catch {}
+    dispatch(logout())
+    toast.success('Logged out successfully')
+  }
 
   return (
     <TooltipProvider>
@@ -53,7 +71,7 @@ export function AppSidebar({
       )}>
         {/* Logo */}
         <div className={clsx(
-          "px-4 py-4 border-b border-gray-200",
+          "px-4 py-3 border-b border-gray-200",
           isCollapsed ? "px-2" : "px-4"
         )}>
           <div className="flex items-center gap-3">
@@ -130,6 +148,44 @@ export function AppSidebar({
             </ul>
           </div>
         </nav>
+
+        {/* User Section at bottom */}
+        <div className="mt-auto mb-3 border-t border-gray-200 p-3">
+          <div className={clsx("flex items-center", isCollapsed ? "flex-col gap-2" : "justify-between gap-2")}> 
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-[#35b083] text-white flex items-center justify-center text-xs font-semibold">
+                {(user?.display_name || user?.email || 'User')
+                  .split(' ')
+                  .filter(Boolean)
+                  .map(w => w[0]?.toUpperCase())
+                  .slice(0,2)
+                  .join('')}
+              </div>
+              {!isCollapsed && (
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-gray-900 truncate">
+                    {user?.display_name || user?.email?.split('@')[0] || 'User'}
+                  </div>
+                  <div className="mt-0.5">
+                    <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-2 py-0.5 rounded-full text-[10px] font-medium border border-emerald-200 capitalize">
+                      {user?.role || 'user'}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+            <Button
+              onClick={handleLogout}
+              variant="ghost"
+              size="icon"
+              className="w-8 h-8 p-0 text-red-600 hover:bg-red-50"
+              title="Logout"
+              aria-label="Logout"
+            >
+              <LogOut className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
       </div>
     </TooltipProvider>
   )

@@ -19,7 +19,7 @@ import {
 } from "lucide-react"
 import { Client, getClient, getClientUsers, createClientUser, ClientUser, updateClientUser, deleteClientUser, resendClientUserInvitation } from "@/services/clientService"
 import { getClientProjects } from "@/services/projectService"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from 'sonner'
 import { DataTable } from "@/components/projects/enhanced-table/data-table"
 import { columns as baseProjectColumns } from "@/components/projects/enhanced-table/columns"
 import { UsersTable } from "@/components/users/users-table"
@@ -28,7 +28,6 @@ import type { User as AppUser } from "@/types/user.types"
 export default function ClientDashboard() {
   const params = useParams()
   const router = useRouter()
-  const { toast } = useToast()
   const clientId = params.id as string
 
   const [client, setClient] = useState<Client | null>(null)
@@ -72,11 +71,7 @@ export default function ClientDashboard() {
       const response = await getClient(parseInt(clientId))
       setClient(response.data)
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to fetch client details",
-        variant: "destructive",
-      })
+      toast.error("Failed to fetch client details")
       console.error('Error fetching client:', error)
     } finally {
       setIsLoading(false)
@@ -90,11 +85,7 @@ export default function ClientDashboard() {
       setProjects(list)
       setTotalItems(list.length)
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to fetch client projects",
-        variant: "destructive",
-      })
+      toast.error("Failed to fetch client projects")
       console.error('Error fetching client projects:', error)
     }
   }
@@ -106,11 +97,7 @@ export default function ClientDashboard() {
       setUsers((response?.results || []).filter(u => u.is_active))
       setUsersCount(response?.count || 0)
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to fetch client users",
-        variant: "destructive",
-      })
+      toast.error("Failed to fetch client users")
       console.error('Error fetching client users:', error)
     } finally {
       setUsersLoading(false)
@@ -130,9 +117,9 @@ export default function ClientDashboard() {
       setNewUserEmail("")
       setNewUserFullName("")
       await fetchClientUsers()
-      toast({ title: "Success", description: "User added successfully" })
+      toast.success("User added successfully")
     } catch (error: any) {
-      toast({ title: "Error", description: error?.message || "Failed to add user", variant: "destructive" })
+      toast.error(error?.message || "Failed to add user")
     } finally {
       setCreatingUser(false)
     }
@@ -150,9 +137,9 @@ export default function ClientDashboard() {
       setNewUserEmail("")
       setNewUserFullName("")
       await fetchClientUsers()
-      toast({ title: "Success", description: "User updated successfully" })
+      toast.success("User updated successfully")
     } catch (error: any) {
-      toast({ title: "Error", description: error?.message || "Failed to update user", variant: "destructive" })
+      toast.error(error?.message || "Failed to update user")
     } finally {
       setCreatingUser(false)
     }
@@ -166,9 +153,9 @@ export default function ClientDashboard() {
       setDeleteUserOpen(false)
       setSelectedUser(null)
       await fetchClientUsers()
-      toast({ title: "Deleted", description: "User deleted successfully" })
+      toast.success("User deleted successfully")
     } catch (error: any) {
-      toast({ title: "Error", description: error?.message || "Failed to delete user", variant: "destructive" })
+      toast.error(error?.message || "Failed to delete user")
     } finally {
       setCreatingUser(false)
     }
@@ -332,9 +319,9 @@ export default function ClientDashboard() {
             onResendInvite={async (userId: number) => {
               try {
                 await resendClientUserInvitation(userId)
-                toast({ title: 'Invitation resent', description: 'Email has been resent successfully' })
+                toast.success('Invitation resent successfully')
               } catch (e: any) {
-                toast({ title: 'Error', description: e?.message || 'Failed to resend email', variant: 'destructive' })
+                toast.error(e?.message || 'Failed to resend email')
               }
             }}
           />
@@ -346,11 +333,11 @@ export default function ClientDashboard() {
                 <div className="space-y-3">
                   <div>
                     <label className="text-sm text-gray-700">Full name *</label>
-                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder="John Doe" className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500" />
+                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder="John Doe" className="mt-1 h-9 rounded-md border-[#35b083]/30 focus:border-[#35b083] focus:outline-none focus:ring-2 focus:ring-[#35b083]" />
                   </div>
                   <div>
                     <label className="text-sm text-gray-700">Email Address *</label>
-                    <Input value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="user@example.com" className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500" />
+                    <Input value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="user@example.com" className="mt-1 h-9 rounded-md border-[#35b083]/30 focus:border-[#35b083] focus:outline-none focus:ring-2 focus:ring-[#35b083]" />
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 mt-4">
@@ -370,11 +357,11 @@ export default function ClientDashboard() {
                 <div className="space-y-3">
                   <div>
                     <label className="text-sm text-gray-700">Full Name</label>
-                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder={selectedUser.full_name || selectedUser.name || ''} className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500" />
+                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder={selectedUser.full_name || selectedUser.name || ''} className="mt-1 h-9 rounded-md border-[#35b083]/30 focus:border-[#35b083] focus:outline-none focus:ring-2 focus:ring-[#35b083]" />
                   </div>
                   <div>
                     <label className="text-sm text-gray-700">Email Address</label>
-                    <Input value={selectedUser.email} readOnly className="mt-1 h-9 rounded-md border-gray-200 bg-gray-50 focus:border-transparent focus:outline-none" />
+                    <Input value={selectedUser.email} readOnly className="mt-1 h-9 rounded-md border-[#35b083]/30 bg-gray-50 focus:border-transparent focus:outline-none" />
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 mt-4">

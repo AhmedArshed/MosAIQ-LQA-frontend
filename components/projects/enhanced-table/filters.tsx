@@ -146,6 +146,7 @@ export function ActionFilter<T>({ column }: FilterProps<T>) {
           <SelectItem value="accept" className="font-normal data-[highlighted]:font-normal">accept</SelectItem>
           <SelectItem value="reject" className="font-normal data-[highlighted]:font-normal">reject</SelectItem>
           <SelectItem value="edit" className="font-normal data-[highlighted]:font-normal">edit</SelectItem>
+          <SelectItem value="pending" className="font-normal data-[highlighted]:font-normal">pending</SelectItem>
         </SelectContent>
       </Select>
       {columnFilterValue && (

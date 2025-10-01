@@ -3,10 +3,8 @@
 
 
 // import {  Bell,  Menu, User, Settings, LogOut } from "lucide-react"
-import {    Menu, User, LogOut, ChevronDown } from "lucide-react"
+import {    Menu } from "lucide-react"
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 // import { Button } from "@/components/ui/button"
 import { logout } from '@/store/features/auth/authSlice'
 import { logout as apiLogout } from '@/services/authService'
@@ -57,34 +55,8 @@ export function AppHeader({ onToggleSidebar, title = "Projects" }: AppHeaderProp
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Role Chip */}
-              <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-medium border border-emerald-200 capitalize">
-                {user?.role || 'Admin'}
-              </span>
-              
-              {/* User Dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
-                    <User className="w-4 h-4" />
-                    <span>{user?.display_name || user?.email?.split('@')[0] || 'User'}</span>
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push('/profile')}>
-                    <User className="w-4 h-4 mr-2" />
-                    Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="cursor-pointer text-red-600 focus:text-red-600" onClick={handleLogout}>
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Logout
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+            {/* User controls moved to sidebar bottom */}
+            <div />
           </div>
         </header>
   )

@@ -111,15 +111,16 @@ export const columns: ColumnDef<Project>[] = [
     header: 'Languages',
     cell: ({ row }) => {
       const project = row.original
+      const src = project.source_languages?.[0]?.code
+      const tgts = project.target_languages || []
+      if (!src) {
+        return <span className="text-gray-500 text-sm">No languages</span>
+      }
       return (
         <div className="flex items-center gap-1">
-          {project.source_languages?.length > 0 ? (
-            <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
-              {String(project.source_languages[0].code).toUpperCase()} <span className="text-gray-400 mx-1">→</span> {String(project.target_languages?.[0]?.code || 'N/A').toUpperCase()}
-            </span>
-          ) : (
-            <span className="text-gray-500 text-sm">No languages</span>
-          )}
+          <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
+            {String(src).toUpperCase()} <span className="text-gray-400 mx-1">→</span> {tgts.length > 0 ? tgts.map(t => String(t.code).toUpperCase()).join(', ') : 'N/A'}
+          </span>
         </div>
       )
     },

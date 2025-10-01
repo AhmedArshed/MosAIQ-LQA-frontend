@@ -36,11 +36,18 @@ export default function LoginPage() {
   }, [dispatch])
 
   // Redirect if user is already authenticated
+  const user = useAppSelector((state) => state.auth.user)
   useEffect(() => {
-    if (isAuthenticated) {
-      router.push('/dashboard')
+    if (isAuthenticated && user) {
+      // Don't redirect PM/Admin to dashboard, go to projects instead
+      const userRole = String(user.role || '').toLowerCase()
+      if (userRole === 'project_manager' || userRole === 'admin') {
+        router.push('/projects')
+      } else {
+        router.push('/dashboard')
+      }
     }
-  }, [isAuthenticated, router])
+  }, [isAuthenticated, user, router])
 
 
   // const handleLogin = async (e: React.FormEvent) => {
@@ -95,7 +102,13 @@ export default function LoginPage() {
   
         // Step 5: Navigate after a brief delay to show the success message
         setTimeout(() => {
-          router.push('/dashboard')
+          // Don't redirect PM/Admin to dashboard, go to projects instead
+          const userRole = String(userData.role || '').toLowerCase()
+          if (userRole === 'project_manager' || userRole === 'admin') {
+            router.push('/projects')
+          } else {
+            router.push('/dashboard')
+          }
         }, 1000)
         
       } catch (err: any) {
@@ -136,8 +149,16 @@ export default function LoginPage() {
       <CustomToaster />
       <div className="min-h-screen flex flex-col md:flex-row">
         {/* Left side - Decorative */}
-        <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-green-400 to-green-600 p-12 text-white items-center justify-center">
-          <div className="max-w-xl">
+        <div className="hidden md:flex md:w-1/2 relative p-12 text-white items-center justify-center overflow-hidden">
+          {/* Background Image */}
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: 'url(/login.jpg)' }}
+          />
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-60" />
+          {/* Content */}
+          <div className="max-w-xl relative z-10">
               <h2 className="text-4xl font-bold mb-6">Welcome to MosAIQ LQA</h2>
               <p className="text-lg mb-8 text-green-50">
                 Your comprehensive platform for Language Quality Assurance. Streamline your workflow and ensure perfect translations every time.
@@ -247,13 +268,6 @@ export default function LoginPage() {
                   <a href="/forgot-password" className="text-sm text-green-600 hover:text-green-700 hover:underline">Forgot password?</a>
                 </div>
               </form>
-
-              <p className="text-center text-sm text-gray-500 mt-8">
-                By signing in, you agree to our{' '}
-                <a href="#" className="text-green-600 hover:text-green-700">Terms of Service</a>
-                {' '}and{' '}
-                <a href="#" className="text-green-600 hover:text-green-700">Privacy Policy</a>
-              </p>
             </div>
 
             <p className="text-center text-xs text-gray-400 mt-8">

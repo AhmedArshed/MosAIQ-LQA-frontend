@@ -17,7 +17,7 @@ import { User } from "@/types/user.types"
 import { createUserGlobal, updateUser } from '@/services/userService'
 import { getLanguages } from "@/services/langService"
 import { getErrorMessage } from "@/lib/errorUtils"
-import { successNotify } from "@/components/CustomToaster"
+import { toast } from 'sonner'
 import type { ManagerUserPayload } from "@/types/user.types"
 
 interface FormData {
@@ -195,11 +195,11 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
         if (user) {
           // Update existing user
           await updateUser(user.id, userPayload)
-          successNotify("User updated successfully!")
+          toast.success("User updated successfully!")
         } else {
           // Create new user
           await createUserGlobal(userPayload)
-          successNotify("User created successfully!")
+          toast.success("User created successfully!")
         }
         
         setEmailError(null) // Clear email error on success
@@ -323,7 +323,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
               </Alert>
             )}
           
-          <div>
+          <div>  
             <Label htmlFor="name" className="text-sm font-medium">
               Full Name *
             </Label>
@@ -332,7 +332,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="Enter full name"
-              className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="mt-1 h-9 rounded-md border-[#35b083]/30 focus:border-[#35b083] focus:outline-none focus:ring-2 focus:ring-[#35b083]"
               required
             />
           </div>
@@ -350,7 +350,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
                 setEmailError(null) // Clear email error when user types
               }}
               placeholder="Enter email address"
-              className={`mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500 ${emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
+              className={`mt-1 h-9 rounded-md ${emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : 'border-[#35b083]/30 focus:border-[#35b083]'} focus:outline-none focus:ring-2 ${emailError ? '' : 'focus:ring-[#35b083]'}`}
               required
               disabled={!!user} // Disable when editing
               readOnly={!!user} // Make readonly when editing
@@ -376,7 +376,7 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
                 setFormData({ ...formData, role: value })
               }
             >
-              <SelectTrigger className="mt-1 h-9 rounded-md border-gray-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-green-500">
+              <SelectTrigger className="mt-1 h-9 rounded-md border-[#35b083]/30 focus:border-[#35b083] focus:outline-none focus:ring-2 focus:ring-[#35b083]">
                 <SelectValue placeholder="Select role" />
               </SelectTrigger>
               <SelectContent>

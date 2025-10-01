@@ -19,6 +19,7 @@ import {
 } from "lucide-react"
 import { User } from "@/types/user.types"
 import { ConfirmationModal } from "./enhanced-users-table/confirmation-modal"
+import { useToast } from "@/hooks/use-toast"
 
 interface UsersTableProps {
   users: User[]
@@ -97,6 +98,7 @@ const getRoleLabel = (role?: string) => {
 }
 
 export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRoleColumn = true, showFiltersToggle = true, onResendInvite }: UsersTableProps) {
+  const { toast } = useToast()
   const [showFilters, setShowFilters] = useState(false)
   const [rowSelection, setRowSelection] = useState<{ [key: number]: boolean }>({})
   const [editModalOpen, setEditModalOpen] = useState(false)
@@ -469,7 +471,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={async () => { await onResendInvite(user.id) }}
+                          onClick={async () => { if (onResendInvite) { await onResendInvite(user.id); toast({ title: 'Invitation resent', description: 'Email has been resent successfully' }) } }}
                           className="h-8 w-8 p-0 hover:bg-gray-100"
                         >
                           <RefreshCw className="h-4 w-4 text-gray-600" />

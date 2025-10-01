@@ -89,3 +89,86 @@ export async function setupPassword(payload: PasswordSetupPayload): Promise<Pass
     }
   }
 }
+
+// Forgot Password API
+export type ForgotPasswordPayload = {
+  email: string
+}
+
+export type ForgotPasswordResponse = {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function forgotPassword(payload: ForgotPasswordPayload): Promise<ForgotPasswordResponse> {
+  try {
+    const response = await apiRequest('/password/forgot/', 'POST', payload) as any
+    
+    return {
+      success: true,
+      data: response,
+      message: response.message || 'Password reset link sent successfully'
+    }
+  } catch (error: any) {
+    console.error('Error sending forgot password request:', error)
+    
+    let errorMessage = 'Failed to send password reset email'
+    if (error && typeof error === 'object') {
+      if (error.message) {
+        errorMessage = error.message
+      } else if (error.status) {
+        errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+      } else if (error.payload?.detail) {
+        errorMessage = error.payload.detail
+      }
+    }
+    
+    return {
+      success: false,
+      message: errorMessage
+    }
+  }
+}
+
+// Reset Password API
+export type ResetPasswordPayload = {
+  token: string
+  new_password: string
+}
+
+export type ResetPasswordResponse = {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function resetPassword(payload: ResetPasswordPayload): Promise<ResetPasswordResponse> {
+  try {
+    const response = await apiRequest('/password/reset/', 'POST', payload) as any
+    
+    return {
+      success: true,
+      data: response,
+      message: response.message || 'Password reset successfully'
+    }
+  } catch (error: any) {
+    console.error('Error resetting password:', error)
+    
+    let errorMessage = 'Failed to reset password'
+    if (error && typeof error === 'object') {
+      if (error.message) {
+        errorMessage = error.message
+      } else if (error.status) {
+        errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+      } else if (error.payload?.detail) {
+        errorMessage = error.payload.detail
+      }
+    }
+    
+    return {
+      success: false,
+      message: errorMessage
+    }
+  }
+}

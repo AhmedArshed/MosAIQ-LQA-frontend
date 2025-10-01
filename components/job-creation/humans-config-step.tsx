@@ -47,8 +47,6 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
   const fallbackReviewers = users
   
   console.log('All users:', users)
-  console.log('Translators (translator role):', translators)
-  console.log('Reviewers (reviewer role):', reviewers)
   console.log('Fallback translators:', fallbackTranslators)
   console.log('Fallback reviewers:', fallbackReviewers)
 

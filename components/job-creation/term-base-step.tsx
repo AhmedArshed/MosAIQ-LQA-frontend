@@ -84,6 +84,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
   const [templateDescription, setTemplateDescription] = useState("")
   const [savedTemplates, setSavedTemplates] = useState(mockTermBaseTemplates)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [uploadedFileId, setUploadedFileId] = useState<string | number | undefined>(undefined)
   const [saving, setSaving] = useState(false)
@@ -156,18 +157,30 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
     
     setUploading(true)
     setUploadError(null)
+    setUploadProgress(0)
 
     try {
+      // Simulate upload progress
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => {
+          if (prev >= 90) return 90;
+          return prev + 10;
+        });
+      }, 200);
+
       // Validate required parameters
       if (!project || !project.client) {
+        clearInterval(progressInterval);
         throw new Error("Project or client information is not available")
       }
       
       if (!sourceLanguage || !sourceLanguage.id) {
+        clearInterval(progressInterval);
         throw new Error("Source language information is not available")
       }
       
       if (!targetLanguage || !targetLanguage.id) {
+        clearInterval(progressInterval);
         throw new Error("Target language information is not available")
       }
 
@@ -188,6 +201,9 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       
       const uploadRes = await uploadTermBase(uploadPayload)
       console.log('uploadTermBase API response:', uploadRes);
+      
+      clearInterval(progressInterval);
+      setUploadProgress(100);
       
       // Try different possible response structures for the file ID
       const uploadedFileId = uploadRes?.data?.id || 
@@ -218,6 +234,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       console.error('File upload error:', err)
       const errorMessage = err?.message || "Failed to upload file. Please try again."
       setUploadError(errorMessage)
+      setUploadProgress(0);
       toast({
         title: "Error",
         description: errorMessage,
@@ -225,6 +242,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       })
     } finally {
       setUploading(false)
+      setTimeout(() => setUploadProgress(0), 1000);
     }
   }
 
@@ -427,6 +445,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
         isActive={data.isActive}
         file={data.file}
         uploading={uploading}
+        uploadProgress={uploadProgress}
         uploadedFileId={data.uploadedFileId}
         onFileSelect={handleFileSelect}
         onRemoveFile={removeFile}

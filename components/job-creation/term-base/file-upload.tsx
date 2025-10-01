@@ -9,6 +9,7 @@ interface FileUploadProps {
   isActive: boolean
   file: File | null
   uploading: boolean
+  uploadProgress?: number
   uploadedFileId?: string | number
   onFileSelect: (file: File) => void
   onRemoveFile: () => void
@@ -18,6 +19,7 @@ export function FileUpload({
   isActive, 
   file, 
   uploading, 
+  uploadProgress = 0,
   uploadedFileId, 
   onFileSelect, 
   onRemoveFile 
@@ -54,13 +56,16 @@ export function FileUpload({
             </p>
             <p className="text-xs text-gray-500">Supports Excel (.xlsx), CSV, and TSV files</p>
             {uploading && (
-              <div className="mt-4">
-                <div className="flex items-center justify-center space-x-2">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#35b083]"></div>
-                  <span className="text-sm text-gray-600">Uploading glossary...</span>
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600">Uploading...</span>
+                  <span className="text-[#35b083] font-medium">{uploadProgress}%</span>
                 </div>
-                <div className="mt-2 w-full bg-gray-200 rounded-full h-2">
-                  <div className="bg-[#35b083] h-2 rounded-full animate-pulse" style={{ width: '60%' }}></div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-[#35b083] h-2 rounded-full transition-all duration-300 ease-out"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
                 </div>
               </div>
             )}

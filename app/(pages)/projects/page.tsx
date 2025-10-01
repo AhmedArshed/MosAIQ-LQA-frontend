@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { getClients } from '@/services/clientService'
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +23,6 @@ function Dashboard() {
   const [isActive, setIsActive] = useState<boolean | undefined>(undefined)
   const [ordering, setOrdering] = useState<string | undefined>(undefined)
   const [clientId, setClientId] = useState<number | undefined>(undefined)
-  const [clients, setClients] = useState<any[]>([])
 
   // Debounce effect for search
   useEffect(() => {
@@ -34,12 +32,7 @@ function Dashboard() {
     return () => clearTimeout(handler)
   }, [searchQuery])
 
-  // Fetch all clients for filter dropdown
-  useEffect(() => {
-    getClients().then(res => {
-      setClients(res.data || [])
-    })
-  }, [])
+  // Note: Clients list is lazy-loaded within the New Project modal when opened
 
   const {
     data,
@@ -112,30 +105,6 @@ function Dashboard() {
                   <div>
                     <p className="text-2xl font-bold text-gray-900">{totalCount}</p>
                     <p className="text-sm text-gray-600">Total Projects</p>
-                  </div>
-                </div>
-              </Card>
-
-              <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
-                    <span className="material-icons-round text-emerald-700 text-xl">pending_actions</span>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-gray-900">{jobStats.in_progress}</p>
-                    <p className="text-sm text-gray-600">Jobs in Progress</p>
-                  </div>
-                </div>
-              </Card>
-
-              <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
-                    <span className="material-icons-round text-emerald-700 text-xl">task_alt</span>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-gray-900">{jobStats.completed}</p>
-                    <p className="text-sm text-gray-600">Completed Jobs</p>
                   </div>
                 </div>
               </Card>

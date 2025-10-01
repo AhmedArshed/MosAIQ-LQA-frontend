@@ -5,6 +5,7 @@ export interface JobCurrentStatus {
   id: number
   name: string
   status: string
+  overall_status?: string
   stages: Array<{
     name: string
     status: "completed" | "in-progress" | "pending" | "failed"
@@ -48,6 +49,7 @@ export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrent
           id: job.job_id,
           name: job.job_name,
           status: job.overall_status,
+          overall_status: job.overall_status,
           stages,
           progress: job.workflow_progress?.percentage ?? 0,
           updated_at: new Date().toISOString()
@@ -67,6 +69,7 @@ export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrent
         id: job.job_id,
         name: job.job_name,
         status: job.overall_status,
+        overall_status: job.overall_status,
         stages,
         progress: job.workflow_progress?.percentage ?? 0,
         updated_at: new Date().toISOString()
@@ -470,14 +473,7 @@ export async function createAiJob(jobId: number, payload: JobAgentConfigPayload)
   return apiRequest(`/jobs/${jobId}/agent/create/`, 'POST', payload);
 }
 
-export async function getJobStats(): Promise<{
-  total_jobs: number;
-  in_progress: number;
-  completed: number;
-  pending: number;
-}> {
-  return apiRequest('/jobs/stats/', 'GET')
-}
+// Removed: getJobStats() which called /jobs/stats/
 // Job download API
 export async function downloadJobFile(jobId: number, fileType: 'original' | 'ai_processed' | 'first_review_processed' | 'translator_processed' | 'reviewer2_processed' | 'arbitrator_processed' = 'original', token?: string): Promise<Blob> {
   const query = new URLSearchParams({ file_type: fileType })
@@ -813,13 +809,25 @@ export async function getMyJobs(): Promise<MyJobsResponse> {
       const normalize = (job: any): MyJob => {
         const a0 = Array.isArray(job.assignments) && job.assignments.length > 0 ? job.assignments[0] : null
         const normalizedStatus = (job.status || '').replace('-', '_') || 'in_progress'
+        const jobStage = job.job_stage || job.stage || a0?.stage_name || a0?.stage || ''
+        
+        // Debug logging for stage detection
+        if (!jobStage) {
+          console.log('Missing job_stage for job:', job.job_name, 'Available fields:', {
+            job_stage: job.job_stage,
+            stage: job.stage,
+            assignment_stage: a0?.stage_name || a0?.stage,
+            raw_job: job
+          })
+        }
+        
         return {
           id: job.job_id ?? job.id,
           job_name: job.job_name,
           project_name: job.project_name,
           source_language: job.source_language,
           target_language: job.target_language,
-          job_stage: job.job_stage,
+          job_stage: jobStage,
           total_segments: job.total_segments ?? a0?.total_segments ?? 0,
           completed_tasks: job.completed_tasks ?? a0?.completed ?? 0,
           pending_tasks: job.pending_tasks ?? a0?.pending ?? 0,
@@ -847,13 +855,25 @@ export async function getMyJobs(): Promise<MyJobsResponse> {
     const toMyJob = (job: any): MyJob => {
       const a0 = Array.isArray(job.assignments) && job.assignments.length > 0 ? job.assignments[0] : null
       const normalizedStatus = (job.status || '').replace('-', '_') || 'in_progress'
+      const jobStage = job.job_stage || job.stage || a0?.stage_name || a0?.stage || ''
+      
+      // Debug logging for stage detection
+      if (!jobStage) {
+        console.log('Missing job_stage for job:', job.job_name, 'Available fields:', {
+          job_stage: job.job_stage,
+          stage: job.stage,
+          assignment_stage: a0?.stage_name || a0?.stage,
+          raw_job: job
+        })
+      }
+      
       return {
         id: job.job_id ?? job.id,
         job_name: job.job_name,
         project_name: job.project_name,
         source_language: job.source_language,
         target_language: job.target_language,
-        job_stage: job.job_stage,
+        job_stage: jobStage,
         total_segments: job.total_segments ?? a0?.total_segments ?? 0,
         completed_tasks: job.completed_tasks ?? a0?.completed ?? 0,
         pending_tasks: job.pending_tasks ?? a0?.pending ?? 0,
@@ -897,13 +917,25 @@ export async function getMyCompletedJobs(): Promise<MyCompletedJobsResponse> {
     const normalize = (job: any): MyJob => {
       const a0 = Array.isArray(job.assignments) && job.assignments.length > 0 ? job.assignments[0] : null
       const normalizedStatus = (job.status || '').replace('-', '_') || 'completed'
+      const jobStage = job.job_stage || job.stage || a0?.stage_name || a0?.stage || ''
+      
+      // Debug logging for stage detection
+      if (!jobStage) {
+        console.log('Missing job_stage for completed job:', job.job_name, 'Available fields:', {
+          job_stage: job.job_stage,
+          stage: job.stage,
+          assignment_stage: a0?.stage_name || a0?.stage,
+          raw_job: job
+        })
+      }
+      
       return {
         id: job.job_id ?? job.id,
         job_name: job.job_name,
         project_name: job.project_name,
         source_language: job.source_language,
         target_language: job.target_language,
-        job_stage: job.job_stage,
+        job_stage: jobStage,
         total_segments: job.total_segments ?? a0?.total_segments ?? 0,
         completed_tasks: job.completed_tasks ?? a0?.completed ?? 0,
         pending_tasks: job.pending_tasks ?? a0?.pending ?? 0,
@@ -1679,3 +1711,32 @@ export async function acceptJobAssignment(jobId: number, stage: AssignmentStage)
 
 // Submit Reviewer2 Stage
 // (duplicate removed)
+
+// Delete Job API
+export interface DeleteJobResponse {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function deleteJob(jobId: number): Promise<DeleteJobResponse> {
+  try {
+    const response = await apiRequest(`/jobs/${jobId}/`, 'DELETE') as any
+    return {
+      success: true,
+      data: response,
+      message: response?.message || 'Job deleted successfully'
+    }
+  } catch (error: any) {
+    console.error('Error deleting job:', error)
+    let message = 'Failed to delete job'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return {
+      success: false,
+      message
+    }
+  }
+}

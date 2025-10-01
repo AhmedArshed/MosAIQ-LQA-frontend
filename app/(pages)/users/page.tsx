@@ -8,12 +8,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Plus, Users, UserCheck, UserX, Building2, Globe, Award } from "lucide-react"
 import { UserForm } from "@/components/users/user-form"
 import { UsersTable } from "@/components/users/users-table"
-import { errorNotify } from "@/components/CustomToaster"
 import { getUsers, getUserStats, deleteUser, resendInvitation } from "@/services/userService"
 import { User, UserStats } from "@/types/user.types"
 import { CustomToaster } from "@/components/CustomToaster"
 import { useUserList } from '@/reactQuery/hooks/useUserList'
-import { useToast } from "@/hooks/use-toast"
+import { toast } from 'sonner'
 import { useAppSelector } from "@/store/hooks"
 
 interface UsersPageProps {
@@ -26,7 +25,6 @@ function UsersPage({ onNavigate }: UsersPageProps) {
   const [stats, setStats] = useState<UserStats | null>(null)
   const [statsLoading, setStatsLoading] = useState(true)
   const [editingUser, setEditingUser] = useState<User | null>(null)
-  const { toast } = useToast()
   
   // Get current user from auth state
   const currentUser = useAppSelector((state) => state.auth.user)
@@ -68,18 +66,11 @@ function UsersPage({ onNavigate }: UsersPageProps) {
   const handleDeleteUser = async (userId: number) => {
     try {
       await deleteUser(userId)
-      toast({
-        title: "Success",
-        description: "User deleted successfully",
-      })
+      toast.success("User deleted successfully")
       // Refresh the users list after deletion
       refetch()
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to delete user",
-        variant: "destructive",
-      })
+      toast.error("Failed to delete user")
       console.error('Error deleting user:', error)
     }
   }
@@ -103,7 +94,7 @@ function UsersPage({ onNavigate }: UsersPageProps) {
         message = error.message
       }
 
-      errorNotify(message)
+      toast.error(message)
       console.error('User Stats Fetch Error:', error)
     } finally {
       setStatsLoading(false)
@@ -197,9 +188,9 @@ function UsersPage({ onNavigate }: UsersPageProps) {
             onResendInvite={async (userId: number) => {
               try {
                 await resendInvitation(userId)
-                toast({ title: 'Invitation resent', description: 'Email has been resent successfully' })
+                toast.success('Invitation resent successfully')
               } catch (e: any) {
-                toast({ title: 'Error', description: e?.message || 'Failed to resend email', variant: 'destructive' })
+                toast.error(e?.message || 'Failed to resend email')
               }
             }}
           />
