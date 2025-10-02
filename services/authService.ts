@@ -111,9 +111,9 @@ export async function forgotPassword(payload: ForgotPasswordPayload): Promise<Fo
       message: response.message || 'Password reset link sent successfully'
     }
   } catch (error: any) {
-    console.error('Error sending forgot password request:', error)
+    console.error('Error sending forgot password request:', error?.message || error?.payload || error || 'Unknown error')
     
-    let errorMessage = 'Failed to send password reset email'
+    let errorMessage = 'User with this email does not exist'
     if (error && typeof error === 'object') {
       // Prefer server-provided messages
       const payloadErr = (error as any).payload

@@ -125,7 +125,7 @@ export default function LoginPage() {
             style={{ backgroundImage: 'url(/login.jpg)' }}
           />
           {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-60" />
+          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-40" />
           {/* Content */}
           <div className="max-w-xl relative z-10">
               <h2 className="text-4xl font-bold mb-6">Welcome to MosAIQ LQA</h2>
@@ -160,7 +160,6 @@ export default function LoginPage() {
               {/* Logo for desktop */}
               <div className="hidden md:block text-center mb-8">
                 <h1 className="text-3xl font-bold text-green-600 mb-2">Sign In</h1>
-                <p className="text-gray-500">Access your dashboard</p>
               </div>
 
               {/* Microsoft SSO section */}

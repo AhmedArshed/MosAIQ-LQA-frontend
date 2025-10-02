@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Plus, Settings, Users, FolderOpen, ChevronRight, Briefcase } from "lucide-react"
+import { ArrowLeft, Plus, Settings, Users, FolderOpen, ChevronRight, Briefcase, Edit } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from 'next/navigation'
 
@@ -9,9 +9,10 @@ interface ProjectHeaderProps {
   clientName: string | null
   project: any
   onBack: () => void
+  onEdit?: () => void
 }
 
-export function ProjectHeader({ clientName, project, onBack }: ProjectHeaderProps) {
+export function ProjectHeader({ clientName, project, onBack, onEdit }: ProjectHeaderProps) {
   const router = useRouter()
 
   return (
@@ -49,6 +50,17 @@ export function ProjectHeader({ clientName, project, onBack }: ProjectHeaderProp
         </div>
 
         <div className="flex items-center gap-2">
+          {onEdit && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onEdit}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 border-gray-300 h-8 text-sm px-4 rounded-lg transition-colors duration-200 font-medium"
+            >
+              <Edit className="w-4 h-4" />
+              Edit Project
+            </Button>
+          )}
           <Link 
             className="inline-flex items-center justify-center bg-[#00ab7d] hover:bg-[#00ab7d]/90 text-white h-8 text-sm px-4 rounded-lg transition-colors duration-200 font-medium" 
             href="/projects/[id]/create-job" 

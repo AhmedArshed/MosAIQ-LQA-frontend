@@ -242,7 +242,17 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
                     Created At
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-900 tracking-wider">
-                    Actions
+                    <div className="flex items-center justify-between">
+                      <span>Actions</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 hover:bg-gray-100"
+                        onClick={() => setShowFilters(!showFilters)}
+                      >
+                        <FilterIcon className="h-4 w-4 text-gray-600" />
+                      </Button>
+                    </div>
                   </th>
                 </tr>
 
@@ -252,18 +262,16 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
                     <th className="w-[40px] px-4 py-3"></th>
                     <th className="px-4 py-2">
                       <Input
-                        placeholder="Filter by name..."
                         value={nameFilter}
                         onChange={(e) => setNameFilter(e.target.value)}
-                        className="h-8 text-sm"
+                        className="h-7 text-xs bg-gray-50 border-gray-200 focus:bg-white w-full"
                       />
                     </th>
                     <th className="px-4 py-2">
                       <Input
-                        placeholder="Filter by date..."
                         value={createdAtFilter}
                         onChange={(e) => setCreatedAtFilter(e.target.value)}
-                        className="h-8 text-sm"
+                        className="h-7 text-xs bg-gray-50 border-gray-200 focus:bg-white w-full"
                       />
                     </th>
                     <th className="px-4 py-2"></th>

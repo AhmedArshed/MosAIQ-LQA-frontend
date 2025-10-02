@@ -6,6 +6,8 @@ export interface JobCurrentStatus {
   name: string
   status: string
   overall_status?: string
+  current_stage?: string
+  current_stage_status?: string
   stages: Array<{
     name: string
     status: "completed" | "in-progress" | "pending" | "failed"
@@ -50,6 +52,8 @@ export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrent
           name: job.job_name,
           status: job.overall_status,
           overall_status: job.overall_status,
+          current_stage: job.current_stage,
+          current_stage_status: job.current_stage_status,
           stages,
           progress: job.workflow_progress?.percentage ?? 0,
           updated_at: new Date().toISOString()
@@ -70,6 +74,8 @@ export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrent
         name: job.job_name,
         status: job.overall_status,
         overall_status: job.overall_status,
+        current_stage: job.current_stage,
+        current_stage_status: job.current_stage_status,
         stages,
         progress: job.workflow_progress?.percentage ?? 0,
         updated_at: new Date().toISOString()

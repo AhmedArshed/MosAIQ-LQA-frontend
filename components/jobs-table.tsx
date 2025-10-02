@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, User, Brain, Zap } from "lucide-react"
+import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, User, Brain, Zap, Languages, UserCheck2, Gavel, CheckCircle } from "lucide-react"
 import { StatusBadge } from "./status-badge"
 import { CompactStagePipeline } from "./compact-stage-pipeline"
 import { StagePopup } from "./stage-popup"
@@ -38,6 +38,8 @@ interface Job {
   stages: StageData[]
   status: "pending" | "in-progress" | "review" | "completed" | "on-hold"
   overall_status?: string
+  current_stage?: string
+  current_stage_status?: string
 }
 
 interface PaginationInfo {
@@ -139,11 +141,11 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       return columnFilters.every((filter: any) => {
         switch (filter.id) {
           case 'status':
-            return job.status === filter.value;
+            return (job.current_stage_status || job.status) === filter.value;
           case 'language':
             return job.language?.toLowerCase().includes(filter.value.toLowerCase());
           case 'stages':
-            return job.stages.some((stage: any) => stage.name === filter.value);
+            return job.current_stage?.toLowerCase().includes(filter.value.toLowerCase());
           default:
             return true;
         }
@@ -188,11 +190,11 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       return columnFilters.every((filter: any) => {
         switch (filter.id) {
           case 'status':
-            return job.status === filter.value;
+            return (job.current_stage_status || job.status) === filter.value;
           case 'language':
             return job.language?.toLowerCase().includes(filter.value.toLowerCase());
           case 'stages':
-            return job.stages.some((stage: any) => stage.name === filter.value);
+            return job.current_stage?.toLowerCase().includes(filter.value.toLowerCase());
           default:
             return true;
         }
@@ -755,16 +757,36 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         </TooltipProvider>
                       </td>
                       <td className="px-3 py-2">
-                        <CompactStagePipeline stages={job.stages} onStageClick={handleStageClick} />
+                        <div className="flex items-center gap-2">
+                          {(() => {
+                            const stage = job.current_stage?.toLowerCase();
+                            let icon;
+                            if (stage?.includes('ai processing')) {
+                              icon = <Brain className="w-4 h-4 text-blue-600" />;
+                            } else if (stage?.includes('translator')) {
+                              icon = <Languages className="w-4 h-4 text-green-600" />;
+                            } else if (stage?.includes('reviewer 1')) {
+                              icon = <UserCheck className="w-4 h-4 text-purple-600" />;
+                            } else if (stage?.includes('reviewer 2')) {
+                              icon = <UserCheck2 className="w-4 h-4 text-orange-600" />;
+                            } else if (stage?.includes('arbitrator')) {
+                              icon = <Gavel className="w-4 h-4 text-red-600" />;
+                            } else {
+                              icon = <CheckCircle className="w-4 h-4 text-gray-600" />;
+                            }
+                            return (
+                              <>
+                                {icon}
+                                <span className="text-gray-900 text-sm">
+                                  {job.current_stage || 'N/A'}
+                                </span>
+                              </>
+                            );
+                          })()}
+                        </div>
                       </td>
                       <td className="px-3 py-2">
-                        {(() => {
-                          const current = job.stages.find((s: any) => s.status === 'in-progress')
-                            || job.stages.find((s: any) => s.status === 'pending')
-                            || job.stages.find((s: any) => s.status === 'completed')
-                          const currentStatus = (current?.status as any) || job.status
-                          return <StatusBadge status={currentStatus} />
-                        })()}
+                        <StatusBadge status={job.current_stage_status || job.status} />
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">

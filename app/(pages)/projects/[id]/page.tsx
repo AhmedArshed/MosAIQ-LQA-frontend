@@ -5,7 +5,7 @@ import { getLanguages, Language } from '@/services/langService';
 import { useProjectJobList } from '@/reactQuery/hooks/useProjectJobList'
 import { useParams, useRouter } from 'next/navigation'
 import { useTitle } from '@/contexts/TitleContext'
-import { getProject, Project } from '@/services/projectService'
+import { getProject, Project, updateProject, getProjectDetails } from '@/services/projectService'
 import { getJobsCurrentStatus } from '@/services/jobService'
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -16,6 +16,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
 import { StageProgressDisplay } from '@/components/stage-progress-display'
 import { ClientDate } from '@/components/ClientDate'
+import { EditModal } from '@/components/projects/enhanced-table/edit-modal'
+import { toast } from 'sonner'
 
 interface ProjectDetailsProps {
   project: {
@@ -47,6 +49,9 @@ function ProjectDetails() {
   // Real-time status polling
   const [jobsWithStatus, setJobsWithStatus] = useState<any[]>([]);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  
+  // Edit modal state
+  const [editModalOpen, setEditModalOpen] = useState(false);
   
   // Fetch languages for filter dropdown
   useEffect(() => {
@@ -138,6 +143,8 @@ function ProjectDetails() {
               stages: statusData.stages || [],
               status: statusData.status || job.status,
               overall_status: statusData.overall_status || (job as any).overall_status,
+              current_stage: statusData.current_stage,
+              current_stage_status: statusData.current_stage_status,
               progress: statusData.progress ?? (job.progress ?? 0),
             };
           }
@@ -154,6 +161,8 @@ function ProjectDetails() {
             })),
             status: (job.status as "pending" | "in-progress" | "review" | "completed" | "on-hold"),
             overall_status: (job as any).overall_status,
+            current_stage: (job as any).current_stage,
+            current_stage_status: (job as any).current_stage_status,
             progress: job.progress ?? 0,
           };
         });
@@ -220,6 +229,28 @@ function ProjectDetails() {
     router.back()
   }
 
+  const handleEditProject = () => {
+    setEditModalOpen(true)
+  }
+
+  const handleEditSave = async (updatedProject: any) => {
+    try {
+      const response = await updateProject(Number(project?.id), updatedProject)
+      if (response.success) {
+        toast.success("Project updated successfully")
+        // Refresh project data
+        const updatedProjectData = await getProject(params.id as string)
+        setProject(updatedProjectData)
+        setEditModalOpen(false)
+      } else {
+        toast.error("Failed to update project")
+      }
+    } catch (error) {
+      console.error('Error updating project:', error)
+      toast.error("Failed to update project")
+    }
+  }
+
   if (jobsError) {
     return <div className="p-8 text-center text-red-500">Error loading jobs.</div>;
   }
@@ -235,6 +266,7 @@ function ProjectDetails() {
         project={project}
         clientName={project?.client?.user_info?.display_name || 'Unknown Client'}
         onBack={handleBack}
+        onEdit={handleEditProject}
       />
       
       <main className="flex-1 p-4 overflow-auto bg-white">
@@ -378,6 +410,14 @@ function ProjectDetails() {
           />
         </div>
       </main>
+      
+      {/* Edit Project Modal */}
+      <EditModal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        onSave={handleEditSave}
+        data={project}
+      />
     </div>
   );
 }
