@@ -78,7 +78,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
 
   if (isLoading) {
     return (
-      <Card className="rounded-lg shadow-sm border-0 bg-white">
+      <Card className="border-l border-r border-gray-100 shadow-sm bg-white">
         <CardContent className="p-6">
           <div className="space-y-4">
             <div className="grid grid-cols-4 gap-4">
@@ -102,7 +102,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
 
   return (
     <TooltipProvider>
-      <Card className="rounded-lg shadow-sm border-0 bg-white">
+      <Card className="border-l border-r border-gray-100 shadow-sm bg-white">
         <CardContent className="p-0">
           {/* Bulk Actions Toolbar */}
           {hasSelectedRows && (
@@ -177,8 +177,8 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  <th className="w-[40px] px-4 py-3">
+                <tr className="border-b border-gray-100 bg-white">
+                  <th className="w-[40px] px-4 py-2">
                     <div className="flex items-center">
                       <input
                         type="checkbox"
@@ -198,16 +198,16 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
                       />
                     </div>
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                     User Name
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                     Email
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                     Role
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                     <div className="flex items-center justify-between">
                       <span>Actions</span>
                       <Button
@@ -261,7 +261,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
               </thead>
               <tbody>
                 {paginatedUsers.map((user, index) => (
-                  <tr key={user.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
+                  <tr key={user.id} className={`border-b border-gray-50 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                     <td className="w-[40px] px-4 py-3">
                       <div className="flex items-center">
                         <input
@@ -334,7 +334,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
           </div>
 
           {/* Pagination Controls */}
-          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
+          <div className="flex items-center justify-between px-4 py-3 bg-white">
             <div className="text-sm text-gray-700">
               Showing{' '}
               <strong>{startIndex + 1}</strong>{' '}

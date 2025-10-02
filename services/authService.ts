@@ -115,12 +115,25 @@ export async function forgotPassword(payload: ForgotPasswordPayload): Promise<Fo
     
     let errorMessage = 'Failed to send password reset email'
     if (error && typeof error === 'object') {
-      if (error.message) {
+      // Prefer server-provided messages
+      const payloadErr = (error as any).payload
+      if (payloadErr) {
+        if (typeof payloadErr === 'string') {
+          errorMessage = payloadErr
+        } else if (payloadErr.detail) {
+          errorMessage = payloadErr.detail
+        } else if (payloadErr.message) {
+          errorMessage = payloadErr.message
+        } else if (payloadErr.email) {
+          // Field error for email (e.g., user not found)
+          const emailErr = payloadErr.email
+          if (Array.isArray(emailErr)) errorMessage = emailErr[0]
+          else if (typeof emailErr === 'string') errorMessage = emailErr
+        }
+      } else if (error.message) {
         errorMessage = error.message
       } else if (error.status) {
         errorMessage = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
-      } else if (error.payload?.detail) {
-        errorMessage = error.payload.detail
       }
     }
     

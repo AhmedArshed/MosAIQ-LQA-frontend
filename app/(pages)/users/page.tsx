@@ -1,11 +1,6 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Plus, Users, UserCheck, UserX, Building2, Globe, Award } from "lucide-react"
 import { UserForm } from "@/components/users/user-form"
 import { UsersTable } from "@/components/users/users-table"
 import { getUsers, getUserStats, deleteUser, resendInvitation } from "@/services/userService"
@@ -22,8 +17,6 @@ interface UsersPageProps {
 function UsersPage({ onNavigate }: UsersPageProps) {
   const [showUserForm, setShowUserForm] = useState(false)
   const { data: users, isLoading: usersLoading, isError, refetch } = useUserList(1)
-  const [stats, setStats] = useState<UserStats | null>(null)
-  const [statsLoading, setStatsLoading] = useState(true)
   const [editingUser, setEditingUser] = useState<User | null>(null)
   
   // Get current user from auth state
@@ -32,19 +25,6 @@ function UsersPage({ onNavigate }: UsersPageProps) {
   // Filter out current user from the list
   const filteredUsers = users?.filter(user => user.email !== currentUser?.email) || []
 
-  // Helper function to get role count from filtered users data
-  const getRoleCount = (role: string) => {
-    if (!filteredUsers) return 0
-    
-    // Map role names to match the API response
-    const roleMapping: { [key: string]: string } = {
-      'manager': 'project_manager',
-      'linguist': 'linguist'
-    }
-    
-    const apiRole = roleMapping[role] || role
-    return filteredUsers.filter(user => user.role === apiRole).length
-  }
 
   const handleAddUser = (userData: User) => {
     // Close the form
@@ -54,8 +34,6 @@ function UsersPage({ onNavigate }: UsersPageProps) {
     // Refresh the users list after adding/editing
     refetch()
     
-    // Also refresh stats to update role counts
-    fetchUserStats()
   }
 
   const handleEditUser = (user: User) => {
@@ -75,110 +53,27 @@ function UsersPage({ onNavigate }: UsersPageProps) {
     }
   }
 
-  const fetchUserStats = async () => {
-    try {
-      setStatsLoading(true)
-      const data = await getUserStats()
-      setStats(data?.data)
-    } catch (error: any) {
-      let message = 'An unexpected error occurred while fetching user stats.'
 
-      if (error.response) {
-        message =
-          error.response.data?.detail ||
-          error.response.data?.message ||
-          `Error ${error.response.status}: ${error.response.statusText}`
-      } else if (error.request) {
-        message = 'No response from server. Please check your internet connection.'
-      } else if (error.message) {
-        message = error.message
-      }
-
-      toast.error(message)
-      console.error('User Stats Fetch Error:', error)
-    } finally {
-      setStatsLoading(false)
-    }
-  }
-
+  // Listen for new user button click from header
   useEffect(() => {
-    fetchUserStats()
+    const handleNewUserClick = () => {
+      setShowUserForm(true)
+    }
+    
+    window.addEventListener('newUserClick', handleNewUserClick)
+    return () => window.removeEventListener('newUserClick', handleNewUserClick)
   }, [])
 
   if (isError) return <div>Error loading users</div>
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-white">
       <CustomToaster />
       
       {/* Main Content */}
       <div className="flex-1 flex flex-col">
         {/* Content */}
-        <main className="flex-1 p-6">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Users</h1>
-              <p className="text-gray-600 mt-1">Manage your users and their permissions</p>
-            </div>
-            <Button
-              className="bg-[#35b083] hover:bg-[#2d9970] text-white"
-              onClick={() => setShowUserForm(true)}
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Add User
-            </Button>
-          </div>
-
-          {/* Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            {/* Project Managers */}
-            <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
-                  <Award className="w-5 h-5 text-emerald-700" />
-                </div>
-                <div>
-                  {statsLoading ? (
-                    <div className="space-y-1">
-                      <Skeleton className="h-5 w-12" />
-                      <Skeleton className="h-3 w-16" />
-                    </div>
-                  ) : (
-                    <>
-                      <p className="text-2xl font-bold text-gray-900">{getRoleCount("manager")}</p>
-                      <p className="text-sm text-gray-600">Project Managers</p>
-                    </>
-                  )}
-                </div>
-              </div>
-            </Card>
-
-          {/* Linguist */}
-            <Card className="p-4 bg-white border border-gray-200 rounded-[14px] shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#35b083] transition-all duration-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-lg flex items-center justify-center border border-emerald-200">
-                  <Globe className="w-5 h-5 text-emerald-700" />
-                </div>
-                <div>
-                  {statsLoading ? (
-                    <div className="space-y-1">
-                      <Skeleton className="h-5 w-12" />
-                      <Skeleton className="h-3 w-16" />
-                    </div>
-                  ) : (
-                    <>
-                      <p className="text-2xl font-bold text-gray-900">{getRoleCount("linguist")}</p>
-                      <p className="text-sm text-gray-600">Linguist</p>
-                    </>
-                  )}
-                </div>
-              </div>
-            </Card>
-
-          {/* Removed Reviewers card */}
-          </div>
-
+        <main className="flex-1">
           {/* Users Table */}
           <UsersTable 
             users={filteredUsers} 

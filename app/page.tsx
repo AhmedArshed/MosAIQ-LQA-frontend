@@ -11,14 +11,14 @@ import { useAppSelector } from '@/store/hooks'
     <header className="fixed w-full z-50 bg-white/80 backdrop-blur-lg">
       <div className="max-w-7xl mx-auto flex justify-between items-center px-6 py-4">
         <div className="flex items-center space-x-2">
-          <span className="material-icons-round text-[#00A875] text-3xl">language</span>
-      <h1 className="text-2xl font-bold text-[#00A875]">MosAIQ LQA</h1>
+          <span className="material-icons-round text-[#00ab7d] text-3xl">language</span>
+      <h1 className="text-2xl font-bold text-[#00ab7d]">MosAIQ LQA</h1>
         </div>
         <nav className="hidden md:flex items-center space-x-8">
-          <Link href="#features" className="text-gray-600 hover:text-[#00A875] transition-colors">Features</Link>
-          <Link href="#how-it-works" className="text-gray-600 hover:text-[#00A875] transition-colors">How It Works</Link>
-          <Link href="#contact" className="text-gray-600 hover:text-[#00A875] transition-colors">Contact</Link>
-          <Link href="/login" className="bg-[#00A875] hover:bg-[#008d62] text-white px-6 py-2 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105">
+          <Link href="#features" className="text-gray-600 hover:text-[#00ab7d] transition-colors">Features</Link>
+          <Link href="#how-it-works" className="text-gray-600 hover:text-[#00ab7d] transition-colors">How It Works</Link>
+          <Link href="#contact" className="text-gray-600 hover:text-[#00ab7d] transition-colors">Contact</Link>
+          <Link href="/login" className="bg-[#00ab7d] hover:bg-[#008d62] text-white px-6 py-2 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105">
             Login
           </Link>
       </nav>
@@ -37,29 +37,29 @@ function Hero() {
         <div className="flex flex-col lg:flex-row items-center justify-between gap-12">
           <div className="flex-1 text-center lg:text-left">
             <h2 className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-6 leading-tight">
-              Quality-Driven <span className="text-[#00A875]">Localization</span> Workflow
+              Quality-Driven <span className="text-[#00ab7d]">Localization</span> Workflow
             </h2>
             <p className="text-gray-600 text-lg mb-8 max-w-xl">
               Streamline your translation, QA, and review process with MosAIQ LQA — built for teams that value precision and efficiency.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <Link href="/login" className="bg-[#00A875] hover:bg-[#008d62] text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 text-center">
+              <Link href="/login" className="bg-[#00ab7d] hover:bg-[#008d62] text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 text-center">
                 Get Started
               </Link>
-              <Link href="#how-it-works" className="border-2 border-[#00A875] text-[#00A875] px-8 py-3 rounded-lg font-semibold hover:bg-[#00A875] hover:text-white transition-all duration-200 text-center">
+              <Link href="#how-it-works" className="border-2 border-[#00ab7d] text-[#00ab7d] px-8 py-3 rounded-lg font-semibold hover:bg-[#00ab7d] hover:text-white transition-all duration-200 text-center">
                 Learn More
               </Link>
             </div>
           </div>
           <div className="flex-1 relative">
             <div className="relative z-10 bg-white rounded-2xl shadow-xl p-4">
-              <div className="aspect-[4/3] relative bg-gradient-to-br from-[#00A875]/10 to-[#00A875]/5 rounded-xl overflow-hidden">
+              <div className="aspect-[4/3] relative bg-gradient-to-br from-[#00ab7d]/10 to-[#00ab7d]/5 rounded-xl overflow-hidden">
                 {/* Main Dashboard Preview */}
                 <div className="absolute inset-4 bg-white rounded-lg shadow-lg p-4">
                   {/* Header */}
                   <div className="flex items-center gap-4 mb-4">
-                    <div className="h-10 w-10 rounded-lg bg-[#00A875]/10 flex items-center justify-center">
-                      <span className="material-icons-round text-[#00A875]">translate</span>
+                    <div className="h-10 w-10 rounded-lg bg-[#00ab7d]/10 flex items-center justify-center">
+                      <span className="material-icons-round text-[#00ab7d]">translate</span>
                     </div>
                     <div>
                       <div className="h-4 w-32 bg-gray-200 rounded"></div>
@@ -90,27 +90,27 @@ function Hero() {
                   {/* Progress Bars */}
                   <div className="mt-4 space-y-2">
                     <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-full w-3/4 bg-[#00A875] rounded-full"></div>
+                      <div className="h-full w-3/4 bg-[#00ab7d] rounded-full"></div>
                     </div>
                     <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-full w-1/2 bg-[#00A875] rounded-full"></div>
+                      <div className="h-full w-1/2 bg-[#00ab7d] rounded-full"></div>
                     </div>
                   </div>
                 </div>
 
                 {/* Floating Elements */}
                 <div className="absolute top-8 right-8 h-16 w-16 bg-white rounded-lg shadow-lg flex items-center justify-center transform rotate-6">
-                  <span className="material-icons-round text-[#00A875] text-2xl">auto_awesome</span>
+                  <span className="material-icons-round text-[#00ab7d] text-2xl">auto_awesome</span>
                 </div>
                 <div className="absolute bottom-12 left-8 h-16 w-16 bg-white rounded-lg shadow-lg flex items-center justify-center transform -rotate-6">
-                  <span className="material-icons-round text-[#00A875] text-2xl">psychology</span>
+                  <span className="material-icons-round text-[#00ab7d] text-2xl">psychology</span>
                 </div>
               </div>
             </div>
-            <div className="absolute inset-0 bg-[#00A875]/10 rounded-2xl transform translate-x-4 translate-y-4 -z-10"></div>
+            <div className="absolute inset-0 bg-[#00ab7d]/10 rounded-2xl transform translate-x-4 translate-y-4 -z-10"></div>
             {/* Decorative Blobs */}
-            <div className="absolute -top-6 -right-6 h-24 w-24 bg-[#00A875]/20 rounded-full blur-2xl"></div>
-            <div className="absolute -bottom-6 -left-6 h-24 w-24 bg-[#00A875]/20 rounded-full blur-2xl"></div>
+            <div className="absolute -top-6 -right-6 h-24 w-24 bg-[#00ab7d]/20 rounded-full blur-2xl"></div>
+            <div className="absolute -bottom-6 -left-6 h-24 w-24 bg-[#00ab7d]/20 rounded-full blur-2xl"></div>
           </div>
         </div>
       </div>
@@ -166,7 +166,7 @@ function Features() {
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {features.map((feature, index) => (
             <div key={index} className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-200">
-              <span className="material-icons-round text-[#00A875] text-3xl mb-4">{feature.icon}</span>
+              <span className="material-icons-round text-[#00ab7d] text-3xl mb-4">{feature.icon}</span>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">{feature.title}</h3>
               <p className="text-gray-600">{feature.description}</p>
             </div>
@@ -216,13 +216,13 @@ function HowItWorks() {
           {steps.map((step, index) => (
             <div key={index} className="relative">
               <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-200">
-                <div className="text-4xl font-bold text-[#00A875]/20 mb-4">{step.number}</div>
+                <div className="text-4xl font-bold text-[#00ab7d]/20 mb-4">{step.number}</div>
                 <h3 className="text-xl font-semibold text-gray-900 mb-2">{step.title}</h3>
                 <p className="text-gray-600">{step.description}</p>
               </div>
               {index < steps.length - 1 && (
                 <div className="hidden lg:block absolute top-1/2 right-0 transform translate-x-1/2 -translate-y-1/2">
-                  <span className="material-icons-round text-[#00A875] text-3xl">arrow_forward</span>
+                  <span className="material-icons-round text-[#00ab7d] text-3xl">arrow_forward</span>
                 </div>
               )}
             </div>
@@ -254,7 +254,7 @@ function Contact() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
                 <input
                   type="text"
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A875] focus:border-transparent"
+                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00ab7d] focus:border-transparent"
                   placeholder="Your name"
                 />
               </div>
@@ -262,21 +262,21 @@ function Contact() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                 <input
                   type="email"
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A875] focus:border-transparent"
+                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00ab7d] focus:border-transparent"
                   placeholder="you@example.com"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
                 <textarea
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00A875] focus:border-transparent"
+                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00ab7d] focus:border-transparent"
                   rows={4}
                   placeholder="Your message"
                 ></textarea>
               </div>
               <button
                 type="submit"
-                className="w-full bg-[#00A875] text-white font-semibold py-3 rounded-lg hover:bg-[#008d62] transition-colors duration-200"
+                className="w-full bg-[#00ab7d] text-white font-semibold py-3 rounded-lg hover:bg-[#008d62] transition-colors duration-200"
               >
                 Send Message
               </button>
@@ -295,11 +295,11 @@ function Contact() {
               <h3 className="text-xl font-semibold text-gray-900 mb-4">Contact Info</h3>
               <div className="space-y-2">
                 <p className="text-gray-600 flex items-center">
-                  <span className="material-icons-round text-[#00A875] mr-2">email</span>
+                  <span className="material-icons-round text-[#00ab7d] mr-2">email</span>
                   contact@mosaiq-lqa.com
                 </p>
                 <p className="text-gray-600 flex items-center">
-                  <span className="material-icons-round text-[#00A875] mr-2">phone</span>
+                  <span className="material-icons-round text-[#00ab7d] mr-2">phone</span>
                   +1 (555) 123-4567
                 </p>
               </div>
@@ -318,8 +318,8 @@ function Footer() {
         <div className="grid md:grid-cols-4 gap-8">
           <div>
             <div className="flex items-center space-x-2 mb-6">
-              <span className="material-icons-round text-[#00A875] text-3xl">language</span>
-              <h3 className="text-xl font-bold text-[#00A875]">MosAIQ LQA</h3>
+              <span className="material-icons-round text-[#00ab7d] text-3xl">language</span>
+              <h3 className="text-xl font-bold text-[#00ab7d]">MosAIQ LQA</h3>
             </div>
             <p className="text-gray-400">
               Quality-driven localization workflow platform for modern teams.

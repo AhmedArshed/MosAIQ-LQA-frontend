@@ -498,7 +498,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                       }}
                       className={`bg-white border border-gray-200 rounded-[12px] p-3 hover:shadow-sm transition-all text-left relative ${
                         isActive 
-                          ? "border-[#35b083] bg-[#35b083]/5 hover:border-[#35b083]" 
+                          ? "border-[#00ab7d] bg-[#00ab7d]/5 hover:border-[#00ab7d]" 
                           : "hover:border-gray-300"
                       }`}
                     >

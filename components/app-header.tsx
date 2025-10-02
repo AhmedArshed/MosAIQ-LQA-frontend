@@ -3,9 +3,9 @@
 
 
 // import {  Bell,  Menu, User, Settings, LogOut } from "lucide-react"
-import {    Menu } from "lucide-react"
+import {    Menu, Plus } from "lucide-react"
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-// import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { logout } from '@/store/features/auth/authSlice'
 import { logout as apiLogout } from '@/services/authService'
 import { useRouter } from 'next/navigation'
@@ -14,9 +14,24 @@ import { toast } from 'sonner'
 interface AppHeaderProps {
   onToggleSidebar?: () => void
   title?: string
+  showNewProjectButton?: boolean
+  onNewProjectClick?: () => void
+  showNewClientButton?: boolean
+  onNewClientClick?: () => void
+  showNewUserButton?: boolean
+  onNewUserClick?: () => void
 }
 
-export function AppHeader({ onToggleSidebar, title = "Projects" }: AppHeaderProps) {
+export function AppHeader({ 
+  onToggleSidebar, 
+  title = "Projects", 
+  showNewProjectButton = false, 
+  onNewProjectClick,
+  showNewClientButton = false,
+  onNewClientClick,
+  showNewUserButton = false,
+  onNewUserClick
+}: AppHeaderProps) {
   const router = useRouter()
   const dispatch = useAppDispatch()
   const refreshToken = useAppSelector((state) => state.auth.refreshToken)
@@ -55,8 +70,39 @@ export function AppHeader({ onToggleSidebar, title = "Projects" }: AppHeaderProp
               </div>
             </div>
 
-            {/* User controls moved to sidebar bottom */}
-            <div />
+            {/* Action Buttons */}
+            {showNewProjectButton && (
+              <Button 
+                size="sm" 
+                className="gap-2 bg-[#00ab7d] hover:bg-[#00ab7d]/90" 
+                onClick={onNewProjectClick}
+              >
+                <Plus className="h-4 w-4" />
+                New Project
+              </Button>
+            )}
+            
+            {showNewClientButton && (
+              <Button 
+                size="sm" 
+                className="gap-2 bg-[#00ab7d] hover:bg-[#00ab7d]/90" 
+                onClick={onNewClientClick}
+              >
+                <Plus className="h-4 w-4" />
+                Create Client
+              </Button>
+            )}
+            
+            {showNewUserButton && (
+              <Button 
+                size="sm" 
+                className="gap-2 bg-[#00ab7d] hover:bg-[#00ab7d]/90" 
+                onClick={onNewUserClick}
+              >
+                <Plus className="h-4 w-4" />
+                Add User
+              </Button>
+            )}
           </div>
         </header>
   )

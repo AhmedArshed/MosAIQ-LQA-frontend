@@ -119,7 +119,7 @@ export function VendorsPage({ onNavigate }: VendorsPageProps) {
                 <Bell className="w-4 h-4" />
               </Button>
               <Avatar className="h-7 w-7">
-                <AvatarFallback className="bg-[#35b083] text-white text-xs">M</AvatarFallback>
+                <AvatarFallback className="bg-[#00ab7d] text-white text-xs">M</AvatarFallback>
               </Avatar>
             </div>
           </div>
@@ -142,7 +142,7 @@ export function VendorsPage({ onNavigate }: VendorsPageProps) {
               </Button>
             </div>
             <Button
-              className="bg-[#35b083] hover:bg-[#2d9970] h-6 text-xs rounded-md"
+              className="bg-[#00ab7d] hover:bg-[#00ab7d] h-6 text-xs rounded-md"
               onClick={() => setShowVendorForm(true)}
             >
               <Plus className="w-3 h-3 mr-1" />

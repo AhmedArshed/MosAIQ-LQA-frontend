@@ -49,7 +49,7 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
     return nameMatch && createdAtMatch
   })
 
-  const selectedRows = Object.keys(rowSelection).length
+  const selectedRows = Object.values(rowSelection).filter(Boolean).length
   const hasSelectedRows = selectedRows > 0
 
   const handleBulkDelete = () => {
@@ -115,11 +115,11 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
 
   return (
     <TooltipProvider>
-      <Card className="bg-white border border-gray-200 rounded-[14px] shadow-sm">
+      <Card className="bg-white border-l border-r border-gray-100 shadow-sm">
         <CardContent className="p-0">
           {/* Bulk Actions Toolbar */}
           {hasSelectedRows && (
-            <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
+            <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
               <span className="text-sm text-gray-600">
                 {selectedRows} item{selectedRows > 1 ? 's' : ''} selected
               </span>
@@ -137,7 +137,7 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
 
           {/* Active Filters */}
           {hasActiveFilters && (
-            <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200">
+            <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
               {nameFilter && (
                 <Badge variant="outline" className="px-2 py-1 flex items-center gap-1 bg-gray-50">
                   Name: {nameFilter}
@@ -178,7 +178,7 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
           <div className="overflow-x-auto">
           <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50">
+                <tr className="border-b border-gray-100 bg-white">
                   <th className="w-[40px] px-4 py-3">
                     <div className="flex items-center">
                       <div className="relative">
@@ -235,21 +235,21 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
                       </div>
                     </div>
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-900 tracking-wider">
                     Client Name
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-900 tracking-wider">
                     Created At
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-900 tracking-wider">
                     Actions
                   </th>
                 </tr>
 
                 {/* Filter Row */}
                 {showFilters && (
-                  <tr className="border-b border-gray-200 bg-white">
-                    <th className="w-[40px] px-4 py-2"></th>
+                  <tr className="border-b border-gray-100 bg-white animate-in slide-in-from-top-2 duration-300 ease-out">
+                    <th className="w-[40px] px-4 py-3"></th>
                     <th className="px-4 py-2">
                       <Input
                         placeholder="Filter by name..."
@@ -272,7 +272,7 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
             </thead>
             <tbody>
                 {paginatedClients.map((client, index) => (
-                  <tr key={client.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
+                  <tr key={client.id} className={`border-b border-gray-50 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                     <td className="w-[40px] px-4 py-3">
                       <div className="flex items-center">
                         <div className="relative">
@@ -364,7 +364,7 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
         </div>
 
           {/* Pagination Controls */}
-          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
+          <div className="flex items-center justify-between px-4 py-3 bg-white">
             <div className="text-sm text-gray-700">
               Showing{' '}
               <strong>{startIndex + 1}</strong>{' '}

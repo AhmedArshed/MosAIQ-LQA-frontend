@@ -15,7 +15,7 @@ export function ProjectHeader({ clientName, project, onBack }: ProjectHeaderProp
   const router = useRouter()
 
   return (
-    <div className="bg-white border-b border-gray-200 px-6 py-4 mb-6">
+    <div className="bg-white border-b border-gray-200 px-6 py-2.5 mb-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button
@@ -41,7 +41,7 @@ export function ProjectHeader({ clientName, project, onBack }: ProjectHeaderProp
               <span>MosAIQ</span>
             </div>
             <ChevronRight className="w-3 h-3" />
-            <div className="flex items-center gap-1 text-[#35b083]">
+            <div className="flex items-center gap-1 text-[#00ab7d]">
               <Briefcase className="w-3 h-3" />
               <span className="font-medium">{project?.project_name}</span>
             </div>
@@ -50,7 +50,7 @@ export function ProjectHeader({ clientName, project, onBack }: ProjectHeaderProp
 
         <div className="flex items-center gap-2">
           <Link 
-            className="inline-flex items-center justify-center bg-[#35b083] hover:bg-[#2d9970] text-white h-8 text-sm px-4 rounded-lg transition-colors duration-200 font-medium" 
+            className="inline-flex items-center justify-center bg-[#00ab7d] hover:bg-[#00ab7d]/90 text-white h-8 text-sm px-4 rounded-lg transition-colors duration-200 font-medium" 
             href="/projects/[id]/create-job" 
             as={`/projects/${project?.id}/create-job`}
           >

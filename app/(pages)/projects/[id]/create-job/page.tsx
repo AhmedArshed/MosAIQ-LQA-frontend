@@ -90,7 +90,7 @@ const Page = () => {
                     <p className="text-gray-600 mb-4">{error || 'Project not found'}</p>
                     <button 
                         onClick={() => window.history.back()} 
-                        className="text-[#35b083] hover:text-[#2d9970] font-medium"
+                        className="text-[#00ab7d] hover:text-[#00ab7d] font-medium"
                     >
                         Go Back
                     </button>

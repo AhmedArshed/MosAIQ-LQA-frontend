@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import { useAppSelector } from '@/store/hooks'
+import { usePathname } from 'next/navigation'
 import { AppSidebar } from "@/components/app-sidebar"
 import { AppHeader }  from "@/components/app-header"
 
@@ -13,6 +14,12 @@ interface ParentLayoutProps {
 const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const { isAuthenticated, user } = useAppSelector((state) => state.auth)
+  const pathname = usePathname()
+  
+  // Check if we're on specific pages
+  const isProjectsPage = pathname === '/projects' || pathname.endsWith('/projects')
+  const isClientsPage = pathname === '/clients' || pathname.endsWith('/clients')
+  const isUsersPage = pathname === '/users' || pathname.endsWith('/users')
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen)
@@ -54,7 +61,28 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
         sidebarOpen ? 'ml-64' : 'ml-16'
       }`}>
         {/* Header */}
-        <AppHeader onToggleSidebar={toggleSidebar} title={title} />
+        <AppHeader 
+          onToggleSidebar={toggleSidebar} 
+          title={title}
+          showNewProjectButton={isProjectsPage}
+          onNewProjectClick={() => {
+            // This will be handled by the projects page component
+            const event = new CustomEvent('newProjectClick')
+            window.dispatchEvent(event)
+          }}
+          showNewClientButton={isClientsPage}
+          onNewClientClick={() => {
+            // This will be handled by the clients page component
+            const event = new CustomEvent('newClientClick')
+            window.dispatchEvent(event)
+          }}
+          showNewUserButton={isUsersPage}
+          onNewUserClick={() => {
+            // This will be handled by the users page component
+            const event = new CustomEvent('newUserClick')
+            window.dispatchEvent(event)
+          }}
+        />
 
         {/* Page content */}
         {children}

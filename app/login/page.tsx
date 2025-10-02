@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { loginSuccess, hydrateAuth } from '@/store/features/auth/authSlice'
 import { login, fetchUserInfo } from '@/services/authService'
-import { CustomToaster, errorNotify } from '@/components/CustomToaster'
 import { toast } from 'sonner'
 import { getUserFriendlyMessage, isNetworkError, getRetryMessage } from '@/lib/errorUtils'
 
@@ -16,18 +15,15 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   // Clear error when user starts typing
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEmail(e.target.value)
-    if (error) setError('')
   }
 
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setPassword(e.target.value)
-    if (error) setError('')
   }
 
   // Ensure hydration from localStorage on mount (supports refresh/new tabs)
@@ -39,7 +35,6 @@ export default function LoginPage() {
   const user = useAppSelector((state) => state.auth.user)
   useEffect(() => {
     if (isAuthenticated && user) {
-      // Don't redirect PM/Admin to dashboard, go to projects instead
       const userRole = String(user.role || '').toLowerCase()
       if (userRole === 'project_manager' || userRole === 'admin') {
         router.push('/projects')
@@ -49,26 +44,9 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, user, router])
 
-
-  // const handleLogin = async (e: React.FormEvent) => {
-  //   e.preventDefault()
-
-  //   try {
-  //     const data = await login(email, password)
-  //     dispatch(loginSuccess({
-  //       token: data.access,
-  //       user: { email: "" }
-  //     }))
-  //     router.push('/admin')
-  //   } catch (err: any) {
-  //     setError(err.message || 'Login failed')
-  //   }
-  // }
-
   const handleLogin = async (e: React.FormEvent) => {
       e.preventDefault()
       setLoading(true)
-      setError('')
   
       try {
         // Step 1: Login → get tokens
@@ -97,12 +75,11 @@ export default function LoginPage() {
           refreshToken: tokens.refresh
         }))
   
-        // Show success toast consistent with linguist flows
+        // Show success toast
         toast.success('Logged in successfully')
   
-        // Step 5: Navigate after a brief delay to show the success message
+        // Navigate after a brief delay to show the success message
         setTimeout(() => {
-          // Don't redirect PM/Admin to dashboard, go to projects instead
           const userRole = String(userData.role || '').toLowerCase()
           if (userRole === 'project_manager' || userRole === 'admin') {
             router.push('/projects')
@@ -112,20 +89,13 @@ export default function LoginPage() {
         }, 1000)
         
       } catch (err: any) {
-        // console.error('Login error:', err)
-        
-        // Use our error handling utilities for user-friendly messages
         const errorMessage = getUserFriendlyMessage(err)
         const retryMessage = getRetryMessage(err)
         
-        // Set local error state for form display
-        setError(errorMessage)
-        
-        // Show error toast with more detailed message
         if (isNetworkError(err)) {
-          errorNotify(`Unable to connect to server. ${retryMessage}`)
+          toast.error(`Unable to connect to server. ${retryMessage}`)
         } else {
-          errorNotify(errorMessage)
+          toast.error(errorMessage)
         }
       } finally {
         setLoading(false)
@@ -146,7 +116,6 @@ export default function LoginPage() {
 
   return (
     <>
-      <CustomToaster />
       <div className="min-h-screen flex flex-col md:flex-row">
         {/* Left side - Decorative */}
         <div className="hidden md:flex md:w-1/2 relative p-12 text-white items-center justify-center overflow-hidden">
@@ -194,18 +163,34 @@ export default function LoginPage() {
                 <p className="text-gray-500">Access your dashboard</p>
               </div>
 
-              <form onSubmit={handleLogin} className="space-y-6">
-                {error && (
-                  <div className="bg-red-50 border border-red-100 text-red-600 px-4 py-3 rounded-lg text-sm animate-shake">
-                    <div className="flex items-center">
-                      <svg className="w-5 h-5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                      </svg>
-                      {error}
-                    </div>
-                  </div>
-                )}
+              {/* Microsoft SSO section */}
+              <div className="space-y-3">
+                <p className="text-center text-sm text-gray-500">For Argos employees</p>
+                <button
+                  type="button"
+                  onClick={() => toast.info('Redirecting to Microsoft sign-in...')}
+                  className="w-full border border-gray-200 hover:border-gray-300 rounded-lg h-10 flex items-center justify-center gap-2 text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  {/* Microsoft logo */}
+                  <span className="inline-flex -ml-1">
+                    <svg width="18" height="18" viewBox="0 0 23 23" xmlns="http://www.w3.org/2000/svg">
+                      <rect width="10" height="10" x="1" y="1" fill="#F35325"/>
+                      <rect width="10" height="10" x="12" y="1" fill="#81BC06"/>
+                      <rect width="10" height="10" x="1" y="12" fill="#05A6F0"/>
+                      <rect width="10" height="10" x="12" y="12" fill="#FFBA08"/>
+                    </svg>
+                  </span>
+                  <span className="text-sm font-medium">Sign in with Microsoft</span>
+                </button>
+                <div className="flex items-center gap-4">
+                  <div className="flex-1 h-px bg-gray-200"></div>
+                  <span className="text-xs text-gray-400">Or continue with email</span>
+                  <div className="flex-1 h-px bg-gray-200"></div>
+                </div>
+              </div>
 
+              <form onSubmit={handleLogin} className="space-y-6">
+                
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-gray-700">Email Address</label>
                   <div className="relative">

@@ -388,7 +388,7 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
                 <Button
                   onClick={handleNext}
                   disabled={!isStepValid(currentStep)}
-                  className="bg-[#35b083] hover:bg-[#2d9970] flex items-center gap-2 h-8 rounded-md"
+                  className="bg-[#00ab7d] hover:bg-[#00ab7d] flex items-center gap-2 h-8 rounded-md"
                 >
                   {currentStep === steps.length - 1 ? "Create Job" : "Next"}
                   {currentStep < steps.length - 1 && <ChevronRight className="w-4 h-4" />}
