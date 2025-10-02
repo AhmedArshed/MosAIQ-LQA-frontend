@@ -20,9 +20,10 @@ import { toast } from 'sonner'
 interface NewProjectDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  existingProjects?: Array<{ name: string }>
 }
 
-export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) {
+export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: NewProjectDialogProps) {
 
   const [languages, setLanguages] = useState<Language[]>([])
   const [clients, setClients] = useState<Client[]>([])
@@ -85,6 +86,17 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check for duplicate project name
+    const isDuplicate = existingProjects.some(project => 
+      project.name.toLowerCase().trim() === formData.name.toLowerCase().trim()
+    );
+    
+    if (isDuplicate) {
+      toast.error(`A project with the name "${formData.name}" already exists. Please choose a different name.`);
+      return;
+    }
+    
     setIsSubmitting(true);
 
     createProjectMutation(
@@ -155,7 +167,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder="Enter project name"
                   required
-                  className="h-7 text-xs border-[#35b083]/30 focus:border-[#35b083]"
+                  className="h-7 text-xs border-[#00ab7d]/30 focus:border-[#00ab7d]"
                 />
               </div>
               <div className="space-y-2">
@@ -167,7 +179,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, client: value }))}
                   required
                 >
-                  <SelectTrigger className="border-[#35b083]/30 focus:border-[#35b083] h-7 text-xs">
+                  <SelectTrigger className="border-[#00ab7d]/30 focus:border-[#00ab7d] h-7 text-xs">
                     <SelectValue placeholder="Select client" />
                   </SelectTrigger>
                   <SelectContent>
@@ -196,7 +208,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, sourceLanguage: value }))}
                   required
                 >
-                  <SelectTrigger className="border-[#35b083]/30 focus:border-[#35b083]">
+                  <SelectTrigger className="border-[#00ab7d]/30 focus:border-[#00ab7d]">
                     <SelectValue placeholder="Select source language" />
                   </SelectTrigger>
                   <SelectContent>
@@ -213,7 +225,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
                 <Label htmlFor="target-languages" className="text-sm font-medium text-gray-700">Target Languages *</Label>
                 <MultiSelect
                   id="target-languages"
-                  className="min-w-0 w-full min-h-[36px] h-auto text-xs border-[#35b083]/30 focus:border-[#35b083]"
+                  className="min-w-0 w-full min-h-[36px] h-auto text-xs border-[#00ab7d]/30 focus:border-[#00ab7d]"
                   options={languages.map((lang) => ({
                     value: lang.id.toString(),
                     label: lang.name,
@@ -243,7 +255,7 @@ export function NewProjectDialog({ open, onOpenChange }: NewProjectDialogProps) 
             <Button
               type="submit"
               disabled={isSubmitting || isCreating || !isFormValid}
-              className="bg-[#00A875] hover:bg-[#00A875]/90"
+              className="bg-[#00ab7d] hover:bg-[#00ab7d]/90"
             >
               {isSubmitting ? (
                 <>

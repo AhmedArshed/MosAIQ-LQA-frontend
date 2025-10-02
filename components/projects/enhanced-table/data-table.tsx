@@ -20,7 +20,8 @@ import { TextFilter, NumberFilter, DateRangeFilter, StatusFilter, LanguageFilter
 import { ConfirmationModal } from './confirmation-modal'
 import { EditModal } from './edit-modal'
 import { ActionButtons } from './action-buttons'
-
+import { deleteProject } from '@/services/projectService'
+import { toast } from 'sonner'
 
 
 interface DataTableProps<TData, TValue> {
@@ -131,20 +132,58 @@ export function DataTable<TData, TValue>({
     setEditModalOpen(true)
   }
 
-  const handleDelete = (project: any) => {
+  const handleEditSave = (updatedProject: any) => {
+    // Close modal and refresh the page to show updated data
+    setEditModalOpen(false)
+    setSelectedProject(null)
+    if (typeof window !== 'undefined') window.location.reload()
+  }
+
+  const handleDelete = async (project: any) => {
     setSelectedProject(project)
     setDeleteModalOpen(true)
+  }
+
+  const confirmDelete = async () => {
+    if (!selectedProject) return
+    try {
+      const res = await deleteProject(Number(selectedProject.id))
+      if (res.success) {
+        toast.success(res.message || 'Project deleted successfully')
+        setDeleteModalOpen(false)
+        setSelectedProject(null)
+        // Refresh list - naive reload; can be replaced with refetch callback
+        if (typeof window !== 'undefined') window.location.reload()
+      } else {
+        toast.error(res.message || 'Failed to delete project')
+      }
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to delete project')
+    }
   }
 
   const handleBulkDelete = () => {
     setBulkDeleteModalOpen(true)
   }
 
+  const confirmBulkDelete = async (ids: number[]) => {
+    try {
+      const results = await Promise.all(ids.map(id => deleteProject(id)))
+      const success = results.filter(r => r.success).length
+      const fail = results.length - success
+      if (success > 0) toast.success(`${success} project(s) deleted${fail ? `, ${fail} failed` : ''}`)
+      if (fail && !success) toast.error('Failed to delete selected projects')
+      if (success) if (typeof window !== 'undefined') window.location.reload()
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to delete selected projects')
+    }
+  }
+
   return (
-    <div className="rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden">
+    <div className="border-l border-r border-gray-100 bg-white text-card-foreground shadow-sm overflow-hidden">
       {/* Bulk Actions Toolbar */}
       {selectable && hasSelectedRows && (
-        <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
+        <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
           <span className="text-sm text-gray-600">
             {selectedRows.length} item{selectedRows.length > 1 ? 's' : ''} selected
           </span>
@@ -162,7 +201,7 @@ export function DataTable<TData, TValue>({
 
       {/* Active Filters */}
       {columnFilters.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
           {columnFilters.map((filter) => {
             let displayValue = filter.value;
             if (filter.id === 'created_at' && Array.isArray(filter.value)) {
@@ -211,9 +250,9 @@ export function DataTable<TData, TValue>({
             {table.getHeaderGroups().map((headerGroup) => (
               <React.Fragment key={headerGroup.id}>
                 {/* Column Headers */}
-                <tr className="border-b border-gray-200 bg-gray-50">
+                <tr className="border-b border-gray-100 bg-white">
                   {selectable && (
-                    <th className="w-[40px] px-4 py-3">
+                    <th className="w-[40px] px-4 py-2">
                       <div className="flex items-center">
                         <div className="relative">
                           <input
@@ -226,8 +265,8 @@ export function DataTable<TData, TValue>({
                             className={`
                               w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
                               ${table.getIsAllRowsSelected()
-                                ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
-                                : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
+                                ? 'bg-[#00ab7d] border-[#00ab7d] shadow-sm' 
+                                : 'bg-white border-gray-300 hover:border-[#00ab7d] hover:bg-gray-50'
                               }
                             `}
                             onClick={() => {
@@ -307,10 +346,10 @@ export function DataTable<TData, TValue>({
                 </tr>
                 {/* Filter Row */}
                 {showFilters && (
-                  <tr key={`${headerGroup.id}-filters`} className="border-b border-gray-200 bg-white">
+                  <tr key={`${headerGroup.id}-filters`} className="border-b border-gray-100 bg-white animate-in slide-in-from-top-2 duration-300 ease-out">
                     {selectable && <th className="w-[40px] px-4 py-2"></th>}
                     {headerGroup.headers.map((header) => (
-                      <th key={header.id} className="px-4 py-2">
+                      <th key={header.id} className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                         <div className="min-w-[150px]">
                           {header.column.getCanFilter() ? renderColumnFilter(header.column) : null}
                         </div>
@@ -321,11 +360,11 @@ export function DataTable<TData, TValue>({
               </React.Fragment>
             ))}
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-white divide-y divide-gray-50">
             {isLoading ? (
               // Loading skeleton rows
               [...Array(pageSize > 10 ? 10 : pageSize)].map((_, index) => (
-                <tr key={`skeleton-${index}`} className="border-b border-gray-100">
+                <tr key={`skeleton-${index}`} className="border-b border-gray-50">
                   {selectable && (
                     <td className="w-[40px] px-4 py-3">
                       <Skeleton className="h-4 w-4 rounded" />
@@ -350,7 +389,7 @@ export function DataTable<TData, TValue>({
             ) : table.getRowModel().rows.map((row) => (
               <tr
                 key={row.id}
-                className={`hover:bg-gray-50 transition-colors duration-150 ${row.getIsSelected() ? 'bg-gray-50' : ''}`}
+                className={`border-b border-gray-50 hover:bg-gray-50 transition-colors duration-150 ${row.getIsSelected() ? 'bg-gray-50' : ''}`}
               >
                 {selectable && (
                   <td className="w-[40px] px-4 py-3">
@@ -366,8 +405,8 @@ export function DataTable<TData, TValue>({
                           className={`
                             w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
                             ${row.getIsSelected() 
-                              ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
-                              : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
+                              ? 'bg-[#00ab7d] border-[#00ab7d] shadow-sm' 
+                              : 'bg-white border-gray-300 hover:border-[#00ab7d] hover:bg-gray-50'
                             }
                           `}
                           onClick={() => {
@@ -411,7 +450,7 @@ export function DataTable<TData, TValue>({
       </div>
 
       {/* Pagination */}
-      <div className="px-4 py-3 border-t border-gray-200 bg-gray-50 sm:px-6">
+      <div className="px-4 py-3 bg-white sm:px-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-gray-700">
             <span className="hidden sm:inline">Showing</span>{' '}
@@ -495,20 +534,14 @@ export function DataTable<TData, TValue>({
       <EditModal
         isOpen={editModalOpen}
         onClose={() => setEditModalOpen(false)}
-        onSave={(data) => {
-          console.log('Saving project:', selectedProject?.id, data)
-          // Handle save logic here
-        }}
+        onSave={handleEditSave}
         data={selectedProject}
       />
 
       <ConfirmationModal
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
-        onConfirm={() => {
-          console.log('Deleting project:', selectedProject?.id)
-          // Handle delete logic here
-        }}
+        onConfirm={confirmDelete}
         title="Delete Project"
         message={`Are you sure you want to delete "${selectedProject?.project_name}"? This action cannot be undone.`}
         confirmText="Delete"
@@ -518,10 +551,7 @@ export function DataTable<TData, TValue>({
       <ConfirmationModal
         isOpen={bulkDeleteModalOpen}
         onClose={() => setBulkDeleteModalOpen(false)}
-        onConfirm={() => {
-          console.log('Deleting selected projects:', selectedRows.map(row => (row.original as any).id))
-          // Handle bulk delete logic here
-        }}
+        onConfirm={() => confirmBulkDelete(selectedRows.map(row => Number((row.original as any).id)))}
         title="Delete Selected Projects"
         message={`Are you sure you want to delete ${selectedRows.length} selected project${selectedRows.length > 1 ? 's' : ''}? This action cannot be undone.`}
         confirmText="Delete All"

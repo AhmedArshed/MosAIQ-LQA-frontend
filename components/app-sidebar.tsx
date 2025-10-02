@@ -11,6 +11,7 @@ import { logout } from '@/store/features/auth/authSlice'
 import { logout as apiLogout } from '@/services/authService'
 import { toast } from 'sonner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 
 interface AppSidebarProps {
   currentPage?: "projects" | "jobs" | "job-creation" | "clients" | "vendors"
@@ -71,11 +72,11 @@ export function AppSidebar({
       )}>
         {/* Logo */}
         <div className={clsx(
-          "px-4 py-3 border-b border-gray-200",
+          "px-4 py-2.5 border-b border-gray-200 shadow-sm",
           isCollapsed ? "px-2" : "px-4"
         )}>
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-[#35b083] rounded-lg flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 bg-[#00ab7d] rounded-lg flex items-center justify-center flex-shrink-0">
               <span className="text-white font-bold text-base">M</span>
             </div>
             {!isCollapsed && (
@@ -96,7 +97,7 @@ export function AppSidebar({
                 variant="ghost"
                 onClick={onBack}
                 className={clsx(
-                  "w-full justify-start text-[#35b083] bg-[#35b083]/10 h-9 text-sm hover:bg-[#35b083]/20",
+                  "w-full justify-start text-[#00ab7d] bg-[#00ab7d]/10 h-9 text-sm hover:bg-[#00ab7d]/20",
                   isCollapsed ? "px-2" : "px-3"
                 )}
               >
@@ -119,7 +120,7 @@ export function AppSidebar({
                       'w-full flex flex-row items-center rounded-lg text-sm transition-all duration-200',
                       isCollapsed ? 'px-2 py-2 justify-center' : 'px-3 py-2',
                       isActive
-                        ? 'text-[#35b083] bg-[#35b083]/10 font-medium'
+                        ? 'text-[#00ab7d] bg-[#00ab7d]/10 font-medium'
                         : 'text-gray-600 hover:bg-gray-100'
                     )}
                   >
@@ -150,10 +151,10 @@ export function AppSidebar({
         </nav>
 
         {/* User Section at bottom */}
-        <div className="mt-auto mb-3 border-t border-gray-200 p-3">
+        <div className="mt-auto mb-1 p-2">
           <div className={clsx("flex items-center", isCollapsed ? "flex-col gap-2" : "justify-between gap-2")}> 
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-[#35b083] text-white flex items-center justify-center text-xs font-semibold">
+              <div className="w-8 h-8 rounded-full bg-[#00ab7d] text-white flex items-center justify-center text-xs font-semibold">
                 {(user?.display_name || user?.email || 'User')
                   .split(' ')
                   .filter(Boolean)
@@ -166,7 +167,7 @@ export function AppSidebar({
                   <div className="text-sm font-medium text-gray-900 truncate">
                     {user?.display_name || user?.email?.split('@')[0] || 'User'}
                   </div>
-                  <div className="mt-0.5">
+                  <div className="mt-0">
                     <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-2 py-0.5 rounded-full text-[10px] font-medium border border-emerald-200 capitalize">
                       {user?.role || 'user'}
                     </span>
@@ -174,16 +175,31 @@ export function AppSidebar({
                 </div>
               )}
             </div>
-            <Button
-              onClick={handleLogout}
-              variant="ghost"
-              size="icon"
-              className="w-8 h-8 p-0 text-red-600 hover:bg-red-50"
-              title="Logout"
-              aria-label="Logout"
-            >
-              <LogOut className="w-4 h-4" />
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="w-8 h-8 p-0 text-red-600 hover:bg-red-50"
+                  title="Logout"
+                  aria-label="Logout"
+                >
+                  <LogOut className="w-4 h-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Logout?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to sign out? Make sure to save any work in progress before continuing.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleLogout} className="bg-red-600 hover:bg-red-700">Logout</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
       </div>

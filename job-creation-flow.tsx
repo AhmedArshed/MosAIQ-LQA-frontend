@@ -418,13 +418,13 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
                 </div>
                 <ChevronRight className="w-3 h-3" />
                 <div 
-                  className="flex items-center gap-1 text-gray-900 hover:text-[#35b083] cursor-pointer transition-colors"
+                  className="flex items-center gap-1 text-gray-900 hover:text-[#00ab7d] cursor-pointer transition-colors"
                   onClick={() => router.push(`/projects/${project.id}`)}
                 >
                   <span className="font-medium">{project.project_name}</span>
                 </div>
                 <ChevronRight className="w-3 h-3" />
-                <div className="flex items-center gap-1 text-[#35b083]">
+                <div className="flex items-center gap-1 text-[#00ab7d]">
                   <span className="font-medium">Create Job</span>
                 </div>
               </div>
@@ -477,7 +477,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
                 <Button
                   onClick={handleNext}
                   disabled={!isStepValid(currentStep) || isSubmitting}
-                  className="bg-[#35b083] hover:bg-[#2d9970] flex items-center gap-2 h-10 px-6 rounded-lg transition-colors"
+                  className="bg-[#00ab7d] hover:bg-[#00ab7d] flex items-center gap-2 h-10 px-6 rounded-lg transition-colors"
                 >
                   {isSubmitting ? "Creating..." : currentStep === steps.length - 1 ? "Create Job" : "Next"}
                   {currentStep < steps.length - 1 && !isSubmitting && <ChevronRight className="w-4 h-4" />}

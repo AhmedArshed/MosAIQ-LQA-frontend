@@ -12,6 +12,8 @@ import { useTitle } from '@/contexts/TitleContext'
 
 // Internal component imports
 import { JobDetailPage } from "@/job-detail-page"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Card } from "@/components/ui/card"
 
 // Services
 import { getJobFileDetails } from '@/services/jobService'
@@ -92,7 +94,66 @@ const JobDetailPageWrapper = () => {
   }
 
   if (loading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading job details...</div>
+    return (
+      <div className="flex-1 flex flex-col bg-white">
+        {/* Fixed Header Skeleton */}
+        <div className="fixed top-16 left-0 right-0 z-40 bg-white border-b border-gray-200 px-6 py-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Skeleton className="h-8 w-16" />
+              <div className="h-6 w-px bg-gray-200"></div>
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-3 w-3" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <main className="flex-1 p-4 pt-20 overflow-auto">
+          <div className="max-w-7xl mx-auto space-y-4">
+            {/* Metadata cards skeleton */}
+            <div className="grid grid-cols-4 gap-3">
+              {[...Array(4)].map((_, i) => (
+                <Card key={i} className="bg-white border border-gray-200 rounded-[14px] p-4">
+                  <div className="flex items-start gap-3">
+                    <Skeleton className="h-7 w-7 rounded-full" />
+                    <div className="flex-1">
+                      <Skeleton className="h-4 w-20 mb-2" />
+                      <Skeleton className="h-6 w-24" />
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+            
+            {/* Content skeleton */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2">
+                <Card className="p-6">
+                  <Skeleton className="h-6 w-32 mb-4" />
+                  <div className="space-y-3">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                </Card>
+              </div>
+              <div>
+                <Card className="p-6">
+                  <Skeleton className="h-6 w-24 mb-4" />
+                  <div className="space-y-3">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-2/3" />
+                  </div>
+                </Card>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    )
   }
 
   if (!job) {

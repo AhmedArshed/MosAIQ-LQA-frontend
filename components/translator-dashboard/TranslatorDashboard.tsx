@@ -6,6 +6,7 @@ import { logout } from '@/store/features/auth/authSlice'
 import { Eye, ArrowLeft, LogOut, ChevronDown, User, FileText, CheckCircle2, Clock } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { getMyJobs, getMyCompletedJobs, getTranslatorResults, getTranslatorFilters, TranslatorResult, MyJob, MyJobsResponse, acceptJobAssignment, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage } from '@/services/jobService'
 import { DataTable } from '@/components/projects/enhanced-table/data-table'
 import { completedJobColumns, CompletedJobRow } from './completed-jobs-columns'
@@ -302,13 +303,28 @@ export default function TranslatorDashboard() {
                           <User className="w-4 h-4" />
                           Profile
                         </button>
-                        <button
-                          onClick={handleLogout}
-                          className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
-                        >
-                          <LogOut className="w-4 h-4" />
-                          Logout
-                        </button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <button
+                              className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                            >
+                              <LogOut className="w-4 h-4" />
+                              Logout
+                            </button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Logout?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to sign out? Make sure to save any work in progress before continuing.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={handleLogout} className="bg-red-600 hover:bg-red-700">Logout</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </div>
                   )}

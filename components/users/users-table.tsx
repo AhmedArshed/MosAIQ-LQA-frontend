@@ -170,10 +170,10 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
   })
 
   return (
-    <div className="bg-white border border-gray-200 rounded-[14px] shadow-sm overflow-hidden">
+    <div className="bg-white border-l border-r border-gray-100 shadow-sm overflow-hidden">
       {/* Bulk Actions Toolbar */}
       {hasSelectedRows && (
-        <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
+        <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
           <span className="text-sm text-gray-600">
             {selectedRows.length} item{selectedRows.length > 1 ? 's' : ''} selected
           </span>
@@ -191,7 +191,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
 
       {/* Active Filters */}
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
           {Object.entries(columnFilters).map(([key, value]) => {
             if (value && value !== 'all') {
               return (
@@ -232,8 +232,8 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-gray-200 bg-gray-50">
-              <th className="w-[40px] px-4 py-3">
+            <tr className="border-b border-gray-100 bg-white">
+              <th className="w-[40px] px-4 py-2">
                 <div className="flex items-center">
                   <div className="relative">
                     <input
@@ -289,18 +289,18 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
                   </div>
                 </div>
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+              <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                 Name
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+              <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                 Email
               </th>
               {showRoleColumn && (
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+                <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                   Role
                 </th>
               )}
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">
+              <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                 <div className="flex items-center justify-between">
                   Actions
                   {showFiltersToggle && (
@@ -319,7 +319,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
 
             {/* Filter Row */}
             {showFilters && (
-              <tr className="border-b border-gray-200 bg-white">
+              <tr className="border-b border-gray-100 bg-white animate-in slide-in-from-top-2 duration-300 ease-out">
                 <td className="px-4 py-2"></td>
                 <td className="px-4 py-2">
                   <Input
@@ -388,7 +388,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
                 </tr>
               ))
             ) : paginatedUsers.map((user, index) => (
-                <tr key={user.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
+                <tr key={user.id} className={`border-b border-gray-50 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                   <td className="w-[40px] px-4 py-3">
                     <div className="flex items-center">
                       <div className="relative">
@@ -498,7 +498,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
       </div>
 
       {/* Pagination */}
-      <div className="px-4 py-3 border-t border-gray-200 bg-gray-50">
+        <div className="px-4 py-3 bg-white">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-gray-700">
             <span className="hidden sm:inline">Showing</span>{' '}

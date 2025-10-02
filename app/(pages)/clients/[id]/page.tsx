@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { 
   ArrowLeft, 
@@ -23,6 +24,8 @@ import { toast } from 'sonner'
 import { DataTable } from "@/components/projects/enhanced-table/data-table"
 import { columns as baseProjectColumns } from "@/components/projects/enhanced-table/columns"
 import { UsersTable } from "@/components/users/users-table"
+import { ClientHeader } from "@/components/client-header"
+import { ClientDate } from "@/components/ClientDate"
 import type { User as AppUser } from "@/types/user.types"
 
 export default function ClientDashboard() {
@@ -167,82 +170,155 @@ export default function ClientDashboard() {
 
   if (isLoading) {
     return (
-      <main className="flex-1 p-4 bg-gradient-to-br from-blue-50/30 via-purple-50/20 to-pink-50/30 min-h-screen">
-        <div className="mb-6">
-          <Skeleton className="h-8 w-32 mb-4" />
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
+      <div className="flex-1 flex flex-col bg-white">
+        <ClientHeader
+          client={null}
+          onBack={handleBack}
+          onAddUser={() => {}}
+        />
+        
+        <main className="flex-1 p-4 overflow-auto bg-white">
+          <div className="max-w-7xl mx-auto space-y-4">
+            <div className="grid grid-cols-4 gap-3">
+              {[...Array(4)].map((_, index) => (
+                <Card key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm">
+                  <div className="flex items-start gap-3">
+                    <Skeleton className="h-7 w-7 rounded-full" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-5 w-20" />
+                      <Skeleton className="h-3 w-16" />
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+            <Skeleton className="h-96 w-full" />
           </div>
-        </div>
-        <Skeleton className="h-96 w-full" />
-      </main>
+        </main>
+      </div>
     )
   }
 
   if (!client) {
     return (
-      <main className="flex-1 p-4 bg-gradient-to-br from-blue-50/30 via-purple-50/20 to-pink-50/30 min-h-screen">
-        <div className="text-center py-12">
-          <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Not Found</h2>
-          <p className="text-gray-600 mb-4">The client you're looking for doesn't exist.</p>
-          <Button onClick={handleBack} variant="outline">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Clients
-          </Button>
-        </div>
-      </main>
+      <div className="flex-1 flex flex-col bg-white">
+        <ClientHeader
+          client={null}
+          onBack={handleBack}
+          onAddUser={() => {}}
+        />
+        
+        <main className="flex-1 p-4 overflow-auto bg-white">
+          <div className="text-center py-12">
+            <h2 className="text-2xl font-semibold text-gray-900 mb-2">Client Not Found</h2>
+            <p className="text-gray-600 mb-4">The client you're looking for doesn't exist.</p>
+            <Button onClick={handleBack} variant="outline">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Clients
+            </Button>
+          </div>
+        </main>
+      </div>
     )
   }
 
   return (
-    <main className="flex-1 p-4 bg-gradient-to-br from-blue-50/30 via-purple-50/20 to-pink-50/30 min-h-screen">
-      {/* Breadcrumbs and Back Button */}
-      <div className="mb-6">
-        <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleBack}
-            className="p-0 h-auto font-normal text-gray-600 hover:text-gray-900"
-          >
-            <ArrowLeft className="w-4 h-4 mr-1" />
-            Back
-          </Button>
-          <ChevronRight className="w-4 h-4" />
-          <span className="text-gray-900 font-medium">Client Dashboard</span>
-        </div>
-      </div>
+    <div className="flex-1 flex flex-col bg-white">
+      <ClientHeader
+        client={client}
+        onBack={handleBack}
+        onAddUser={() => {
+          setNewUserFullName("")
+          setNewUserEmail("")
+          setAddUserOpen(true)
+        }}
+      />
+      
+      <main className="flex-1 p-4 overflow-auto bg-white">
+        <div className="max-w-7xl mx-auto space-y-4">
+          {/* Client Metadata - Card Grid */}
+          <div className="grid grid-cols-4 gap-3">
+            {client ? (
+              <>
+                {/* Client Name Card */}
+                <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                  <div className="flex items-start gap-3">
+                    <div className="h-7 w-7 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center">
+                      <span className="material-icons-round text-blue-600 text-sm">business</span>
+                    </div>
+                    <div>
+                      <div className="text-lg font-semibold text-gray-900">
+                        {client.name}
+                      </div>
+                      <div className="text-xs text-gray-500">Client Name</div>
+                    </div>
+                  </div>
+                </Card>
 
-      {/* Client Metadata Section */}
-      <div className="flex flex-col gap-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          <Card className="p-3 bg-white border border-gray-200 rounded-[14px] shadow-sm transition-transform duration-200 hover:-translate-y-1 hover:border-[#35b083]">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#35b083]/10">
-                <Building2 className="w-4 h-4 text-[#35b083]" />
-              </div>
-              <div>
-                <p className="text-xs text-gray-600">Client Name</p>
-                <p className="text-base font-semibold text-gray-900">{client.name}</p>
-              </div>
-            </div>
-          </Card>
+                {/* Created Date Card */}
+                <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                  <div className="flex items-start gap-3">
+                    <div className="h-7 w-7 rounded-full bg-green-50 border border-green-100 flex items-center justify-center">
+                      <span className="material-icons-round text-green-600 text-sm">schedule</span>
+                    </div>
+                    <div>
+                      <ClientDate 
+                        date={client.created_at || ''} 
+                        format="short"
+                        className="text-lg font-semibold text-gray-900"
+                      />
+                      <div className="text-xs text-gray-500">Created</div>
+                    </div>
+                  </div>
+                </Card>
 
-          <Card className="p-3 bg-white border border-gray-200 rounded-[14px] shadow-sm transition-transform duration-200 hover:-translate-y-1 hover:border-[#35b083]">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#35b083]/10">
-                <Users className="w-4 h-4 text-[#35b083]" />
-              </div>
-              <div>
-                <p className="text-xs text-gray-600">Total Users</p>
-                <p className="text-base font-semibold text-gray-900">{users.length}</p>
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
+                {/* Total Users Card */}
+                <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                  <div className="flex items-start gap-3">
+                    <div className="h-7 w-7 rounded-full bg-purple-50 border border-purple-100 flex items-center justify-center">
+                      <span className="material-icons-round text-purple-600 text-sm">people</span>
+                    </div>
+                    <div>
+                      <div className="text-lg font-semibold text-gray-900">
+                        {users.length}
+                      </div>
+                      <div className="text-xs text-gray-500">Total Users</div>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Total Projects Card */}
+                <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                  <div className="flex items-start gap-3">
+                    <div className="h-7 w-7 rounded-full bg-orange-50 border border-orange-100 flex items-center justify-center">
+                      <span className="material-icons-round text-orange-600 text-sm">folder</span>
+                    </div>
+                    <div>
+                      <div className="text-lg font-semibold text-gray-900">
+                        {projects.length}
+                      </div>
+                      <div className="text-xs text-gray-500">Total Projects</div>
+                    </div>
+                  </div>
+                </Card>
+              </>
+            ) : (
+              // Loading skeleton for client metadata
+              <>
+                {[...Array(4)].map((_, index) => (
+                  <Card key={index} className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm">
+                    <div className="flex items-start gap-3">
+                      <Skeleton className="h-7 w-7 rounded-full" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-5 w-20" />
+                        <Skeleton className="h-3 w-16" />
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </>
+            )}
+          </div>
 
       {/* Tabs Section */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -251,13 +327,13 @@ export default function ClientDashboard() {
           <TabsList className="-mb-px flex gap-6 bg-transparent p-0">
             <TabsTrigger
               value="users"
-              className="relative -mb-px px-2 py-2 data-[state=active]:text-[#2d9970] data-[state=active]:font-medium text-gray-600 hover:text-gray-900 rounded-none border-b-2 border-transparent data-[state=active]:border-[#2d9970]"
+              className="relative -mb-px px-2 py-2 data-[state=active]:text-[#00ab7d] data-[state=active]:font-medium text-gray-600 hover:text-gray-900 rounded-none border-b-2 border-transparent data-[state=active]:border-[#00ab7d]"
             >
               Users
             </TabsTrigger>
             <TabsTrigger
               value="projects"
-              className="relative -mb-px px-2 py-2 data-[state=active]:text-[#2d9970] data-[state=active]:font-medium text-gray-600 hover:text-gray-900 rounded-none border-b-2 border-transparent data-[state=active]:border-[#2d9970]"
+              className="relative -mb-px px-2 py-2 data-[state=active]:text-[#00ab7d] data-[state=active]:font-medium text-gray-600 hover:text-gray-900 rounded-none border-b-2 border-transparent data-[state=active]:border-[#00ab7d]"
             >
               Projects
             </TabsTrigger>
@@ -265,20 +341,6 @@ export default function ClientDashboard() {
         </div>
 
         <TabsContent value="users" className="space-y-4">
-          <div className="flex items-center justify-end">
-            <Button
-              className="bg-[#35b083] hover:bg-[#2d9970] text-white"
-              onClick={() => {
-                setNewUserFullName("")
-                setNewUserEmail("")
-                setAddUserOpen(true)
-              }}
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Add User
-            </Button>
-          </div>
-
           <UsersTable
             users={users
               .filter(u => {
@@ -333,16 +395,16 @@ export default function ClientDashboard() {
                 <div className="space-y-3">
                   <div>
                     <label className="text-sm text-gray-700">Full name *</label>
-                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder="John Doe" className="mt-1 h-9 rounded-md border-[#35b083]/30 focus:border-[#35b083] focus:outline-none focus:ring-2 focus:ring-[#35b083]" />
+                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder="John Doe" className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
                   </div>
                   <div>
                     <label className="text-sm text-gray-700">Email Address *</label>
-                    <Input value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="user@example.com" className="mt-1 h-9 rounded-md border-[#35b083]/30 focus:border-[#35b083] focus:outline-none focus:ring-2 focus:ring-[#35b083]" />
+                    <Input value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="user@example.com" className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 mt-4">
                   <Button variant="outline" onClick={() => { setNewUserFullName(""); setNewUserEmail(""); setAddUserOpen(false) }} className="h-8">Cancel</Button>
-                  <Button onClick={handleCreateUser} disabled={!newUserEmail || !newUserFullName || creatingUser} className="h-8 bg-[#00A875] hover:bg-[#00A875]/90">
+                  <Button onClick={handleCreateUser} disabled={!newUserEmail || !newUserFullName || creatingUser} className="h-8 bg-[#00ab7d] hover:bg-[#00ab7d]/90">
                     {creatingUser ? 'Adding...' : 'Add User'}
                   </Button>
                 </div>
@@ -357,16 +419,16 @@ export default function ClientDashboard() {
                 <div className="space-y-3">
                   <div>
                     <label className="text-sm text-gray-700">Full Name</label>
-                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder={selectedUser.full_name || selectedUser.name || ''} className="mt-1 h-9 rounded-md border-[#35b083]/30 focus:border-[#35b083] focus:outline-none focus:ring-2 focus:ring-[#35b083]" />
+                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder={selectedUser.full_name || selectedUser.name || ''} className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
                   </div>
                   <div>
                     <label className="text-sm text-gray-700">Email Address</label>
-                    <Input value={selectedUser.email} readOnly className="mt-1 h-9 rounded-md border-[#35b083]/30 bg-gray-50 focus:border-transparent focus:outline-none" />
+                    <Input value={selectedUser.email} readOnly className="mt-1 h-9 rounded-md border-[#00ab7d]/30 bg-gray-50 focus:border-transparent focus:outline-none" />
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-2 mt-4">
                   <Button variant="outline" onClick={() => setEditUserOpen(false)} className="h-8">Cancel</Button>
-                  <Button onClick={handleUpdateUser} disabled={creatingUser} className="h-8 bg-[#00A875] hover:bg-[#00A875]/90">
+                  <Button onClick={handleUpdateUser} disabled={creatingUser} className="h-8 bg-[#00ab7d] hover:bg-[#00ab7d]/90">
                     {creatingUser ? 'Saving...' : 'Save Changes'}
                   </Button>
                 </div>
@@ -414,6 +476,8 @@ export default function ClientDashboard() {
           )}
         </TabsContent>
       </Tabs>
-    </main>
+        </div>
+      </main>
+    </div>
   )
 } 

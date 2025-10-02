@@ -11,6 +11,7 @@ export default function ForgotPasswordPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
+  const [sent, setSent] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -20,14 +21,12 @@ export default function ForgotPasswordPage() {
       
       if (response.success) {
         toast.success(response.message || 'If an account exists, a reset link was sent.')
-        setTimeout(() => {
-          router.push('/login')
-        }, 1500)
+        setSent(true)
       } else {
-        toast.error(response.message || 'Failed to send reset email')
+        toast.error(response.message || "Account with this email doesn't exist")
       }
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to send reset email')
+      toast.error(e?.message || "Account with this email doesn't exist")
     } finally {
       setLoading(false)
     }
@@ -46,9 +45,11 @@ export default function ForgotPasswordPage() {
           <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-60" />
           {/* Content */}
           <div className="max-w-xl relative z-10">
-            <h2 className="text-4xl font-bold mb-6">Forgot your password?</h2>
+            <h2 className="text-4xl font-bold mb-6">{sent ? 'Check your email' : 'Forgot your password?'}</h2>
             <p className="text-lg mb-8 text-green-50">
-              Enter your email and we’ll send you a secure link to reset your password.
+              {sent
+                ? 'We have sent a password reset link to your email address. Follow the instructions to reset your password.'
+                : 'Enter your email and we’ll send you a secure link to reset your password.'}
             </p>
             <div className="grid grid-cols-2 gap-6">
               <div className="bg-white/10 backdrop-blur-lg rounded-xl p-4">
@@ -71,15 +72,22 @@ export default function ForgotPasswordPage() {
             <div className="bg-white shadow-2xl rounded-2xl p-8 space-y-8">
               {/* Mobile header */}
               <div className="md:hidden text-center mb-8">
-                <h2 className="text-3xl font-bold text-green-600 mb-2">Forgot Password</h2>
-                <p className="text-gray-500">We’ll email you a reset link</p>
+                <h2 className="text-3xl font-bold text-green-600 mb-2">{sent ? 'Check your email' : 'Forgot Password'}</h2>
+                <p className="text-gray-500">{sent ? 'We sent a reset link to your email' : 'We’ll email you a reset link'}</p>
               </div>
 
               {/* Desktop header */}
               <div className="hidden md:block text-center mb-8">
-                <h1 className="text-3xl font-bold text-green-600 mb-2">Forgot Password</h1>
-                <p className="text-gray-500">Enter your email to receive a reset link</p>
+                <h1 className="text-3xl font-bold text-green-600 mb-2">{sent ? 'Check your email' : 'Forgot Password'}</h1>
+                <p className="text-gray-500">{sent ? 'Follow the link we sent to reset your password' : 'Enter your email to receive a reset link'}</p>
               </div>
+
+              {/* On-screen success message */}
+              {sent && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 px-4 py-3 text-sm">
+                  An email has been sent to <span className="font-medium">{email}</span>. Please check your inbox and spam folder.
+                </div>
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="space-y-2">
@@ -94,7 +102,7 @@ export default function ForgotPasswordPage() {
                     <input
                       type="email"
                       required
-                      disabled={loading}
+                      disabled={loading || sent}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 disabled:bg-gray-50 disabled:cursor-not-allowed"
@@ -104,15 +112,15 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 <Button type="submit" disabled={loading} className="w-full bg-green-600 hover:bg-green-700">
-                  {loading ? 'Sending...' : 'Send reset link'}
+                  {loading ? (sent ? 'Resending...' : 'Sending...') : (sent ? 'Resend link' : 'Send reset link')}
                 </Button>
-              </form>
 
-              <div className="text-center">
-                <button onClick={() => router.push('/login')} className="text-green-600 hover:text-green-700 font-medium text-sm transition-colors">
-                  ← Back to Login
-                </button>
-              </div>
+                <div className="text-center">
+                  <button onClick={() => router.push('/login')} className="text-green-600 hover:text-green-700 font-medium text-sm transition-colors">
+                    ← Back to Login
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         </div>

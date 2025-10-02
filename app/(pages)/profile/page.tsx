@@ -12,7 +12,7 @@ function ProfilePage() {
       <div className="max-w-3xl mx-auto px-4">
         <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
           {/* Header */}
-          <div className="bg-[#00A875] px-6 py-8">
+          <div className="bg-[#00ab7d] px-6 py-8">
             <div className="flex items-center">
               <div className="h-20 w-20 rounded-full bg-white/20 flex items-center justify-center">
                 <span className="material-icons-round text-white text-4xl">person</span>
@@ -33,7 +33,7 @@ function ProfilePage() {
               {/* Personal Information */}
               <div className="space-y-6">
                 <h2 className="text-xl font-semibold text-gray-900 flex items-center">
-                  <span className="material-icons-round text-[#00A875] mr-2">person_outline</span>
+                  <span className="material-icons-round text-[#00ab7d] mr-2">person_outline</span>
                   Personal Information
                 </h2>
                 <div className="space-y-4">
@@ -51,19 +51,19 @@ function ProfilePage() {
               {/* Account Settings */}
               <div className="space-y-6">
                 <h2 className="text-xl font-semibold text-gray-900 flex items-center">
-                  <span className="material-icons-round text-[#00A875] mr-2">settings</span>
+                  <span className="material-icons-round text-[#00ab7d] mr-2">settings</span>
                   Account Settings
                 </h2>
                 <div className="space-y-4">
                   <button
-                    className="flex items-center text-gray-700 hover:text-[#00A875] transition-colors"
+                    className="flex items-center text-gray-700 hover:text-[#00ab7d] transition-colors"
                     onClick={() => {/* Add password change functionality */}}
                   >
                     <span className="material-icons-round mr-2">lock</span>
                     Change Password
                   </button>
                   <button
-                    className="flex items-center text-gray-700 hover:text-[#00A875] transition-colors"
+                    className="flex items-center text-gray-700 hover:text-[#00ab7d] transition-colors"
                     onClick={() => {/* Add notification settings functionality */}}
                   >
                     <span className="material-icons-round mr-2">notifications</span>
@@ -75,7 +75,7 @@ function ProfilePage() {
               {/* Activity */}
               <div className="md:col-span-2 space-y-6">
                 <h2 className="text-xl font-semibold text-gray-900 flex items-center">
-                  <span className="material-icons-round text-[#00A875] mr-2">history</span>
+                  <span className="material-icons-round text-[#00ab7d] mr-2">history</span>
                   Recent Activity
                 </h2>
                 <div className="bg-gray-50 rounded-lg p-4">

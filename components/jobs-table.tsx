@@ -300,11 +300,11 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   // Accept pagination and handlers from props
   return (
     <>
-      <Card className="bg-white border border-gray-200 rounded-[14px] shadow-sm">
+      <Card className="bg-white border-l border-r border-gray-100 shadow-sm">
         <CardContent className="p-0">
           {/* Bulk Actions Toolbar */}
           {hasSelectedRows && (
-            <div className="flex items-center gap-4 px-4 py-3 bg-gray-50 border-b border-gray-200">
+            <div className="flex items-center gap-4 px-4 py-3 bg-gray-50 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
               <span className="text-sm text-gray-600">
                 {selectedRows} item{selectedRows > 1 ? 's' : ''} selected
               </span>
@@ -351,7 +351,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             className={`gap-2 ${
                               isDisabled 
                                 ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' 
-                                : 'bg-[#35b083]/10 text-[#35b083] border-[#35b083]/20 hover:bg-[#35b083]/20 hover:text-[#2d9a6f] hover:border-[#35b083]/30'
+                                : 'bg-[#00ab7d]/10 text-[#00ab7d] border-[#00ab7d]/20 hover:bg-[#00ab7d]/20 hover:text-[#00ab7d] hover:border-[#00ab7d]/30'
                             }`}
                           >
                             <Brain className="h-4 w-4" />
@@ -434,14 +434,14 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                   return (
                     <>
                       {/* Column Headers */}
-                      <tr className="border-b border-gray-200 bg-gray-50">
+                      <tr className="border-b border-gray-100 bg-white">
                         <th className="w-[40px] px-4 py-2">
                           <div className="flex items-center">
                             <div className="relative">
                               <input
                                 type="checkbox"
                                 className="sr-only"
-                                                              checked={selectedRows === filteredJobs.length && filteredJobs.length > 0}
+                                checked={selectedRows === filteredJobs.length && filteredJobs.length > 0}
                                 onChange={(e) => {
                                   if (e.target.checked) {
                                     const newSelection: any = {};
@@ -454,27 +454,27 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                                   }
                                 }}
                               />
-                                                          <div 
-                              className={`
-                                w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
-                                ${selectedRows === filteredJobs.length && filteredJobs.length > 0
-                                  ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
-                                  : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
-                                }
-                              `}
-                              onClick={() => {
-                                const isCurrentlySelected = selectedRows === filteredJobs.length && filteredJobs.length > 0;
-                                if (isCurrentlySelected) {
-                                  setRowSelection({});
-                                } else {
-                                  const newSelection: any = {};
-                                  filteredJobs.forEach((job, index) => {
-                                    newSelection[index] = true;
-                                  });
-                                  setRowSelection(newSelection);
-                                }
-                              }}
-                            >
+                              <div 
+                                className={`
+                                  w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                                  ${selectedRows === filteredJobs.length && filteredJobs.length > 0
+                                    ? 'bg-[#00ab7d] border-[#00ab7d] shadow-sm' 
+                                    : 'bg-white border-gray-300 hover:border-[#00ab7d] hover:bg-gray-50'
+                                  }
+                                `}
+                                onClick={() => {
+                                  const isCurrentlySelected = selectedRows === filteredJobs.length && filteredJobs.length > 0;
+                                  if (isCurrentlySelected) {
+                                    setRowSelection({});
+                                  } else {
+                                    const newSelection: any = {};
+                                    filteredJobs.forEach((job, index) => {
+                                      newSelection[index] = true;
+                                    });
+                                    setRowSelection(newSelection);
+                                  }
+                                }}
+                              >
                                 {selectedRows === filteredJobs.length && filteredJobs.length > 0 && (
                                   <svg 
                                     className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
@@ -492,7 +492,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             </div>
                           </div>
                         </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div
                               className="cursor-pointer select-none flex items-center gap-1"
@@ -505,22 +505,22 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             </div>
                           </div>
                         </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Language</div>
                           </div>
                         </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Stages</div>
                           </div>
                         </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Status</div>
                           </div>
                         </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 tracking-wider">
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Actions</div>
                             <Button
@@ -538,7 +538,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         </th>
                       </tr>
                       {showFilters && (
-                        <tr className="border-b border-gray-200 bg-gray-50">
+                        <tr className="border-b border-gray-100 bg-white">
                           <th className="w-[40px] px-4 py-2"></th> {/* Checkbox column */}
                           <th className="px-4 py-2">
                             <input
@@ -672,7 +672,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                   </tr>
                 ) : (
                   filteredJobs.map((job: Job, index: number) => (
-                    <tr key={job.id} className={`border-b border-gray-100 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
+                    <tr key={job.id} className={`border-b border-gray-50 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                       <td className="w-[40px] px-4 py-3">
                         <div className="flex items-center">
                           <div className="relative">
@@ -691,8 +691,8 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               className={`
                                 w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
                                 ${rowSelection[index] 
-                                  ? 'bg-[#35b083] border-[#35b083] shadow-sm' 
-                                  : 'bg-white border-gray-300 hover:border-[#35b083] hover:bg-gray-50'
+                                  ? 'bg-[#00ab7d] border-[#00ab7d] shadow-sm' 
+                                  : 'bg-white border-gray-300 hover:border-[#00ab7d] hover:bg-gray-50'
                                 }
                               `}
                               onClick={() => {
@@ -721,8 +721,8 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
-                          <FileText className="w-3 h-3 text-[#35b083] flex-shrink-0" />
-                          <Link href={`/jobs/${job.id}`} className="text-[#35b083] text-sm hover:underline text-left">
+                          <FileText className="w-3 h-3 text-[#00ab7d] flex-shrink-0" />
+                          <Link href={`/jobs/${job.id}`} className="text-[#00ab7d] text-sm hover:underline text-left">
                             {job.name}
                           </Link>
                         </div>
@@ -837,7 +837,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
 
           {/* Pagination Controls */}
           {onPaginationChange && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 bg-gray-50">
+            <div className="flex items-center justify-between px-4 py-3 bg-white">
               <div className="text-sm text-gray-700">
                 Showing{' '}
                 <strong>

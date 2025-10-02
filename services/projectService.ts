@@ -237,12 +237,82 @@ export async function getProjectJobs(
 }
 
 
+// Delete Project API
+export type DeleteProjectResponse = {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function deleteProject(projectId: number): Promise<DeleteProjectResponse> {
+  try {
+    const res = await apiRequest(`/projects/${projectId}/delete/`, 'DELETE') as any
+    return {
+      success: true,
+      data: res,
+      message: res?.message || 'Project deleted successfully'
+    }
+  } catch (error: any) {
+    let message = 'Failed to delete project'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
 
 
-// export async function updateProject(id: number, projectData: Partial<Project>): Promise<Project> {
-//   return apiRequest(`/projects/${id}`, 'PUT', projectData)
-// }
+// Update Project API
+export interface UpdateProjectPayload {
+  project_name?: string
+  source_languages?: number[]
+  target_languages?: number[]
+}
 
-// export async function deleteProject(id: number): Promise<void> {
-//   return apiRequest(`/projects/${id}`, 'DELETE')
-// }
+export interface UpdateProjectResponse {
+  success: boolean
+  message: string
+  data?: Project
+}
+
+export async function updateProject(projectId: number, payload: UpdateProjectPayload): Promise<UpdateProjectResponse> {
+  try {
+    const response = await apiRequest(`/projects/${projectId}/update/`, 'PATCH', payload)
+    return {
+      success: true,
+      message: 'Project updated successfully',
+      data: response as Project
+    }
+  } catch (error: any) {
+    const message = error?.response?.data?.detail || 
+                   error?.response?.data?.message || 
+                   error?.message || 
+                   'Failed to update project'
+    return { success: false, message }
+  }
+}
+
+// Get Project Details API
+export interface GetProjectResponse {
+  success: boolean
+  message: string
+  data?: Project
+}
+
+export async function getProjectDetails(projectId: number): Promise<GetProjectResponse> {
+  try {
+    const response = await apiRequest(`/projects/${projectId}/`, 'GET')
+    return {
+      success: true,
+      message: 'Project details retrieved successfully',
+      data: response as Project
+    }
+  } catch (error: any) {
+    const message = error?.response?.data?.detail || 
+                   error?.response?.data?.message || 
+                   error?.message || 
+                   'Failed to get project details'
+    return { success: false, message }
+  }
+}
