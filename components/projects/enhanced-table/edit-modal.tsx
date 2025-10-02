@@ -84,7 +84,6 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
 
       const response = await updateProject(Number(data.id), payload)
       if (response.success) {
-        toast.success(response.message || 'Project updated successfully')
         onSave(response.data)
         onClose()
       } else {
@@ -169,7 +168,7 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
                     id="client"
                     value={data?.client_name || data?.client?.user_info?.display_name || (data?.client?.user_info?.first_name && data?.client?.user_info?.last_name ? `${data.client.user_info.first_name} ${data.client.user_info.last_name}` : 'N/A')}
                     disabled
-                    className="h-7 text-xs bg-gray-50 border-gray-200 text-gray-500"
+                    className="h-7 text-xs border-[#00ab7d]/30 focus:border-[#00ab7d] bg-white text-gray-900"
                   />
                 </div>
               </div>

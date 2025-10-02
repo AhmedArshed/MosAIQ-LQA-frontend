@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +13,13 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 
+  // Cleanup toasts when component unmounts
+  useEffect(() => {
+    return () => {
+      toast.dismiss()
+    }
+  }, [])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
@@ -23,10 +30,11 @@ export default function ForgotPasswordPage() {
         toast.success(response.message || 'If an account exists, a reset link was sent.')
         setSent(true)
       } else {
-        toast.error(response.message || "Account with this email doesn't exist")
+        toast.error(response.message || "User with this email does not exist")
       }
     } catch (e: any) {
-      toast.error(e?.message || "Account with this email doesn't exist")
+      console.error('Forgot password error:', e)
+      toast.error(e?.message || e?.payload?.detail || "User with this email does not exist")
     } finally {
       setLoading(false)
     }
@@ -42,7 +50,7 @@ export default function ForgotPasswordPage() {
             style={{ backgroundImage: 'url(/login.jpg)' }}
           />
           {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-60" />
+          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-40" />
           {/* Content */}
           <div className="max-w-xl relative z-10">
             <h2 className="text-4xl font-bold mb-6">{sent ? 'Check your email' : 'Forgot your password?'}</h2>
@@ -111,8 +119,8 @@ export default function ForgotPasswordPage() {
                   </div>
                 </div>
 
-                <Button type="submit" disabled={loading} className="w-full bg-green-600 hover:bg-green-700">
-                  {loading ? (sent ? 'Resending...' : 'Sending...') : (sent ? 'Resend link' : 'Send reset link')}
+                <Button type="submit" disabled={loading || sent} className="w-full bg-green-600 hover:bg-green-700">
+                  {loading ? (sent ? 'Resending...' : 'Sending...') : (sent ? 'Email sent successfully' : 'Send reset link')}
                 </Button>
 
                 <div className="text-center">
