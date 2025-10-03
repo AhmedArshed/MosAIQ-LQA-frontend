@@ -455,6 +455,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
                 onChange={updateFormData}
                 jobId={formData.jobId}
                 project={project}
+                projectId={project.id}
               />
             </div>
 

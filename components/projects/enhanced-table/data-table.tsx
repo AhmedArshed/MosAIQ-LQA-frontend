@@ -119,6 +119,8 @@ export function DataTable<TData, TValue>({
         return <SegmentStatusFilter column={column} table={table} />
       case 'source_languages':
         return <LanguageFilter column={column} table={table} />
+      case 'client.name':
+        return <TextFilter column={column} table={table} />
       default:
         return <TextFilter column={column} table={table} />
     }

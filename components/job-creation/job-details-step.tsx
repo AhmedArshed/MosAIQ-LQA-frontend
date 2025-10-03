@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Upload, FileText, X, ChevronDown } from "lucide-react";
 import { getLanguages } from "@/services/langService";
+import { getProjectSourceLanguages, getProjectTargetLanguages } from "@/services/projectService";
 import { uploadDocument } from "@/services/jobService";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
@@ -34,6 +35,7 @@ interface JobDetailsStepProps {
     sheets?: string[];
   };
   onChange: (data: any) => void;
+  projectId?: number;
 }
 
 function readHeaders(file: File): Promise<string[]> {
@@ -70,8 +72,9 @@ function readHeaders(file: File): Promise<string[]> {
   });
 }
 
-export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
-  const [languages, setLanguages] = useState<Language[]>([]);
+export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProps) {
+  const [sourceLanguages, setSourceLanguages] = useState<Language[]>([]);
+  const [targetLanguages, setTargetLanguages] = useState<Language[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -101,8 +104,8 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
       
       // Auto-fill job title if it's empty
       if (!data.jobName || data.jobName.trim() === "") {
-        const sourceLang = languages.find(lang => String(lang.id) === String(data.sourceLanguage))?.name || "Unknown";
-        const targetLang = languages.find(lang => String(lang.id) === String(data.targetLanguage))?.name || "Unknown";
+        const sourceLang = sourceLanguages.find(lang => String(lang.id) === String(data.sourceLanguage))?.name || "Unknown";
+        const targetLang = targetLanguages.find(lang => String(lang.id) === String(data.targetLanguage))?.name || "Unknown";
         const fileName = data.file?.name || "file";
         const fileNameWithoutExt = fileName.split('.').slice(0, -1).join('.') || fileName;
         
@@ -112,20 +115,32 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
     } else {
       setShowJobTitle(false);
     }
-  }, [data.file, data.sourceLanguage, data.targetLanguage, languages, data.jobName, onChange]);
+  }, [data.file, data.sourceLanguage, data.targetLanguage, sourceLanguages, targetLanguages, data.jobName, onChange]);
 
   useEffect(() => {
+    if (!projectId) return;
+    
     setLoading(true);
-    getLanguages()
-      .then((res) => {
-        setLanguages(res.data || []);
+    Promise.all([
+      getProjectSourceLanguages(projectId),
+      getProjectTargetLanguages(projectId)
+    ])
+      .then(([sourceRes, targetRes]) => {
+        setSourceLanguages(sourceRes.source_languages || []);
+        setTargetLanguages(targetRes.target_languages || []);
+        
+        // Pre-select the source language if there's only one
+        if (sourceRes.source_languages && sourceRes.source_languages.length === 1 && !data.sourceLanguage) {
+          onChange({ ...data, sourceLanguage: sourceRes.source_languages[0].id });
+        }
+        
         setError(null);
       })
       .catch(() => {
-        setError("Failed to load languages");
+        setError("Failed to load project languages");
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [projectId]);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -237,7 +252,7 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
                 <SelectValue placeholder={loading ? "Loading..." : error ? error : "Select source language"} />
               </SelectTrigger>
               <SelectContent>
-                {languages.map((lang) => (
+                {sourceLanguages.map((lang) => (
                   <SelectItem 
                     key={lang.id} 
                     value={String(lang.id)}
@@ -263,7 +278,7 @@ export function JobDetailsStep({ data, onChange }: JobDetailsStepProps) {
                 <SelectValue placeholder={loading ? "Loading..." : error ? error : "Select target language"} />
               </SelectTrigger>
               <SelectContent>
-                {languages.map((lang) => (
+                {targetLanguages.map((lang) => (
                   <SelectItem 
                     key={lang.id} 
                     value={String(lang.id)}

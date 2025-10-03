@@ -84,7 +84,17 @@ export const columns: ColumnDef<Project>[] = [
         </div>
       )
     },
-    filterFn: 'includesString',
+    filterFn: (row, columnId, filterValue) => {
+      if (!filterValue) return true
+      const project = row.original
+      const clientName = 
+        project.client?.user_info?.display_name || 
+        project.client?.display_name || 
+        project.client?.name || 
+        (project as any)?.client_name ||
+        'Unknown Client'
+      return clientName.toLowerCase().includes(filterValue.toLowerCase())
+    },
   },
   {
     accessorKey: 'created_at',

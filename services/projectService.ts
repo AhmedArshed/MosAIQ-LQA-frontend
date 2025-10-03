@@ -316,3 +316,39 @@ export async function getProjectDetails(projectId: number): Promise<GetProjectRe
     return { success: false, message }
   }
 }
+
+// Get Project Source Languages API
+export interface ProjectSourceLanguagesResponse {
+  project_id: number
+  source_languages: ProjectLanguage[]
+}
+
+export async function getProjectSourceLanguages(projectId: number): Promise<ProjectSourceLanguagesResponse> {
+  try {
+    const response = await apiRequest(`/projects/${projectId}/languages/source/`, 'GET')
+    return response as ProjectSourceLanguagesResponse
+  } catch (error: any) {
+    throw new Error(error?.response?.data?.detail || 
+                   error?.response?.data?.message || 
+                   error?.message || 
+                   'Failed to get project source languages')
+  }
+}
+
+// Get Project Target Languages API
+export interface ProjectTargetLanguagesResponse {
+  project_id: number
+  target_languages: ProjectLanguage[]
+}
+
+export async function getProjectTargetLanguages(projectId: number): Promise<ProjectTargetLanguagesResponse> {
+  try {
+    const response = await apiRequest(`/projects/${projectId}/languages/target/`, 'GET')
+    return response as ProjectTargetLanguagesResponse
+  } catch (error: any) {
+    throw new Error(error?.response?.data?.detail || 
+                   error?.response?.data?.message || 
+                   error?.message || 
+                   'Failed to get project target languages')
+  }
+}

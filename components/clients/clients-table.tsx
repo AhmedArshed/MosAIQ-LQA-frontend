@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import DatePicker from "react-datepicker"
+import "react-datepicker/dist/react-datepicker.css"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { 
   Filter as FilterIcon, 
@@ -264,15 +266,31 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
                       <Input
                         value={nameFilter}
                         onChange={(e) => setNameFilter(e.target.value)}
-                        className="h-7 text-xs bg-gray-50 border-gray-200 focus:bg-white w-full"
+                        className="h-7 text-xs bg-gray-50 border-gray-200 focus:bg-white w-full font-normal"
                       />
                     </th>
                     <th className="px-4 py-2">
-                      <Input
-                        value={createdAtFilter}
-                        onChange={(e) => setCreatedAtFilter(e.target.value)}
-                        className="h-7 text-xs bg-gray-50 border-gray-200 focus:bg-white w-full"
-                      />
+                      <div className="flex items-center gap-1">
+                        <DatePicker
+                          selected={createdAtFilter ? new Date(createdAtFilter) : null}
+                          onChange={(date) => setCreatedAtFilter(date ? date.toISOString().split('T')[0] : '')}
+                          className="h-7 w-full rounded-md border border-input bg-gray-50 px-2 py-1 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 placeholder:font-normal"
+                          placeholderText="Select date"
+                          isClearable
+                          showYearDropdown
+                          showMonthDropdown
+                          dateFormat="MMM d, yyyy"
+                        />
+                        {createdAtFilter && (
+                          <Button
+                            variant="ghost"
+                            onClick={() => setCreatedAtFilter('')}
+                            className="h-7 w-7 p-0 hover:bg-gray-100"
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        )}
+                      </div>
                     </th>
                     <th className="px-4 py-2"></th>
                   </tr>

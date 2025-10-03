@@ -67,7 +67,7 @@ export function ProjectHeader({ clientName, project, onBack, onEdit }: ProjectHe
             as={`/projects/${project?.id}/create-job`}
           >
             <Plus className="w-4 h-4 mr-2" />
-            New Job
+            Create Job
           </Link>
         </div>
       </div>
