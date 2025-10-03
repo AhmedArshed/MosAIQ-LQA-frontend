@@ -110,11 +110,11 @@ export function StatusFilter<T>({ column }: FilterProps<T>) {
         <SelectTrigger className="h-7 text-xs bg-gray-50 border-gray-200 focus:bg-white font-normal">
           <SelectValue placeholder="" />
         </SelectTrigger>
-                  <SelectContent className="font-normal">
-            <SelectItem value="all" className="font-normal data-[highlighted]:font-normal">All Statuses</SelectItem>
-            <SelectItem value="active" className="font-normal data-[highlighted]:font-normal">Active</SelectItem>
-            <SelectItem value="inactive" className="font-normal data-[highlighted]:font-normal">Inactive</SelectItem>
-          </SelectContent>
+        <SelectContent className="font-normal">
+          <SelectItem value="all" className="font-normal data-[highlighted]:font-normal">All Statuses</SelectItem>
+          <SelectItem value="pending" className="font-normal data-[highlighted]:font-normal">Pending</SelectItem>
+          <SelectItem value="completed" className="font-normal data-[highlighted]:font-normal">Completed</SelectItem>
+        </SelectContent>
       </Select>
       {columnFilterValue && (
         <Button

@@ -1,5 +1,4 @@
 import { ColumnDef } from '@tanstack/react-table'
-import { Folder, Building2, Clock } from 'lucide-react'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { formatTimestamp } from '@/lib/utils'
@@ -37,15 +36,12 @@ export const columns: ColumnDef<Project>[] = [
     cell: ({ row }) => {
       const project = row.original
       return (
-        <div className="flex items-center gap-2">
-          <Folder className="w-3 h-3 text-[#35b083] flex-shrink-0" />
-          <Link
-            href={`/projects/${project.id}`}
-            className="text-[#35b083] text-sm hover:underline text-left"
-          >
-            {project.project_name}
-          </Link>
-        </div>
+        <Link
+          href={`/projects/${project.id}`}
+          className="text-[#35b083] text-sm hover:underline text-left"
+        >
+          {project.project_name}
+        </Link>
       )
     },
     filterFn: 'includesString',
@@ -76,15 +72,22 @@ export const columns: ColumnDef<Project>[] = [
         'Unknown Client'
       
       return (
-        <div className="flex items-center gap-2">
-          <Building2 className="w-3 h-3 text-gray-400 flex-shrink-0" />
-          <span className="text-[#35b083] text-sm">
-            {clientName}
-          </span>
-        </div>
+        <span className="text-[#35b083] text-sm">
+          {clientName}
+        </span>
       )
     },
-    filterFn: 'includesString',
+    filterFn: (row, columnId, filterValue) => {
+      if (!filterValue) return true
+      const project = row.original
+      const clientName = 
+        project.client?.user_info?.display_name || 
+        project.client?.display_name || 
+        project.client?.name || 
+        (project as any)?.client_name ||
+        'Unknown Client'
+      return clientName.toLowerCase().includes(filterValue.toLowerCase())
+    },
   },
   {
     accessorKey: 'created_at',
@@ -92,12 +95,9 @@ export const columns: ColumnDef<Project>[] = [
     cell: ({ row }) => {
       const project = row.original
       return (
-        <div className="flex items-center gap-2">
-          <Clock className="w-3 h-3 text-gray-400 flex-shrink-0" />
-          <span className="text-gray-600 text-sm">
-            {formatTimestamp(project.created_at)}
-          </span>
-        </div>
+        <span className="text-gray-600 text-sm">
+          {formatTimestamp(project.created_at)}
+        </span>
       )
     },
     filterFn: (row, columnId, filterValue: [Date, Date]) => {

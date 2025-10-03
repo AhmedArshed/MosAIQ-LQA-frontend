@@ -78,7 +78,7 @@ export function AppHeader({
                 onClick={onNewProjectClick}
               >
                 <Plus className="h-4 w-4" />
-                New Project
+                Create Project
               </Button>
             )}
             
@@ -100,7 +100,7 @@ export function AppHeader({
                 onClick={onNewUserClick}
               >
                 <Plus className="h-4 w-4" />
-                Add User
+                Create User
               </Button>
             )}
           </div>

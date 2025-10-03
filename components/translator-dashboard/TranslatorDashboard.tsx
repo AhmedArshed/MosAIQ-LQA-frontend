@@ -141,11 +141,6 @@ export default function TranslatorDashboard() {
     setShowDropdown(false)
   }
 
-  const handleProfile = () => {
-    console.log('Profile clicked')
-    // TODO: Navigate to profile page
-    setShowDropdown(false)
-  }
 
   // Fetch my jobs from API
   const fetchMyJobs = async () => {
@@ -296,13 +291,6 @@ export default function TranslatorDashboard() {
                   {showDropdown && (
                     <div className="absolute top-full right-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
                       <div className="py-1">
-                        <button
-                          onClick={handleProfile}
-                          className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                        >
-                          <User className="w-4 h-4" />
-                          Profile
-                        </button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <button
@@ -506,13 +494,6 @@ export default function TranslatorDashboard() {
                   <div className="absolute top-full right-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
                     <div className="py-1">
                       <button
-                        onClick={handleProfile}
-                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                      >
-                        <User className="w-4 h-4" />
-                        Profile
-                      </button>
-                      <button
                         onClick={handleLogout}
                         className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
                       >
@@ -670,6 +651,8 @@ export default function TranslatorDashboard() {
                 currentPage={1}
                 pageSize={(availableJobs.length + completedJobs.length) || 10}
                 selectable={false}
+                defaultShowFilters={true}
+                manualFiltering={false}
               />
             )}
           </section>

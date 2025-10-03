@@ -15,7 +15,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { X, Filter as FilterIcon, Trash2 } from 'lucide-react'
+import { X, Filter as FilterIcon, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { TextFilter, NumberFilter, DateRangeFilter, StatusFilter, LanguageFilter, ActionFilter, SegmentStatusFilter } from './filters'
 import { ConfirmationModal } from './confirmation-modal'
 import { EditModal } from './edit-modal'
@@ -119,6 +119,8 @@ export function DataTable<TData, TValue>({
         return <SegmentStatusFilter column={column} table={table} />
       case 'source_languages':
         return <LanguageFilter column={column} table={table} />
+      case 'client.name':
+        return <TextFilter column={column} table={table} />
       default:
         return <TextFilter column={column} table={table} />
     }
@@ -450,82 +452,59 @@ export function DataTable<TData, TValue>({
       </div>
 
       {/* Pagination */}
-      <div className="px-4 py-3 bg-white sm:px-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-gray-700">
-            <span className="hidden sm:inline">Showing</span>{' '}
-            <strong>
-              {table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1}
-            </strong>{' '}
-            <span className="hidden sm:inline">to</span>{' '}
-            <strong>
-              {Math.min(
-                (table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize,
-                totalItems || 0
-              )}
-            </strong>{' '}
-            <span className="hidden sm:inline">of</span>{' '}
-            <strong>{totalItems}</strong>{' '}
-            <span className="hidden sm:inline">results</span>
-          </div>
+      <div className="px-6 py-4 bg-white">
+        <div className="flex items-center justify-center">
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 mr-4">
-              <select
-                value={table.getState().pagination.pageSize}
-                onChange={(e) => {
-                  const newPageSize = Number(e.target.value)
-                  onPaginationChange?.(1, newPageSize)
-                }}
-                className="h-8 text-sm border-gray-200 rounded-md focus:ring-blue-500 focus:border-blue-500"
-              >
-                {[10, 20, 30, 40, 50].map((pageSize) => (
-                  <option key={pageSize} value={pageSize}>
-                    {pageSize} rows
-                  </option>
-                ))}
-              </select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onPaginationChange?.(currentPage - 1, pageSize)}
+              disabled={!table.getCanPreviousPage()}
+              className="h-8 w-8 p-0 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            
+            <div className="flex items-center gap-1 mx-2">
+              {Array.from({ length: Math.min(5, table.getPageCount()) }, (_, i) => {
+                let pageNum;
+                if (table.getPageCount() <= 5) {
+                  pageNum = i + 1;
+                } else if (currentPage <= 3) {
+                  pageNum = i + 1;
+                } else if (currentPage >= table.getPageCount() - 2) {
+                  pageNum = table.getPageCount() - 4 + i;
+                } else {
+                  pageNum = currentPage - 2 + i;
+                }
+                
+                return (
+                  <Button
+                    key={pageNum}
+                    variant={pageNum === currentPage ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => onPaginationChange?.(pageNum, pageSize)}
+                    className={`h-8 w-8 p-0 text-sm ${
+                      pageNum === currentPage 
+                        ? "bg-[#00ab7d] text-white hover:bg-[#00ab7d]/90" 
+                        : "hover:bg-gray-50"
+                    }`}
+                  >
+                    {pageNum}
+                  </Button>
+                );
+              })}
             </div>
-            <nav className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onPaginationChange?.(1, pageSize)}
-                disabled={!table.getCanPreviousPage()}
-                className="h-8 w-8 p-0"
-              >
-                {'⏮'}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onPaginationChange?.(currentPage - 1, pageSize)}
-                disabled={!table.getCanPreviousPage()}
-                className="h-8 w-8 p-0"
-              >
-                {'◀'}
-              </Button>
-              <span className="px-3 py-1 text-sm text-gray-700">
-                Page {currentPage} of {table.getPageCount()}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onPaginationChange?.(currentPage + 1, pageSize)}
-                disabled={!table.getCanNextPage()}
-                className="h-8 w-8 p-0"
-              >
-                {'▶'}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onPaginationChange?.(table.getPageCount(), pageSize)}
-                disabled={!table.getCanNextPage()}
-                className="h-8 w-8 p-0"
-              >
-                {'⏭'}
-              </Button>
-            </nav>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onPaginationChange?.(currentPage + 1, pageSize)}
+              disabled={!table.getCanNextPage()}
+              className="h-8 w-8 p-0 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </div>

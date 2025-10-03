@@ -565,15 +565,6 @@ export async function getJobFileDetails(jobId: number): Promise<JobFileDetailsRe
   }
 }
 
-// Submit Ready Status API
-export interface SubmitReadyResponse {
-  success: boolean
-  data?: {
-    job_id: number
-    stages: Record<string, { is_submit_possible: boolean; submitted: boolean }>
-  }
-  message?: string
-}
 
 // Job Assignments API
 export type AssignmentRole = 'reviewer' | 'translator' | 'arbitrator'
@@ -627,20 +618,6 @@ export async function updateJobAssignment(jobId: number, payload: UpdateAssignme
   }
 }
 
-export async function getSubmitReadyStatus(jobId: number): Promise<SubmitReadyResponse> {
-  try {
-    const response = await apiRequest(`/lqa/jobs/${jobId}/submit-ready/`, 'GET') as any
-    const normalized = response?.data ? response : { success: true, data: response }
-    return normalized
-  } catch (error: any) {
-    let message = 'Failed to fetch submit-ready status'
-    if (error && typeof error === 'object') {
-      if (error.message) message = error.message
-      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
-    }
-    return { success: false, message }
-  }
-}
 
 
 // TB Matches API

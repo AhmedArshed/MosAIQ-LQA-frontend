@@ -56,7 +56,7 @@ export function ClientHeader({ client, onBack, onAddUser }: ClientHeaderProps) {
             onClick={onAddUser}
           >
             <Plus className="w-4 h-4 mr-2" />
-            Add User
+            Create User
           </Button>
         </div>
       </div>

@@ -29,7 +29,7 @@ import {
 } from "lucide-react"
 import { Download } from "lucide-react"
 import { useEffect } from "react"
-import { getJobFileDetails, getJobsCurrentStatus, downloadJobFile, getProcessingStatistics, downloadScorecard, getSubmitReadyStatus, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage, getJobAssignment, updateJobAssignment } from '@/services/jobService'
+import { getJobFileDetails, getJobsCurrentStatus, downloadJobFile, getProcessingStatistics, downloadScorecard, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage, getJobAssignment, updateJobAssignment } from '@/services/jobService'
 import { getUsers } from '@/services/userService'
 import { useAppSelector } from '@/store/hooks'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -57,7 +57,6 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const [activeAssignmentStage, setActiveAssignmentStage] = useState<string>("")
   const [fileDetails, setFileDetails] = useState<{ job_id: number; job_name?: string; created_at?: string; total_segments: number; total_words: number; source_language: string; target_language: string; project_id?: number; project_name?: string } | null>(null)
   const [isMetaLoading, setIsMetaLoading] = useState<boolean>(false)
-  const [submitReady, setSubmitReady] = useState<{ job_id: number; stages: Record<string, { is_submit_possible: boolean; submitted: boolean }> } | null>(null)
   const [reassignOpen, setReassignOpen] = useState(false)
   const [reassignUserId, setReassignUserId] = useState<string>("")
   const [reassignRole, setReassignRole] = useState<'reviewer' | 'translator' | 'arbitrator' | null>(null)
@@ -295,21 +294,6 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
     return () => clearInterval(timer)
   }, [job.id])
 
-  // Poll submit-ready API to control Complete buttons
-  useEffect(() => {
-    let timer: any
-    const fetchSubmitReady = async () => {
-      try {
-        const res = await getSubmitReadyStatus(Number(job.id))
-        if (res.success && res.data) {
-          setSubmitReady(res.data)
-        }
-      } catch {}
-    }
-    fetchSubmitReady()
-    timer = setInterval(fetchSubmitReady, 10000)
-    return () => clearInterval(timer)
-  }, [job.id])
 
   // Fetch metadata when the page opens
   useEffect(() => {
@@ -589,43 +573,30 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                       {/* Action Required removed as requested */}
 
                       {/* Card footer actions */}
-                      <div className="mt-4 flex items-center justify-between">
+                      <div className={`mt-4 flex items-center ${(() => {
+                        // AI Processing: no action buttons
+                        if (stage.name === 'AI Processing') {
+                          return 'justify-center'
+                        }
+                        // Hide submit button if stage status is completed
+                        if (stage.status === 'completed') {
+                          return 'justify-center'
+                        }
+                        return 'justify-between'
+                      })()}`}>
                         {(() => {
-                          // AI Processing: show Completed when stage status is completed
+                          // AI Processing: no action buttons
                           if (stage.name === 'AI Processing') {
-                            const statusLower = (stage.status || '').toLowerCase().replace(/_/g, '-')
-                            if (statusLower === 'completed') {
-                              return (
-                                <span className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200">
-                                  <CheckCircle className="w-3.5 h-3.5" />
-                                  Completed
-                                </span>
-                              )
-                            }
-                            return <span />
+                            return null
                           }
 
-                          // Map stage name to submit-ready key
-                          const keyMap: Record<string, string> = {
-                            'reviewer 1': 'first_reviewer',
-                            'translator': 'translator',
-                            'reviewer 2': 'reviewer2',
-                            'arbitrator': 'arbitrator',
-                            'adjudication': 'arbitrator',
-                          }
-                          const submitKey = keyMap[stage.name.toLowerCase()] || ''
-                          const info = submitKey && submitReady?.stages ? submitReady.stages[submitKey] : undefined
-
-                          if (info?.submitted) {
-                            return (
-                              <span className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200">
-                                <CheckCircle className="w-3.5 h-3.5" />
-                                Completed
-                              </span>
-                            )
+                          // Hide submit button if stage status is completed
+                          if (stage.status === 'completed') {
+                            return null
                           }
 
-                          const canSubmit = Boolean(info?.is_submit_possible)
+                          // Enable submit button for all other stages
+                          const canSubmit = true
                           const baseCls = 'inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors border'
                           const enabledCls = 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                           const disabledCls = 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
@@ -642,33 +613,31 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                 if (!canSubmit) return
                                 ;(async () => {
                                   try {
-                                    if (submitKey === 'first_reviewer') {
+                                    // Map stage name to submit function
+                                    const stageName = stage.name.toLowerCase()
+                                    if (stageName.includes('reviewer 1') || stageName.includes('first_reviewer')) {
                                       const resp = await submitFirstReviewerStage(Number(job.id))
                                       if (!resp.success) {
                                         console.error(resp.message || 'Submit failed')
                                       }
-                                    } else if (submitKey === 'translator') {
+                                    } else if (stageName.includes('translator')) {
                                       const resp = await submitTranslatorStage(Number(job.id))
                                       if (!resp.success) {
                                         console.error(resp.message || 'Submit failed')
                                       }
-                                    } else if (submitKey === 'reviewer2') {
+                                    } else if (stageName.includes('reviewer 2') || stageName.includes('reviewer2')) {
                                       const resp = await submitReviewer2Stage(Number(job.id))
                                       if (!resp.success) {
                                         console.error(resp.message || 'Submit failed')
                                       }
-                                    } else if (submitKey === 'arbitrator') {
+                                    } else if (stageName.includes('arbitrator') || stageName.includes('adjudication')) {
                                       const resp = await submitArbitratorStage(Number(job.id))
                                       if (!resp.success) {
                                         console.error(resp.message || 'Submit failed')
                                       }
                                     }
-                                  } finally {
-                                    // Refresh submit-ready status right away
-                                    try {
-                                      const res = await getSubmitReadyStatus(Number(job.id))
-                                      if (res.success && res.data) setSubmitReady(res.data)
-                                    } catch {}
+                                  } catch (error) {
+                                    console.error('Submit error:', error)
                                   }
                                 })()
                               }}
@@ -678,32 +647,31 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                   e.preventDefault()
                                   ;(async () => {
                                     try {
-                                      if (submitKey === 'first_reviewer') {
+                                      // Map stage name to submit function
+                                      const stageName = stage.name.toLowerCase()
+                                      if (stageName.includes('reviewer 1') || stageName.includes('first_reviewer')) {
                                         const resp = await submitFirstReviewerStage(Number(job.id))
                                         if (!resp.success) {
                                           console.error(resp.message || 'Submit failed')
                                         }
-                                      } else if (submitKey === 'translator') {
+                                      } else if (stageName.includes('translator')) {
                                         const resp = await submitTranslatorStage(Number(job.id))
                                         if (!resp.success) {
                                           console.error(resp.message || 'Submit failed')
                                         }
-                                      } else if (submitKey === 'reviewer2') {
+                                      } else if (stageName.includes('reviewer 2') || stageName.includes('reviewer2')) {
                                         const resp = await submitReviewer2Stage(Number(job.id))
                                         if (!resp.success) {
                                           console.error(resp.message || 'Submit failed')
                                         }
-                                      } else if (submitKey === 'arbitrator') {
+                                      } else if (stageName.includes('arbitrator') || stageName.includes('adjudication')) {
                                         const resp = await submitArbitratorStage(Number(job.id))
                                         if (!resp.success) {
                                           console.error(resp.message || 'Submit failed')
                                         }
                                       }
-                                    } finally {
-                                      try {
-                                        const res = await getSubmitReadyStatus(Number(job.id))
-                                        if (res.success && res.data) setSubmitReady(res.data)
-                                      } catch {}
+                                    } catch (error) {
+                                      console.error('Submit error:', error)
                                     }
                                   })()
                                 }
@@ -773,17 +741,9 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                 'arbitrator': 'arbitrator_results',
                                 'adjudication': 'arbitrator_results',
                               }
-                              const submitKeyMap: Record<string, string> = {
-                                'reviewer 1': 'first_reviewer',
-                                'translator': 'translator',
-                                'reviewer 2': 'reviewer2',
-                                'arbitrator': 'arbitrator',
-                                'adjudication': 'arbitrator',
-                              }
                               const resultType = keyMap[stage.name.toLowerCase()] || 'ai_results'
-                              const submitKey = submitKeyMap[stage.name.toLowerCase()] || ''
-                              const info = submitKey && submitReady?.stages ? submitReady.stages[submitKey] : undefined
-                              const disabled = info ? !info.submitted : stage.name.toLowerCase() !== 'ai processing' // allow AI scorecard by default
+                              // Disable scorecard download only for AI processing stage, enable for all others
+                              const disabled = stage.name.toLowerCase() === 'ai processing'
                               return (
                                 <DropdownMenuItem
                                   disabled={disabled}
@@ -858,8 +818,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                             <div className="text-sm text-gray-800">
                               {!current ? (
                                 <>
-                                  <Skeleton className="h-4 w-40 mb-1" />
-                                  <Skeleton className="h-3 w-52" />
+                                  <Skeleton className="h-4 w-32 mb-1" />
+                                  <Skeleton className="h-3 w-40" />
                                 </>
                               ) : (
                                 <>
@@ -901,10 +861,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               <div className="text-[11px] text-emerald-900 mb-1 font-medium">Select a new assignee</div>
                               <div className="relative">
                                 {isUsersLoading ? (
-                                  <div className="space-y-2">
-                                    <Skeleton className="h-9 w-full" />
-                                    <Skeleton className="h-7 w-24" />
-                                  </div>
+                                  <Skeleton className="h-9 w-full" />
                                 ) : (
                                   <select
                                     className="w-full appearance-none border border-emerald-200 focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100 rounded-md bg-white px-3 py-2 text-sm pr-8 transition"
@@ -960,15 +917,15 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                   {selectedStage.name === "AI Processing" && (
                     <div className="grid grid-cols-3 gap-3">
                       <div className="bg-gray-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-gray-900">{isMetaLoading ? <Skeleton className="h-4 w-10 mx-auto" /> : (fileDetails?.total_segments ?? '—')}</div>
+                        <div className="text-sm font-bold text-gray-900">{isMetaLoading ? <Skeleton className="h-4 w-8 mx-auto" /> : (fileDetails?.total_segments ?? '—')}</div>
                         <div className="text-xs text-gray-600">Total Segments</div>
                       </div>
                       <div className="bg-orange-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-orange-600">{statsData ? (statsData?.flagged_errors ?? 0) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-orange-600">{statsData ? (statsData?.flagged_errors ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Flagged</div>
                       </div>
                       <div className="bg-red-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.error_statistics?.total_flagged_errors ?? 0) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.error_statistics?.total_flagged_errors ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Errors</div>
                       </div>
                     </div>
@@ -977,19 +934,19 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                   {selectedStage.name === "Reviewer 1" && selectedStage.status === 'completed' && (
                     <div className="grid grid-cols-4 gap-3">
                       <div className="bg-gray-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-gray-900">{statsData ? ((statsData?.action_distribution?.reject ?? 0) + (statsData?.action_distribution?.accept ?? 0) + (statsData?.action_distribution?.edit ?? 0)) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-gray-900">{statsData ? ((statsData?.action_distribution?.reject ?? 0) + (statsData?.action_distribution?.accept ?? 0) + (statsData?.action_distribution?.edit ?? 0)) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Total Reviewed</div>
                       </div>
                       <div className="bg-green-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-green-600">{statsData ? (statsData?.action_distribution?.accept ?? 0) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-green-600">{statsData ? (statsData?.action_distribution?.accept ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Accepted</div>
                       </div>
                       <div className="bg-red-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.action_distribution?.reject ?? 0) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.action_distribution?.reject ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Rejected</div>
                       </div>
                       <div className="bg-blue-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-blue-600">{statsData ? (statsData?.action_distribution?.edit ?? 0) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-blue-600">{statsData ? (statsData?.action_distribution?.edit ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Edited</div>
                       </div>
                     </div>
@@ -998,19 +955,19 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                   {selectedStage.name === "Reviewer 2" && selectedStage.status === 'completed' && (
                     <div className="grid grid-cols-4 gap-3">
                       <div className="bg-gray-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-gray-900">{statsData ? ((statsData?.action_distribution?.reject ?? 0) + (statsData?.action_distribution?.accept ?? 0) + (statsData?.action_distribution?.edit ?? 0)) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-gray-900">{statsData ? ((statsData?.action_distribution?.reject ?? 0) + (statsData?.action_distribution?.accept ?? 0) + (statsData?.action_distribution?.edit ?? 0)) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Total Reviewed</div>
                       </div>
                       <div className="bg-green-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-green-600">{statsData ? (statsData?.action_distribution?.accept ?? 0) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-green-600">{statsData ? (statsData?.action_distribution?.accept ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Accepted</div>
                       </div>
                       <div className="bg-red-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.action_distribution?.reject ?? 0) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.action_distribution?.reject ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Rejected</div>
                       </div>
                       <div className="bg-blue-50 p-2 rounded text-center">
-                        <div className="text-sm font-bold text-blue-600">{statsData ? (statsData?.action_distribution?.edit ?? 0) : <Skeleton className="h-4 w-10 mx-auto" />}</div>
+                        <div className="text-sm font-bold text-blue-600">{statsData ? (statsData?.action_distribution?.edit ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Edited</div>
                       </div>
                     </div>
