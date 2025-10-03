@@ -41,7 +41,7 @@ const MOCK_ARBITRATOR_COMMENTS: Comment[] = [
   }
 ]
 
-export function ArbitratorCommentSection({ segmentId, currentSegment, currentComment = '', onCommentChange }: ArbitratorCommentSectionProps) {
+export function ArbitratorCommentSection({ segmentId, currentSegment, currentComment = '', onCommentChange, isReadonly = false, onUndo }: ArbitratorCommentSectionProps) {
   const [newComment, setNewComment] = useState(currentComment)
   const [isReplying, setIsReplying] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
@@ -118,6 +118,7 @@ export function ArbitratorCommentSection({ segmentId, currentSegment, currentCom
   // keep local textarea in sync with parent-provided currentComment
   // and propagate changes upwards when user types
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    if (isReadonly) return // Don't allow changes in readonly mode
     const value = e.target.value
     setNewComment(value)
     if (onCommentChange) onCommentChange(value)
@@ -277,10 +278,20 @@ export function ArbitratorCommentSection({ segmentId, currentSegment, currentCom
               <textarea
                 value={newComment}
                 onChange={handleTextareaChange}
-                placeholder="Add your final decision comment..."
-                className="w-full bg-white border border-gray-300 rounded-lg p-3 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                placeholder={isReadonly ? "Comment submitted - click Undo to edit" : "Add your final decision comment..."}
+                className={`w-full border rounded-lg p-3 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent ${
+                  isReadonly 
+                    ? 'bg-gray-100 border-gray-200 text-gray-600 cursor-not-allowed' 
+                    : 'bg-white border-gray-300'
+                }`}
                 rows={3}
+                readOnly={isReadonly}
               />
+              {isReadonly && onUndo && (
+                <div className="text-xs text-gray-500 italic">
+                  This comment was submitted with your action. Click "Undo" to edit it again.
+                </div>
+              )}
               {/* Remove Send/Cancel controls per request */}
             </div>
           </div>

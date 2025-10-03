@@ -9,16 +9,55 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import DatePicker from "react-datepicker"
 import "react-datepicker/dist/react-datepicker.css"
-import { TooltipProvider } from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { 
   Filter as FilterIcon, 
   Trash2, 
   X,
-  Pencil,
   MoreHorizontal,
-  Building2,
-  FileText
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react"
+
+const EditIcon = (props: any) => {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      focusable="false"
+      height="1em"
+      role="presentation"
+      viewBox="0 0 20 20"
+      width="1em"
+      {...props}
+    >
+      <path
+        d="M11.05 3.00002L4.20835 10.2417C3.95002 10.5167 3.70002 11.0584 3.65002 11.4334L3.34169 14.1334C3.23335 15.1084 3.93335 15.775 4.90002 15.6084L7.58335 15.15C7.95835 15.0834 8.48335 14.8084 8.74168 14.525L15.5834 7.28335C16.7667 6.03335 17.3 4.60835 15.4583 2.86668C13.625 1.14168 12.2334 1.75002 11.05 3.00002Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeMiterlimit={10}
+        strokeWidth={1.5}
+      />
+      <path
+        d="M9.90833 4.20831C10.2667 6.50831 12.1333 8.26665 14.45 8.49998"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeMiterlimit={10}
+        strokeWidth={1.5}
+      />
+      <path
+        d="M2.5 18.3333H17.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeMiterlimit={10}
+        strokeWidth={1.5}
+      />
+    </svg>
+  );
+};
 import Link from "next/link"
 import { ClientDate } from "@/components/ClientDate"
 import { ConfirmationModal } from '@/components/clients/confirmation-modal'
@@ -131,7 +170,7 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
                 onClick={handleBulkDelete}
                 className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-4 w-4 text-red-500" />
                 Delete Selected
               </Button>
             </div>
@@ -346,43 +385,47 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
                       </div>
                     </td>
                   <td className="px-3 py-2">
-                    <div className="flex items-center gap-2">
-                        <Building2 className="w-3 h-3 text-[#35b083] flex-shrink-0" />
-                        <Link href={`/clients/${client.id}`} className="text-[#35b083] text-sm hover:underline text-left">
-                          {client.name}
-                        </Link>
-                    </div>
+                    <Link href={`/clients/${client.id}`} className="text-[#35b083] text-sm hover:underline text-left">
+                      {client.name}
+                    </Link>
                   </td>
                   <td className="px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <FileText className="w-3 h-3 text-gray-400 flex-shrink-0" />
-                      <span className="text-gray-900 text-sm">
-                        {client.created_at ? (
-                          <ClientDate date={client.created_at} format="short" />
-                        ) : "N/A"}
-                      </span>
-                    </div>
+                    <span className="text-gray-900 text-sm">
+                      {client.created_at ? (
+                        <ClientDate date={client.created_at} format="short" />
+                      ) : "N/A"}
+                    </span>
                   </td>
                   <td className="px-3 py-2">
                       <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onEdit(client)}
-                          className="h-8 w-8 p-0 hover:bg-gray-100"
-                        >
-                          <Pencil className="h-4 w-4 text-gray-600" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(client)}
-                          className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4 text-gray-600" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => onEdit(client)}
+                              className="h-8 w-8 p-0 hover:bg-gray-100"
+                            >
+                              <EditIcon className="h-4 w-4 text-gray-500" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="rounded-lg">Edit Client</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => onDelete(client)}
+                              className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="bg-red-400 text-white rounded-lg">Delete Client</TooltipContent>
+                        </Tooltip>
                       </div>
-                  </td>
+                    </td>
                 </tr>
               ))}
             </tbody>
@@ -390,75 +433,60 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
         </div>
 
           {/* Pagination Controls */}
-          <div className="flex items-center justify-between px-4 py-3 bg-white">
-            <div className="text-sm text-gray-700">
-              Showing{' '}
-              <strong>{startIndex + 1}</strong>{' '}
-              to{' '}
-              <strong>{Math.min(endIndex, totalItems)}</strong>{' '}
-              <span className="hidden sm:inline">of</span>{' '}
-              <strong>{totalItems}</strong>{' '}
-              <span className="hidden sm:inline">results</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 mr-4">
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    const newPageSize = Number(e.target.value)
-                    setPageSize(newPageSize)
-                    setCurrentPage(1)
-                  }}
-                  className="h-8 text-sm border-gray-200 rounded-md focus:ring-blue-500 focus:border-blue-500"
-                >
-                  {[10, 20, 30, 40, 50].map((size) => (
-                    <option key={size} value={size}>
-                      {size} rows
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <nav className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage(1)}
-                  disabled={currentPage === 1}
-                  className="h-8 w-8 p-0"
-                >
-                  {'⏮'}
-                </Button>
+          <div className="px-6 py-4 bg-white">
+            <div className="flex items-center justify-center">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setCurrentPage(currentPage - 1)}
                   disabled={currentPage === 1}
-                  className="h-8 w-8 p-0"
+                  className="h-8 w-8 p-0 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {'◀'}
+                  <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <span className="px-3 py-1 text-sm text-gray-700">
-                  Page {currentPage} of {totalPages}
-                </span>
+                
+                <div className="flex items-center gap-1 mx-2">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <Button
+                        key={pageNum}
+                        variant={pageNum === currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`h-8 w-8 p-0 text-sm ${
+                          pageNum === currentPage 
+                            ? "bg-[#00ab7d] text-white hover:bg-[#00ab7d]/90" 
+                            : "hover:bg-gray-50"
+                        }`}
+                      >
+                        {pageNum}
+                      </Button>
+                    );
+                  })}
+                </div>
+                
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setCurrentPage(currentPage + 1)}
                   disabled={currentPage === totalPages}
-                  className="h-8 w-8 p-0"
+                  className="h-8 w-8 p-0 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {'▶'}
+                  <ChevronRight className="h-4 w-4" />
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage(totalPages)}
-                  disabled={currentPage === totalPages}
-                  className="h-8 w-8 p-0"
-                >
-                  {'⏭'}
-                </Button>
-              </nav>
+              </div>
             </div>
           </div>
       </CardContent>

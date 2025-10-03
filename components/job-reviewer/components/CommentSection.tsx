@@ -386,6 +386,11 @@ export function CommentSection({ segmentId, currentSegment, userRole = 'reviewer
                 rows={3}
                 readOnly={isCommentReadonly}
               />
+              {isCommentReadonly && onUndoComment && (
+                <div className="text-xs text-gray-500 italic">
+                  This comment was submitted with your action. Click "Undo" to edit it again.
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 {userRole !== 'reviewer2' && (
                   <>

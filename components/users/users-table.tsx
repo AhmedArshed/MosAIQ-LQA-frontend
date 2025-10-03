@@ -11,15 +11,59 @@ import {
   Mail, 
   Users, 
   Filter as FilterIcon, 
-  Trash2, 
   X,
-  Pencil,
   RefreshCw,
-  MoreHorizontal
+  MoreHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight
 } from "lucide-react"
+import { TrashIcon } from "@heroicons/react/24/outline"
+
+const EditIcon = (props: any) => {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      focusable="false"
+      height="1em"
+      role="presentation"
+      viewBox="0 0 20 20"
+      width="1em"
+      {...props}
+    >
+      <path
+        d="M11.05 3.00002L4.20835 10.2417C3.95002 10.5167 3.70002 11.0584 3.65002 11.4334L3.34169 14.1334C3.23335 15.1084 3.93335 15.775 4.90002 15.6084L7.58335 15.15C7.95835 15.0834 8.48335 14.8084 8.74168 14.525L15.5834 7.28335C16.7667 6.03335 17.3 4.60835 15.4583 2.86668C13.625 1.14168 12.2334 1.75002 11.05 3.00002Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeMiterlimit={10}
+        strokeWidth={1.5}
+      />
+      <path
+        d="M9.90833 4.20831C10.2667 6.50831 12.1333 8.26665 14.45 8.49998"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeMiterlimit={10}
+        strokeWidth={1.5}
+      />
+      <path
+        d="M2.5 18.3333H17.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeMiterlimit={10}
+        strokeWidth={1.5}
+      />
+    </svg>
+  );
+};
 import { User } from "@/types/user.types"
 import { ConfirmationModal } from "./enhanced-users-table/confirmation-modal"
 import { useToast } from "@/hooks/use-toast"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface UsersTableProps {
   users: User[]
@@ -56,19 +100,19 @@ const getLanguageName = (code: string) => {
 const getRoleColor = (role?: string) => {
   switch (role) {
     case "project_manager":
-      return "bg-purple-500/10 text-purple-700 border border-purple-200"
+      return "bg-purple-500/10 text-purple-700"
     case "manager":
-      return "bg-purple-500/10 text-purple-700 border border-purple-200"
+      return "bg-purple-500/10 text-purple-700"
     case "linguist":
-      return "bg-amber-50 text-amber-700 border border-amber-200"
+      return "bg-amber-50 text-amber-700"
     case "translator":
-      return "bg-blue-500/10 text-blue-700 border border-blue-200"
+      return "bg-blue-500/10 text-blue-700"
     case "reviewer":
-      return "bg-emerald-500/10 text-emerald-700 border border-emerald-200"
+      return "bg-emerald-500/10 text-emerald-700"
     case "vendor":
-      return "bg-orange-500/10 text-orange-700 border border-orange-200"
+      return "bg-orange-500/10 text-orange-700"
     default:
-      return "bg-gray-500/10 text-gray-700 border border-gray-200"
+      return "bg-gray-500/10 text-gray-700"
   }
 }
 
@@ -170,7 +214,8 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
   })
 
   return (
-    <div className="bg-white border-l border-r border-gray-100 shadow-sm overflow-hidden">
+    <TooltipProvider>
+      <div className="bg-white border-l border-r border-gray-100 shadow-sm overflow-hidden">
       {/* Bulk Actions Toolbar */}
       {hasSelectedRows && (
         <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
@@ -183,7 +228,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
             onClick={handleBulkDelete}
             className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
           >
-            <Trash2 className="h-4 w-4" />
+            <TrashIcon className="h-4 w-4 text-red-500" />
             Delete Selected
           </Button>
         </div>
@@ -232,7 +277,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-gray-100 bg-white">
+            <tr>
               <th className="w-[40px] px-4 py-2">
                 <div className="flex items-center">
                   <div className="relative">
@@ -436,18 +481,12 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
                     </div>
                   </td>
                   <td className="px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <Users className="w-3 h-3 text-[#35b083] flex-shrink-0" />
-                      <span className="text-[#35b083] text-sm font-medium">
-                        {user.display_name || `${user.first_name} ${user.last_name}`.trim()}
-                      </span>
-                    </div>
+                    <span className="text-[#35b083] text-sm font-medium">
+                      {user.display_name || `${user.first_name} ${user.last_name}`.trim()}
+                    </span>
                   </td>
                   <td className="px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-3 h-3 text-gray-400 flex-shrink-0" />
-                      <span className="text-gray-900 text-sm">{user.email}</span>
-                    </div>
+                    <span className="text-gray-900 text-sm">{user.email}</span>
                   </td>
                   {showRoleColumn && (
                     <td className="px-3 py-2">
@@ -458,37 +497,47 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
                   )}
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEdit(user)}
-                        className="h-8 w-8 p-0 hover:bg-gray-100"
-                      >
-                        <Pencil className="h-4 w-4 text-gray-600" />
-                      </Button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEdit(user)}
+                            className="h-8 w-8 p-0 hover:bg-gray-100"
+                          >
+                            <EditIcon className="h-4 w-4 text-gray-500" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent className="rounded-lg">Edit User</TooltipContent>
+                      </Tooltip>
                     {onResendInvite && (
-                      <div className="relative group">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={async () => { if (onResendInvite) { await onResendInvite(user.id); toast({ title: 'Invitation resent', description: 'Email has been resent successfully' }) } }}
-                          className="h-8 w-8 p-0 hover:bg-gray-100"
-                        >
-                          <RefreshCw className="h-4 w-4 text-gray-600" />
-                        </Button>
-                        <div className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none">
-                          Resend email
-                        </div>
-                      </div>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={async () => { if (onResendInvite) { await onResendInvite(user.id); toast({ title: 'Invitation resent', description: 'Email has been resent successfully' }) } }}
+                            className="h-8 w-8 p-0 hover:bg-gray-100"
+                          >
+                            <RefreshCw className="h-4 w-4 text-gray-600" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent className="rounded-lg">Resend email</TooltipContent>
+                      </Tooltip>
                     )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDelete(user)}
-                        className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4 text-gray-600" />
-                      </Button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDelete(user)}
+                            className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <TrashIcon className="h-4 w-4 text-red-500" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent className="bg-red-400 text-white rounded-lg">Delete User</TooltipContent>
+                      </Tooltip>
                     </div>
                   </td>
                 </tr>
@@ -498,68 +547,59 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
       </div>
 
       {/* Pagination */}
-        <div className="px-4 py-3 bg-white">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-gray-700">
-            <span className="hidden sm:inline">Showing</span>{' '}
-            <strong>{totalItems === 0 ? 0 : startIndex + 1}</strong>{' '}
-            <span className="hidden sm:inline">to</span>{' '}
-            <strong>{Math.min(endIndex, totalItems)}</strong>{' '}
-            <span className="hidden sm:inline">of</span>{' '}
-            <strong>{totalItems}</strong>{' '}
-            <span className="hidden sm:inline">users</span>
-          </div>
+      <div className="px-6 py-4 bg-white">
+        <div className="flex items-center justify-center">
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 mr-4">
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  const newPageSize = Number(e.target.value)
-                  setPageSize(newPageSize)
-                  setCurrentPage(1)
-                }}
-                className="h-8 text-sm border-gray-200 rounded-md focus:ring-blue-500 focus:border-blue-500"
-              >
-                {[10, 20, 30, 40, 50].map((size) => (
-                  <option key={size} value={size}>
-                    {size} rows
-                  </option>
-                ))}
-              </select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={safeCurrentPage === 1}
+              className="h-8 w-8 p-0 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            
+            <div className="flex items-center gap-1 mx-2">
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                let pageNum;
+                if (totalPages <= 5) {
+                  pageNum = i + 1;
+                } else if (safeCurrentPage <= 3) {
+                  pageNum = i + 1;
+                } else if (safeCurrentPage >= totalPages - 2) {
+                  pageNum = totalPages - 4 + i;
+                } else {
+                  pageNum = safeCurrentPage - 2 + i;
+                }
+                
+                return (
+                  <Button
+                    key={pageNum}
+                    variant={pageNum === safeCurrentPage ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setCurrentPage(pageNum)}
+                    className={`h-8 w-8 p-0 text-sm ${
+                      pageNum === safeCurrentPage 
+                        ? "bg-[#00ab7d] text-white hover:bg-[#00ab7d]/90" 
+                        : "hover:bg-gray-50"
+                    }`}
+                  >
+                    {pageNum}
+                  </Button>
+                );
+              })}
             </div>
-            <nav className="flex items-center gap-1">
-              <button
-                className="h-8 w-8 p-0 border rounded text-sm disabled:opacity-50"
-                onClick={() => setCurrentPage(1)}
-                disabled={safeCurrentPage === 1}
-              >
-                {'⏮'}
-              </button>
-              <button
-                className="h-8 w-8 p-0 border rounded text-sm disabled:opacity-50"
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                disabled={safeCurrentPage === 1}
-              >
-                {'◀'}
-              </button>
-              <span className="px-3 py-1 text-sm text-gray-700">
-                Page {safeCurrentPage} of {totalPages}
-              </span>
-              <button
-                className="h-8 w-8 p-0 border rounded text-sm disabled:opacity-50"
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={safeCurrentPage === totalPages}
-              >
-                {'▶'}
-              </button>
-              <button
-                className="h-8 w-8 p-0 border rounded text-sm disabled:opacity-50"
-                onClick={() => setCurrentPage(totalPages)}
-                disabled={safeCurrentPage === totalPages}
-              >
-                {'⏭'}
-              </button>
-            </nav>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={safeCurrentPage === totalPages}
+              className="h-8 w-8 p-0 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </div>
@@ -595,6 +635,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
         confirmText="Delete All"
         variant="danger"
       />
-    </div>
+      </div>
+    </TooltipProvider>
   )
 }

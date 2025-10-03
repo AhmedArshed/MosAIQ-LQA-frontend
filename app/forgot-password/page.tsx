@@ -26,15 +26,14 @@ export default function ForgotPasswordPage() {
     try {
       const response = await forgotPassword({ email })
       
-      if (response.success) {
-        toast.success(response.message || 'If an account exists, a reset link was sent.')
-        setSent(true)
-      } else {
-        toast.error(response.message || "User with this email does not exist")
-      }
+      // Always show the same message regardless of backend response
+      toast.success('You will receive an email if there is an account with this email')
+      setSent(true)
     } catch (e: any) {
       console.error('Forgot password error:', e)
-      toast.error(e?.message || e?.payload?.detail || "User with this email does not exist")
+      // Always show the same message regardless of backend response
+      toast.success('You will receive an email if there is an account with this email')
+      setSent(true)
     } finally {
       setLoading(false)
     }

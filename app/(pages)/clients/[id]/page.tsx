@@ -460,7 +460,7 @@ export default function ClientDashboard() {
               <p className="text-gray-600">This client doesn't have any projects yet.</p>
             </div>
           ) : (
-            <div className="bg-white rounded-[14px] border border-gray-200 shadow">
+            <div className="bg-white rounded-[14px] shadow">
               <DataTable
                 columns={clientColumns as any}
                 data={projects as any}

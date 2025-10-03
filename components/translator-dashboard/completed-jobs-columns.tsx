@@ -20,14 +20,18 @@ export const completedJobColumns: ColumnDef<CompletedJobRow, any>[] = [
   {
     accessorKey: 'project_name',
     header: 'Project',
+    filterFn: 'includesString',
   },
   {
     accessorKey: 'job_name',
     header: 'Job Name',
+    filterFn: 'includesString',
   },
   {
     id: 'stage',
     header: 'Stage',
+    accessorFn: (row) => row.job_stage || row.stage || '',
+    filterFn: 'includesString',
     cell: ({ row }) => {
       const job = row.original
       const stage = job.job_stage || job.stage || ''
@@ -47,6 +51,8 @@ export const completedJobColumns: ColumnDef<CompletedJobRow, any>[] = [
   {
     id: 'languages',
     header: 'Languages',
+    accessorFn: (row) => `${row.source_language} → ${row.target_language}`,
+    filterFn: 'includesString',
     cell: ({ row }) => {
       const src = row.original.source_language
       const trg = row.original.target_language
@@ -62,7 +68,11 @@ export const completedJobColumns: ColumnDef<CompletedJobRow, any>[] = [
   {
     accessorKey: 'status',
     header: 'Status',
-    enableColumnFilter: false,
+    filterFn: (row, columnId, filterValue) => {
+      if (!filterValue || filterValue === 'all') return true
+      const status = (row.original.status || '').toLowerCase().replace('-', '_')
+      return status.includes(filterValue)
+    },
     cell: ({ row }) => {
       const status = (row.original.status || '').toLowerCase().replace('-', '_')
       const classes = status.includes('completed')
