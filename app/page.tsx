@@ -16,6 +16,7 @@ import { useAppSelector } from '@/store/hooks'
         </div>
         <nav className="hidden md:flex items-center space-x-8">
           <Link href="#features" className="text-gray-600 hover:text-[#00ab7d] transition-colors">Features</Link>
+          <Link href="#approach" className="text-gray-600 hover:text-[#00ab7d] transition-colors">Approach</Link>
           <Link href="#how-it-works" className="text-gray-600 hover:text-[#00ab7d] transition-colors">How It Works</Link>
           <Link href="#contact" className="text-gray-600 hover:text-[#00ab7d] transition-colors">Contact</Link>
           <Link href="/login" className="bg-[#00ab7d] hover:bg-[#008d62] text-white px-6 py-2 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105">
@@ -37,14 +38,14 @@ function Hero() {
         <div className="flex flex-col lg:flex-row items-center justify-between gap-12">
           <div className="flex-1 text-center lg:text-left">
             <h2 className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-6 leading-tight">
-              Quality-Driven <span className="text-[#00ab7d]">Localization</span> Workflow
+              Argos <span className="text-[#00ab7d]">MosAIQ</span> — Enterprise AI Localization
             </h2>
             <p className="text-gray-600 text-lg mb-8 max-w-xl">
-              Streamline your translation, QA, and review process with MosAIQ LQA — built for teams that value precision and efficiency.
+              An AI-first platform with configurable workflows that delivers superior translation quality, efficiency, and transparency.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <Link href="/login" className="bg-[#00ab7d] hover:bg-[#008d62] text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 text-center">
-                Get Started
+              <Link href="#contact" className="bg-[#00ab7d] hover:bg-[#008d62] text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 text-center">
+                Request a Demo
               </Link>
               <Link href="#how-it-works" className="border-2 border-[#00ab7d] text-[#00ab7d] px-8 py-3 rounded-lg font-semibold hover:bg-[#00ab7d] hover:text-white transition-all duration-200 text-center">
                 Learn More
@@ -121,34 +122,34 @@ function Hero() {
 function Features() {
   const features = [
     {
-      icon: 'translate',
-      title: 'Smart Translation',
-      description: 'AI-powered translation suggestions and quality checks for faster localization.'
+      icon: 'bolt',
+      title: 'Unprecedented Efficiency',
+      description: 'AI-enhanced workflows accelerate turnaround times while reducing costs.'
     },
     {
-      icon: 'auto_awesome',
-      title: 'Quality Assurance',
-      description: 'Automated QA tools to ensure consistency and accuracy across all translations.'
+      icon: 'verified',
+      title: 'Superior Quality Control',
+      description: 'Two-step AI process with LQA ensures consistent, high-quality outputs.'
     },
     {
-      icon: 'groups',
-      title: 'Team Collaboration',
-      description: 'Real-time collaboration tools for translators, reviewers, and project managers.'
+      icon: 'library_books',
+      title: 'Dynamic Context Integration',
+      description: 'Real-time use of client terminology, style guides, and industry context.'
     },
     {
-      icon: 'insights',
-      title: 'Analytics',
-      description: 'Comprehensive analytics and reporting for tracking project progress and quality metrics.'
+      icon: 'visibility',
+      title: 'Complete Transparency',
+      description: 'End-to-end analytics on steps, changes, time spent, and quality metrics.'
     },
     {
-      icon: 'integration_instructions',
-      title: 'Easy Integration',
-      description: 'Seamless integration with your existing workflow and tools.'
+      icon: 'hub',
+      title: 'AI-First & Configurable',
+      description: 'Built from the ground up to support configurable AI workflows.'
     },
     {
-      icon: 'schedule',
-      title: 'Time Saving',
-      description: 'Automated processes and efficient workflows to reduce project completion time.'
+      icon: 'group',
+      title: 'Human Expertise, Enhanced',
+      description: 'Empowers linguists to focus on high-value work with AI assistance.'
     }
   ]
 
@@ -181,23 +182,33 @@ function HowItWorks() {
   const steps = [
     {
       number: '01',
-      title: 'Upload Content',
-      description: 'Upload your content in any format and let our system prepare it for translation.'
+      title: 'AI-Assisted Content Analysis',
+      description: 'Analyze and optimize source content for clarity and translatability.'
     },
     {
       number: '02',
-      title: 'AI Processing',
-      description: 'Our AI analyzes the content and provides smart translation suggestions.'
+      title: 'AI-Improved Translation Memory',
+      description: 'Enhance fuzzy TM matches with client-specific context and cleanup.'
     },
     {
       number: '03',
-      title: 'Human Review',
-      description: 'Expert linguists review and refine the translations for perfect quality.'
+      title: 'Intelligent MT Selection',
+      description: 'Choose the best MT engine by language pair, content type, and domain.'
     },
     {
       number: '04',
-      title: 'Quality Check',
-      description: 'Automated and manual QA processes ensure the highest standards.'
+      title: 'AI Post-Editing & QE',
+      description: 'AI agents refine MT outputs and estimate quality using MQM standards.'
+    },
+    {
+      number: '05',
+      title: 'AI LQA / Review',
+      description: 'Apply MQM to evaluate quality, provide scores, and flag adjustments.'
+    },
+    {
+      number: '06',
+      title: 'Human Validation',
+      description: 'Expert linguists ensure tone, style, and brand alignment before publish.'
     }
   ]
 
@@ -228,6 +239,49 @@ function HowItWorks() {
             </div>
           ))}
         </div>
+      </div>
+    </section>
+  )
+}
+
+function Approach() {
+  const bullets = [
+    { title: 'AI-First Platform', desc: 'Designed from the ground up to support configurable AI workflows.' },
+    { title: 'Quality by Design', desc: 'Two-step AI process plus human validation for consistent outcomes.' },
+    { title: 'Context-Aware', desc: 'Terminology, style guides, and domain context woven into every step.' },
+    { title: 'Transparent Analytics', desc: 'Track changes, time spent, and quality metrics across the workflow.' },
+  ]
+  return (
+    <section id="approach" className="py-20 px-6 bg-white">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Our Approach</h2>
+          <p className="text-gray-600 max-w-2xl mx-auto">MosAIQ combines advanced AI capabilities with human expertise to deliver efficiency and quality at scale.</p>
+        </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {bullets.map((b, i) => (
+            <div key={i} className="bg-gray-50 rounded-xl p-6 border border-gray-100">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">{b.title}</h3>
+              <p className="text-gray-600 text-sm">{b.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function DemoCTA() {
+  return (
+    <section className="py-16 px-6 bg-[#00ab7d]/5">
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+        <div>
+          <h3 className="text-2xl font-bold text-gray-900">Experience MosAIQ</h3>
+          <p className="text-gray-600">Transform your localization workflow with AI and human expertise.</p>
+        </div>
+        <Link href="#contact" className="bg-[#00ab7d] hover:bg-[#008d62] text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200">
+          Request a Demo
+        </Link>
       </div>
     </section>
   )
@@ -383,7 +437,9 @@ export default function Home() {
       <main>
       <Hero />
         <Features />
+        <Approach />
         <HowItWorks />
+        <DemoCTA />
         <Contact />
       </main>
       <Footer />
