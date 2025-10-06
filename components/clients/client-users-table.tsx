@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Filter as FilterIcon, Trash2, X, User, Mail, Shield, ChevronLeft, ChevronRight } from "lucide-react"
+import { User as ApiUser } from '@/types/user.types'
+import { bulkDeleteClientUsers } from '@/services/clientService'
+import { useToast } from '@/hooks/use-toast'
 
 const EditIcon = (props: any) => {
   return (
@@ -49,20 +52,22 @@ const EditIcon = (props: any) => {
     </svg>
   );
 };
-import { User as ApiUser } from '@/types/user.types'
 
 interface ClientUsersTableProps {
   users: ApiUser[]
   onEdit: (user: ApiUser) => void
   onDelete: (user: ApiUser) => void
   isLoading?: boolean
+  onBulkDeleted?: () => void
 }
 
-export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }: ClientUsersTableProps) {
+export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, onBulkDeleted }: ClientUsersTableProps) {
   const [showFilters, setShowFilters] = useState(false)
   const [rowSelection, setRowSelection] = useState<Record<number, boolean>>({})
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const { toast } = useToast()
 
   // Filter states
   const [nameFilter, setNameFilter] = useState("")
@@ -78,12 +83,37 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
     return nameMatch && emailMatch && roleMatch
   })
 
-  const selectedRows = Object.keys(rowSelection).length
+  const selectedRows = Object.values(rowSelection).filter(Boolean).length
   const hasSelectedRows = selectedRows > 0
 
   const handleBulkDelete = () => {
-    // Handle bulk delete logic
-    console.log('Bulk delete selected users')
+    setBulkOpen(true)
+  }
+
+  const confirmBulkDelete = async () => {
+    try {
+      const selectedUserIds = Object.keys(rowSelection)
+        .filter(index => rowSelection[parseInt(index)])
+        .map(index => users[parseInt(index)].id as number)
+
+      if (selectedUserIds.length === 0) {
+        setBulkOpen(false)
+        return
+      }
+
+      const res = await bulkDeleteClientUsers(selectedUserIds)
+      if (res.success) {
+        toast({ title: 'Deleted', description: 'Selected client users were deleted successfully.' })
+        if (onBulkDeleted) await onBulkDeleted()
+      } else {
+        toast({ title: 'Delete failed', description: res.message || 'Could not delete selected users', variant: 'destructive' })
+      }
+    } catch (e: any) {
+      toast({ title: 'Delete failed', description: e?.message || 'Could not delete selected users', variant: 'destructive' })
+    } finally {
+      setRowSelection({})
+      setBulkOpen(false)
+    }
   }
 
   const clearAllFilters = () => {
@@ -118,7 +148,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
 
   if (isLoading) {
     return (
-      <Card className="border-l border-r border-gray-100 shadow-sm bg-white">
+      <Card className="shadow-sm bg-white">
         <CardContent className="p-6">
           <div className="space-y-4">
             <div className="grid grid-cols-4 gap-4">
@@ -142,7 +172,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
 
   return (
     <TooltipProvider>
-      <Card className="border-l border-r border-gray-100 shadow-sm bg-white">
+      <Card className="shadow-sm bg-white">
         <CardContent className="p-0">
           {/* Bulk Actions Toolbar */}
           {hasSelectedRows && (
@@ -154,7 +184,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
                 variant="outline"
                 size="sm"
                 onClick={handleBulkDelete}
-                className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+                className="gap-2 bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800 hover:border-red-300"
               >
                 <Trash2 className="h-4 w-4 text-red-500" />
                 Delete Selected
@@ -426,6 +456,18 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false }:
           </div>
         </CardContent>
       </Card>
+      {bulkOpen && (
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-lg p-4 w-full max-w-sm">
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Delete Selected Users</h3>
+            <p className="text-sm text-gray-700">Are you sure you want to delete {selectedRows} selected user{selectedRows > 1 ? 's' : ''}? This action cannot be undone.</p>
+            <div className="flex items-center justify-end gap-2 mt-4">
+              <Button variant="outline" onClick={() => setBulkOpen(false)} className="h-8">Cancel</Button>
+              <Button onClick={confirmBulkDelete} className="h-8 bg-red-600 hover:bg-red-700 text-white">Delete All</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </TooltipProvider>
   )
 } 

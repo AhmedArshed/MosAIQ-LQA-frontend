@@ -61,22 +61,25 @@ const EditIcon = (props: any) => {
 import Link from "next/link"
 import { ClientDate } from "@/components/ClientDate"
 import { ConfirmationModal } from '@/components/clients/confirmation-modal'
-import { Client } from '@/services/clientService'
+import { Client, bulkDeleteClients } from '@/services/clientService'
+import { useToast } from '@/hooks/use-toast'
 
 interface ClientsTableProps {
   clients: Client[]
   onEdit: (client: Client) => void
   onDelete: (client: Client) => void
   isLoading?: boolean
+  onBulkDeleted?: () => void
 }
 
-export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: ClientsTableProps) {
+export function ClientsTable({ clients, onEdit, onDelete, isLoading = false, onBulkDeleted }: ClientsTableProps) {
   const [showFilters, setShowFilters] = useState(false)
   const [rowSelection, setRowSelection] = useState<Record<number, boolean>>({})
   const [columnFilters, setColumnFilters] = useState<any[]>([])
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false)
+  const { toast } = useToast()
 
   // Filter states
   const [nameFilter, setNameFilter] = useState("")
@@ -97,22 +100,32 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
     setBulkDeleteModalOpen(true)
   }
 
-  const handleBulkDeleteConfirm = () => {
-    // Get selected client IDs
-    const selectedClientIds = Object.keys(rowSelection)
-      .filter(index => rowSelection[parseInt(index)])
-      .map(index => filteredClients[parseInt(index)].id)
-    
-    // Call onDelete for each selected client
-    selectedClientIds.forEach(clientId => {
-      const client = filteredClients.find(c => c.id === clientId)
-      if (client) {
-        onDelete(client)
+  const handleBulkDeleteConfirm = async () => {
+    try {
+      const selectedClientIds = Object.keys(rowSelection)
+        .filter(index => rowSelection[parseInt(index)])
+        .map(index => filteredClients[parseInt(index)].id)
+
+      if (selectedClientIds.length === 0) {
+        setBulkDeleteModalOpen(false)
+        return
       }
-    })
-    
-    setRowSelection({})
-    setBulkDeleteModalOpen(false)
+
+      const res = await bulkDeleteClients(selectedClientIds)
+      if (res.success) {
+        toast({ title: 'Deleted', description: 'Selected clients were deleted successfully.' })
+        if (onBulkDeleted) {
+          await onBulkDeleted()
+        }
+      } else {
+        toast({ title: 'Delete failed', description: res.message || 'Could not delete selected clients', variant: 'destructive' })
+      }
+    } catch (e: any) {
+      toast({ title: 'Delete failed', description: e?.message || 'Could not delete selected clients', variant: 'destructive' })
+    } finally {
+      setRowSelection({})
+      setBulkDeleteModalOpen(false)
+    }
   }
 
   const clearAllFilters = () => {
@@ -168,7 +181,7 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false }: C
                 variant="outline"
                 size="sm"
                 onClick={handleBulkDelete}
-                className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+                className="gap-2 bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800 hover:border-red-300"
               >
                 <Trash2 className="h-4 w-4 text-red-500" />
                 Delete Selected

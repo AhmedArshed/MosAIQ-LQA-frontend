@@ -283,6 +283,33 @@ export async function getJobDetails(jobId: number): Promise<JobDetailsResponse> 
   return apiRequest(`/jobs/${jobId}/`, 'GET');
 }
 
+// Job -> Project info for breadcrumbs
+export interface JobProjectInfoResponse {
+  success: boolean
+  job_id: number
+  project_name?: string
+  project_id?: number
+}
+
+export async function getJobProjectInfo(jobId: number): Promise<JobProjectInfoResponse> {
+  const res = await apiRequest(`/jobs/${jobId}/project/`, 'GET') as any
+  // Normalize to the expected structure
+  if (res && typeof res === 'object' && 'success' in res) {
+    return {
+      success: Boolean(res.success),
+      job_id: res.job_id ?? jobId,
+      project_name: res.project_name ?? res.project?.name ?? res.data?.project_name,
+      project_id: res.project_id ?? res.project?.id ?? res.data?.project_id,
+    }
+  }
+  return {
+    success: true,
+    job_id: res?.job_id ?? jobId,
+    project_name: res?.project_name ?? res?.project?.name,
+    project_id: res?.project_id ?? res?.project?.id,
+  }
+}
+
 export async function uploadDocument(file: File): Promise<any> {
   const formData = new FormData();
   formData.append('file', file);
@@ -1745,5 +1772,34 @@ export async function deleteJob(jobId: number): Promise<DeleteJobResponse> {
       success: false,
       message
     }
+  }
+}
+
+// Bulk Delete Jobs API
+export interface BulkDeleteJobsResponse {
+  success: boolean
+  message?: string
+  data?: {
+    deleted?: number[]
+    failed?: Array<{ id: number; error: string }>
+  } | any
+}
+
+export async function bulkDeleteJobs(jobIds: number[]): Promise<BulkDeleteJobsResponse> {
+  try {
+    const response = await apiRequest('/jobs/bulk-delete/', 'POST', { job_ids: jobIds }) as any
+    return {
+      success: true,
+      data: response,
+      message: response?.message || 'Jobs deleted successfully'
+    }
+  } catch (error: any) {
+    console.error('Error bulk deleting jobs:', error)
+    let message = 'Failed to bulk delete jobs'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
   }
 }

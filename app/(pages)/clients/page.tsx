@@ -109,6 +109,7 @@ export default function ClientsPage() {
         onEdit={handleEdit}
         onDelete={handleDelete}
         isLoading={isLoading}
+        onBulkDeleted={fetchClients}
       />
 
       {/* Modals */}

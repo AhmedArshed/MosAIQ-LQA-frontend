@@ -18,7 +18,8 @@ import {
   Pencil,
   Trash2
 } from "lucide-react"
-import { Client, getClient, getClientUsers, createClientUser, ClientUser, updateClientUser, deleteClientUser, resendClientUserInvitation } from "@/services/clientService"
+import { Client, getClient, getClientUsers, createClientUser, ClientUser, updateClientUser, deleteClientUser, resendClientUserInvitation, bulkDeleteClientUsers } from "@/services/clientService"
+import { ConfirmationModal } from "@/components/clients/confirmation-modal"
 import { getClientProjects } from "@/services/projectService"
 import { toast } from 'sonner'
 import { DataTable } from "@/components/projects/enhanced-table/data-table"
@@ -51,6 +52,10 @@ export default function ClientDashboard() {
   const [totalItems, setTotalItems] = useState<number>(0)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [confirmBulkOpen, setConfirmBulkOpen] = useState(false)
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<ClientUser | null>(null)
+  const [pendingBulkIds, setPendingBulkIds] = useState<number[]>([])
 
   const clientColumns = useMemo(() => {
     return (baseProjectColumns as any[]).filter((c: any) => c.accessorKey !== 'client.name')
@@ -122,7 +127,12 @@ export default function ClientDashboard() {
       await fetchClientUsers()
       toast.success("User added successfully")
     } catch (error: any) {
-      toast.error(error?.message || "Failed to add user")
+      const details = error?.details || error?.response?.data?.details || error?.payload?.details
+      const emailErrors = details?.email
+      const message = Array.isArray(emailErrors) && emailErrors.length > 0
+        ? emailErrors[0]
+        : (error?.message || "Failed to add user")
+      toast.error(message)
     } finally {
       setCreatingUser(false)
     }
@@ -368,12 +378,11 @@ export default function ClientDashboard() {
                 setEditUserOpen(true)
               }
             }}
-            onDelete={(userId) => {
+            onDelete={async (userId) => {
               const u = users.find(x => x.id === userId)
-              if (u) {
-                setSelectedUser(u)
-                setDeleteUserOpen(true)
-              }
+              if (!u) return
+              setPendingDeleteUser(u)
+              setConfirmDeleteOpen(true)
             }}
             isLoading={usersLoading}
             showRoleColumn={false}
@@ -386,28 +395,54 @@ export default function ClientDashboard() {
                 toast.error(e?.message || 'Failed to resend email')
               }
             }}
+            borderless
+            suppressInternalModals
+            onBulkDeleteRequest={async (ids: number[]) => {
+              if (ids.length === 0) return
+              setPendingBulkIds(ids)
+              setConfirmBulkOpen(true)
+            }}
           />
 
           {addUserOpen && (
-            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-              <div className="bg-white rounded-[14px] border border-gray-200 shadow p-4 w-full max-w-md">
+            <div
+              className="fixed inset-0 bg-black/30 flex items-center justify-center z-50"
+              onClick={() => {
+                if (!creatingUser) {
+                  setNewUserFullName("")
+                  setNewUserEmail("")
+                  setAddUserOpen(false)
+                }
+              }}
+            >
+              <div
+                className="bg-white rounded-[14px] border border-gray-200 shadow p-4 w-full max-w-md"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">Add Client User</h3>
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-sm text-gray-700">Full name *</label>
-                    <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder="John Doe" className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (!creatingUser) handleCreateUser()
+                  }}
+                >
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-sm text-gray-700">Full name *</label>
+                      <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder="Enter full name" className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
+                    </div>
+                    <div>
+                      <label className="text-sm text-gray-700">Email Address *</label>
+                      <Input value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="Enter email address" className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
+                    </div>
                   </div>
-                  <div>
-                    <label className="text-sm text-gray-700">Email Address *</label>
-                    <Input value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="user@example.com" className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
+                  <div className="flex items-center justify-end gap-2 mt-4">
+                    <Button type="button" variant="outline" onClick={() => { setNewUserFullName(""); setNewUserEmail(""); setAddUserOpen(false) }} className="h-8">Cancel</Button>
+                    <Button type="submit" disabled={!newUserEmail || !newUserFullName || creatingUser} className="h-8 bg-[#00ab7d] hover:bg-[#00ab7d]/90">
+                      {creatingUser ? 'Adding...' : 'Add User'}
+                    </Button>
                   </div>
-                </div>
-                <div className="flex items-center justify-end gap-2 mt-4">
-                  <Button variant="outline" onClick={() => { setNewUserFullName(""); setNewUserEmail(""); setAddUserOpen(false) }} className="h-8">Cancel</Button>
-                  <Button onClick={handleCreateUser} disabled={!newUserEmail || !newUserFullName || creatingUser} className="h-8 bg-[#00ab7d] hover:bg-[#00ab7d]/90">
-                    {creatingUser ? 'Adding...' : 'Add User'}
-                  </Button>
-                </div>
+                </form>
               </div>
             </div>
           )}
@@ -436,20 +471,7 @@ export default function ClientDashboard() {
             </div>
           )}
 
-          {deleteUserOpen && selectedUser && (
-            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-              <div className="bg-white rounded-lg shadow-lg p-4 w-full max-w-sm">
-                <h3 className="text-lg font-semibold text-gray-900 mb-3">Delete Client User</h3>
-                <p className="text-sm text-gray-700">Are you sure you want to delete <span className="font-medium">{selectedUser.email}</span>?</p>
-                <div className="flex items-center justify-end gap-2 mt-4">
-                  <Button variant="outline" onClick={() => setDeleteUserOpen(false)} className="h-8">Cancel</Button>
-                  <Button onClick={handleDeleteUser} disabled={creatingUser} className="h-8 bg-red-600 hover:bg-red-700 text-white">
-                    {creatingUser ? 'Deleting...' : 'Delete'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
+          {/* Removed internal delete modal to avoid double modal experience; handled via confirm dialog */}
         </TabsContent>
 
         <TabsContent value="projects" className="space-y-4">
@@ -471,11 +493,61 @@ export default function ClientDashboard() {
                   setPage(newPage)
                   setPageSize(newPageSize)
                 }}
+                borderless
               />
             </div>
           )}
         </TabsContent>
       </Tabs>
+      {/* Delete single user confirmation */}
+      <ConfirmationModal
+        isOpen={confirmDeleteOpen}
+        onClose={() => { setConfirmDeleteOpen(false); setPendingDeleteUser(null) }}
+        onConfirm={async () => {
+          if (!pendingDeleteUser) return
+          try {
+            await deleteClientUser(pendingDeleteUser.id)
+            toast.success('User deleted successfully')
+            await fetchClientUsers()
+          } catch (e: any) {
+            toast.error(e?.message || 'Failed to delete user')
+          } finally {
+            setConfirmDeleteOpen(false)
+            setPendingDeleteUser(null)
+          }
+        }}
+        title="Delete Client User"
+        message={`Are you sure you want to delete "${pendingDeleteUser?.email || ''}"? This action cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
+      />
+
+      {/* Delete bulk users confirmation */}
+      <ConfirmationModal
+        isOpen={confirmBulkOpen}
+        onClose={() => { setConfirmBulkOpen(false); setPendingBulkIds([]) }}
+        onConfirm={async () => {
+          if (pendingBulkIds.length === 0) return
+          try {
+            const res = await bulkDeleteClientUsers(pendingBulkIds)
+            if (res.success) {
+              toast.success('Selected users deleted successfully')
+              await fetchClientUsers()
+            } else {
+              toast.error(res.message || 'Failed to delete selected users')
+            }
+          } catch (e: any) {
+            toast.error(e?.message || 'Failed to delete selected users')
+          } finally {
+            setConfirmBulkOpen(false)
+            setPendingBulkIds([])
+          }
+        }}
+        title="Delete Selected Users"
+        message={`Are you sure you want to delete ${pendingBulkIds.length} selected user${pendingBulkIds.length > 1 ? 's' : ''}? This action cannot be undone.`}
+        confirmText="Delete All"
+        variant="danger"
+      />
         </div>
       </main>
     </div>

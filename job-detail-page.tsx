@@ -29,7 +29,7 @@ import {
 } from "lucide-react"
 import { Download } from "lucide-react"
 import { useEffect } from "react"
-import { getJobFileDetails, getJobsCurrentStatus, downloadJobFile, getProcessingStatistics, downloadScorecard, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage, getJobAssignment, updateJobAssignment } from '@/services/jobService'
+import { getJobFileDetails, getJobsCurrentStatus, downloadJobFile, getProcessingStatistics, downloadScorecard, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage, getJobAssignment, updateJobAssignment, getJobProjectInfo } from '@/services/jobService'
 import { getUsers } from '@/services/userService'
 import { useAppSelector } from '@/store/hooks'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -64,6 +64,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const [reassignExpanded, setReassignExpanded] = useState(false)
   const [userOptions, setUserOptions] = useState<Array<{ id: number; name: string }>>([])
   const [isUsersLoading, setIsUsersLoading] = useState(false)
+  const [projectBreadcrumb, setProjectBreadcrumb] = useState<{ id?: number; name?: string } | null>(null)
 
   const jobDetails = {
     ...job,
@@ -123,6 +124,20 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       status: "pending" as const,
     },
   }
+  // Fetch project info for breadcrumb
+  useEffect(() => {
+    let isCancelled = false
+    const loadProject = async () => {
+      try {
+        const info = await getJobProjectInfo(Number(job.id))
+        if (!isCancelled && info?.success) {
+          setProjectBreadcrumb({ id: info.project_id, name: info.project_name })
+        }
+      } catch {}
+    }
+    loadProject()
+    return () => { isCancelled = true }
+  }, [job.id])
 
   const stages = [
     {
@@ -352,8 +367,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
         <JobHeader 
           job={{ ...jobDetails, name: fileDetails?.job_name || jobDetails.name }} 
           onBack={onBack}
-          projectId={fileDetails?.project_id?.toString()}
-          projectName={fileDetails?.project_name}
+          projectId={(projectBreadcrumb?.id ?? fileDetails?.project_id)?.toString()}
+          projectName={projectBreadcrumb?.name || fileDetails?.project_name}
         />
 
         <main className="flex-1 p-4 overflow-auto">

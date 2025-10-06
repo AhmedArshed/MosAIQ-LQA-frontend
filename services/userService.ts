@@ -56,6 +56,17 @@ export async function deleteUser(userId: number): Promise<void> {
   return apiRequest(`/users/delete/${userId}/`, 'DELETE')
 }
 
+// Delete user (alias) for /users/delete/{user_id}/ if different
+export async function deleteUserById(userId: number): Promise<{ success: boolean; message?: string }> {
+  try {
+    const res = await apiRequest(`/users/delete/${userId}/`, 'DELETE') as any
+    return { success: true, message: res?.message || 'User deleted successfully' }
+  } catch (error: any) {
+    const message = error?.message || error?.payload?.detail || 'Failed to delete user'
+    return { success: false, message }
+  }
+}
+
 export async function createManagerUser(userData: ManagerUserPayload): Promise<ManagerUserCreateResponse> {
   return apiRequest('/users/register/', 'POST', userData)
 }
@@ -70,4 +81,24 @@ export async function createVendorUser(userData: VendorUserPayload): Promise<Ven
 
 export async function resendInvitation(userId: number): Promise<{ status: string; message?: string }> {
   return apiRequest('/users/resend-invitation/', 'POST', { user_id: userId })
+}
+
+// Bulk delete users via DELETE /users/bulk-delete/
+export interface BulkDeleteUsersResponse {
+  success: boolean
+  message?: string
+  data?: {
+    deleted?: number[]
+    failed?: Array<{ id: number; error: string }>
+  } | any
+}
+
+export async function bulkDeleteUsers(userIds: number[]): Promise<BulkDeleteUsersResponse> {
+  try {
+    const res = await apiRequest('/users/bulk-delete/', 'DELETE', { user_ids: userIds }) as any
+    return { success: true, data: res, message: res?.message || 'Users deleted successfully' }
+  } catch (error: any) {
+    const message = error?.message || error?.payload?.detail || 'Failed to bulk delete users'
+    return { success: false, message }
+  }
 }
