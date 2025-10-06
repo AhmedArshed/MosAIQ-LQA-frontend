@@ -122,6 +122,26 @@ export async function deleteClient(id: number): Promise<void> {
   return apiRequest(`/clients/${id}/`, 'DELETE')
 }
 
+// Bulk delete clients
+export interface BulkDeleteClientsResponse {
+  success: boolean
+  message?: string
+  data?: {
+    deleted?: number[]
+    failed?: Array<{ id: number; error: string }>
+  } | any
+}
+
+export async function bulkDeleteClients(clientIds: number[]): Promise<BulkDeleteClientsResponse> {
+  try {
+    const res = await apiRequest('/clients/bulk-delete/', 'DELETE', { client_ids: clientIds }) as any
+    return { success: true, data: res, message: res?.message || 'Clients deleted successfully' }
+  } catch (error: any) {
+    const message = error?.message || error?.payload?.detail || 'Failed to bulk delete clients'
+    return { success: false, message }
+  }
+}
+
 // Get users for a specific client
 export async function getClientUsers(clientId: number): Promise<ClientUsersListResponse> {
   return apiRequest(`/clients/${clientId}/users/`, 'GET')
@@ -145,6 +165,27 @@ export async function updateClientUser(customerUserId: number, payload: UpdateCl
 // Delete a client user
 export async function deleteClientUser(customerUserId: number): Promise<void> {
   return apiRequest(`/clients/users/delete/${customerUserId}/`, 'DELETE')
+}
+
+// Bulk delete client users
+export interface BulkDeleteClientUsersResponse {
+  success: boolean
+  message?: string
+  data?: {
+    deleted?: number[]
+    failed?: Array<{ id: number; error: string }>
+  } | any
+}
+
+export async function bulkDeleteClientUsers(userIds: number[]): Promise<BulkDeleteClientUsersResponse> {
+  try {
+    // Backend expects `customer_user_ids` per error message
+    const res = await apiRequest('/clients/users/bulk-delete/', 'DELETE', { customer_user_ids: userIds }) as any
+    return { success: true, data: res, message: res?.message || 'Client users deleted successfully' }
+  } catch (error: any) {
+    const message = error?.message || error?.payload?.detail || 'Failed to bulk delete client users'
+    return { success: false, message }
+  }
 }
 
 export async function resendClientUserInvitation(customerUserId: number): Promise<{ status: string; message?: string }> {

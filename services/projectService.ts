@@ -262,6 +262,34 @@ export async function deleteProject(projectId: number): Promise<DeleteProjectRes
   }
 }
 
+// Bulk Delete Projects API
+export interface BulkDeleteProjectsResponse {
+  success: boolean
+  message?: string
+  data?: {
+    deleted?: number[]
+    failed?: Array<{ id: number; error: string }>
+  } | any
+}
+
+export async function bulkDeleteProjects(projectIds: number[]): Promise<BulkDeleteProjectsResponse> {
+  try {
+    const response = await apiRequest('/projects/bulk-delete/', 'POST', { project_ids: projectIds }) as any
+    return {
+      success: true,
+      data: response,
+      message: response?.message || 'Projects deleted successfully'
+    }
+  } catch (error: any) {
+    let message = 'Failed to bulk delete projects'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
 
 // Update Project API
 export interface UpdateProjectPayload {

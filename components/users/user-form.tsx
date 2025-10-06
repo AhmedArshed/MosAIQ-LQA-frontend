@@ -214,6 +214,16 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
       if (error && typeof error === 'object') {
         const errorObj = error as any
         
+        // Handle the explicit validation format: { error: 'Validation failed', details: { email: [...] } }
+        if ((errorObj?.details || errorObj?.response?.data?.details) && !errorObj?.payload) {
+          const details = errorObj.details || errorObj.response?.data?.details
+          if (details?.email && Array.isArray(details.email)) {
+            const emailError = details.email[0]
+            userFriendlyMessage = emailError
+            setEmailError(emailError)
+          }
+        }
+
         // Handle the new API response format
         if (errorObj?.payload?.error) {
           const errorDetails = errorObj.payload.error.details
@@ -273,6 +283,8 @@ export function UserForm({ isOpen, onClose, onSubmit, user }: UserFormProps) {
       }
       
       setSubmitError(userFriendlyMessage)
+      // Also show as toast for consistency with other flows
+      toast.error(userFriendlyMessage)
     } finally {
       setIsSubmitting(false)
     }

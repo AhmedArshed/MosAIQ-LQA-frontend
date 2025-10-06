@@ -73,6 +73,9 @@ interface UsersTableProps {
   showRoleColumn?: boolean
   showFiltersToggle?: boolean
   onResendInvite?: (userId: number) => Promise<void> | void
+  suppressInternalModals?: boolean
+  onBulkDeleteRequest?: (userIds: number[]) => void
+  borderless?: boolean
 }
 
 const getLanguageName = (code: string) => {
@@ -141,7 +144,7 @@ const getRoleLabel = (role?: string) => {
   }
 }
 
-export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRoleColumn = true, showFiltersToggle = true, onResendInvite }: UsersTableProps) {
+export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRoleColumn = true, showFiltersToggle = true, onResendInvite, suppressInternalModals = false, onBulkDeleteRequest, borderless = false }: UsersTableProps) {
   const { toast } = useToast()
   const [showFilters, setShowFilters] = useState(false)
   const [rowSelection, setRowSelection] = useState<{ [key: number]: boolean }>({})
@@ -193,11 +196,20 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
 
   const handleDelete = (user: User) => {
     setSelectedUser(user)
-    setDeleteModalOpen(true)
+    if (suppressInternalModals) {
+      onDelete(user.id)
+    } else {
+      setDeleteModalOpen(true)
+    }
   }
 
   const handleBulkDelete = () => {
-    setBulkDeleteModalOpen(true)
+    if (suppressInternalModals) {
+      const selectedUserIds = selectedRows.map(index => filteredUsers[parseInt(index)].id)
+      onBulkDeleteRequest && onBulkDeleteRequest(selectedUserIds)
+    } else {
+      setBulkDeleteModalOpen(true)
+    }
   }
 
   const clearAllFilters = () => {
@@ -215,7 +227,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
 
   return (
     <TooltipProvider>
-      <div className="bg-white border-l border-r border-gray-100 shadow-sm overflow-hidden">
+      <div className={`bg-white ${borderless ? '' : 'border-l border-r border-gray-100'} shadow-sm overflow-hidden`}>
       {/* Bulk Actions Toolbar */}
       {hasSelectedRows && (
         <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
@@ -226,7 +238,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
             variant="outline"
             size="sm"
             onClick={handleBulkDelete}
-            className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+            className="gap-2 bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800 hover:border-red-300"
           >
             <TrashIcon className="h-4 w-4 text-red-500" />
             Delete Selected
@@ -605,36 +617,40 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
       </div>
 
       {/* Modals */}
-      <ConfirmationModal
-        isOpen={deleteModalOpen}
-        onClose={() => setDeleteModalOpen(false)}
-        onConfirm={() => {
-          if (selectedUser) {
-            onDelete(selectedUser.id)
-            setDeleteModalOpen(false)
-            setSelectedUser(null)
-          }
-        }}
-        title="Delete User"
-        message={`Are you sure you want to delete "${selectedUser?.display_name || `${selectedUser?.first_name} ${selectedUser?.last_name}`.trim()}"? This action cannot be undone.`}
-        confirmText="Delete"
-        variant="danger"
-      />
+      {!suppressInternalModals && (
+        <>
+          <ConfirmationModal
+            isOpen={deleteModalOpen}
+            onClose={() => setDeleteModalOpen(false)}
+            onConfirm={() => {
+              if (selectedUser) {
+                onDelete(selectedUser.id)
+                setDeleteModalOpen(false)
+                setSelectedUser(null)
+              }
+            }}
+            title="Delete User"
+            message={`Are you sure you want to delete "${selectedUser?.display_name || `${selectedUser?.first_name} ${selectedUser?.last_name}`.trim()}"? This action cannot be undone.`}
+            confirmText="Delete"
+            variant="danger"
+          />
 
-      <ConfirmationModal
-        isOpen={bulkDeleteModalOpen}
-        onClose={() => setBulkDeleteModalOpen(false)}
-        onConfirm={() => {
-          const selectedUserIds = selectedRows.map(index => filteredUsers[parseInt(index)].id)
-          selectedUserIds.forEach(userId => onDelete(userId))
-          setBulkDeleteModalOpen(false)
-          setRowSelection({})
-        }}
-        title="Delete Selected Users"
-        message={`Are you sure you want to delete ${selectedRows.length} selected user${selectedRows.length > 1 ? 's' : ''}? This action cannot be undone.`}
-        confirmText="Delete All"
-        variant="danger"
-      />
+          <ConfirmationModal
+            isOpen={bulkDeleteModalOpen}
+            onClose={() => setBulkDeleteModalOpen(false)}
+            onConfirm={() => {
+              const selectedUserIds = selectedRows.map(index => filteredUsers[parseInt(index)].id)
+              selectedUserIds.forEach(userId => onDelete(userId))
+              setBulkDeleteModalOpen(false)
+              setRowSelection({})
+            }}
+            title="Delete Selected Users"
+            message={`Are you sure you want to delete ${selectedRows.length} selected user${selectedRows.length > 1 ? 's' : ''}? This action cannot be undone.`}
+            confirmText="Delete All"
+            variant="danger"
+          />
+        </>
+      )}
       </div>
     </TooltipProvider>
   )

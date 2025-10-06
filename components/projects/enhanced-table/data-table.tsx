@@ -37,6 +37,7 @@ interface DataTableProps<TData, TValue> {
   emptyMessage?: string
   selectable?: boolean
   isLoading?: boolean
+  borderless?: boolean
 }
 
 export function DataTable<TData, TValue>({
@@ -52,6 +53,7 @@ export function DataTable<TData, TValue>({
   emptyMessage = 'No results found',
   selectable = true,
   isLoading = false,
+  borderless = false,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
@@ -182,7 +184,7 @@ export function DataTable<TData, TValue>({
   }
 
   return (
-    <div className="border-l border-r border-gray-100 bg-white text-card-foreground shadow-sm overflow-hidden">
+    <div className={`${borderless ? '' : 'border-l border-r border-gray-100'} bg-white text-card-foreground shadow-sm overflow-hidden`}>
       {/* Bulk Actions Toolbar */}
       {selectable && hasSelectedRows && (
         <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
@@ -193,7 +195,7 @@ export function DataTable<TData, TValue>({
             variant="outline"
             size="sm"
             onClick={handleBulkDelete}
-            className="gap-2 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 hover:border-red-300"
+            className="gap-2 bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800 hover:border-red-300"
           >
             <Trash2 className="h-4 w-4" />
             Delete Selected
@@ -252,7 +254,7 @@ export function DataTable<TData, TValue>({
             {table.getHeaderGroups().map((headerGroup) => (
               <React.Fragment key={headerGroup.id}>
                 {/* Column Headers */}
-                <tr className="border-b border-gray-100 bg-white">
+                <tr className={`${borderless ? '' : 'border-b border-gray-100'} bg-white`}>
                   {selectable && (
                     <th className="w-[40px] px-4 py-2">
                       <div className="flex items-center">
@@ -348,7 +350,7 @@ export function DataTable<TData, TValue>({
                 </tr>
                 {/* Filter Row */}
                 {showFilters && (
-                  <tr key={`${headerGroup.id}-filters`} className="border-b border-gray-100 bg-white animate-in slide-in-from-top-2 duration-300 ease-out">
+                  <tr key={`${headerGroup.id}-filters`} className={`${borderless ? '' : 'border-b border-gray-100'} bg-white animate-in slide-in-from-top-2 duration-300 ease-out`}>
                     {selectable && <th className="w-[40px] px-4 py-2"></th>}
                     {headerGroup.headers.map((header) => (
                       <th key={header.id} className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
