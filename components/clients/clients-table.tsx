@@ -349,7 +349,11 @@ export function ClientsTable({ clients, onEdit, onDelete, isLoading = false, onB
                 )}
             </thead>
             <tbody>
-                {paginatedClients.map((client, index) => (
+                {paginatedClients.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-sm text-gray-500 text-center">No results found</td>
+                  </tr>
+                ) : paginatedClients.map((client, index) => (
                   <tr key={client.id} className={`border-b border-gray-50 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                     <td className="w-[40px] px-4 py-3">
                       <div className="flex items-center">

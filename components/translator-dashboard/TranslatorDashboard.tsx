@@ -273,7 +273,7 @@ export default function TranslatorDashboard() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-medium border border-emerald-200">
+                <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-medium">
                   Linguist
                 </span>
                 
@@ -475,7 +475,7 @@ export default function TranslatorDashboard() {
               <p className="text-sm text-gray-600 mt-1">Manage available and completed jobs at a glance</p>
             </div>
             <div className="flex items-center gap-3">
-              <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-medium border border-emerald-200">
+              <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-medium">
                 Linguist
               </span>
               
@@ -592,7 +592,7 @@ export default function TranslatorDashboard() {
 
                   {/* Language Direction */}
                   <div className="flex items-center gap-2 mb-3">
-                    <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
+                    <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium">
                       {job.source_language} → {job.target_language}
                     </span>
                   </div>

@@ -444,6 +444,12 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
                   </td>
                 </tr>
               ))
+            ) : paginatedUsers.length === 0 ? (
+              <tr>
+                <td colSpan={showRoleColumn ? 5 : 4} className="px-4 py-8 text-sm text-gray-500 text-center">
+                  No results found
+                </td>
+              </tr>
             ) : paginatedUsers.map((user, index) => (
                 <tr key={user.id} className={`border-b border-gray-50 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                   <td className="w-[40px] px-4 py-3">

@@ -26,6 +26,7 @@ export type Job = {
   status: "pending" | "in-progress" | "review" | "completed" | "on-hold"
   progress: number
   created_at?: string
+  created_by?: string
 }
 
 export const jobColumns: ColumnDef<Job>[] = [
@@ -35,15 +36,25 @@ export const jobColumns: ColumnDef<Job>[] = [
     cell: ({ row }) => {
       const job = row.original
       return (
-        <div className="flex items-center gap-2">
-          <FileText className="w-3 h-3 text-[#35b083] flex-shrink-0" />
-          <Link
-            href={`/jobs/${job.id}`}
-            className="text-[#35b083] text-sm hover:underline text-left"
-          >
-            {job.name}
-          </Link>
-        </div>
+        <Link
+          href={`/jobs/${job.id}`}
+          className="text-[#35b083] text-sm hover:underline text-left"
+        >
+          {job.name}
+        </Link>
+      )
+    },
+    filterFn: 'includesString',
+  },
+  {
+    accessorKey: 'created_by',
+    header: 'Created By',
+    cell: ({ row }) => {
+      const job = row.original
+      return (
+        <span className="text-gray-900 text-sm">
+          {job.created_by || 'N/A'}
+        </span>
       )
     },
     filterFn: 'includesString',
@@ -54,10 +65,7 @@ export const jobColumns: ColumnDef<Job>[] = [
     cell: ({ row }) => {
       const job = row.original
       return (
-        <div className="flex items-center gap-2">
-          <Globe className="w-3 h-3 text-gray-400 flex-shrink-0" />
-          <span className="text-gray-600 text-sm">{job.language}</span>
-        </div>
+        <span className="text-gray-600 text-sm">{job.language}</span>
       )
     },
     filterFn: 'includesString',

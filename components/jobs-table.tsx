@@ -80,6 +80,7 @@ interface Job {
   overall_status?: string
   current_stage?: string
   current_stage_status?: string
+  created_by?: string
 }
 
 interface PaginationInfo {
@@ -235,6 +236,10 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
             return job.language?.toLowerCase().includes(filter.value.toLowerCase());
           case 'stages':
             return job.current_stage?.toLowerCase().includes(filter.value.toLowerCase());
+          case 'name':
+            return job.name?.toLowerCase().includes(filter.value.toLowerCase());
+          case 'created_by':
+            return job.created_by?.toLowerCase().includes(filter.value.toLowerCase());
           default:
             return true;
         }
@@ -333,6 +338,10 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
           return job.language?.toLowerCase().includes(filter.value.toLowerCase());
         case 'stages':
           return job.stages.some((stage: any) => stage.name === filter.value);
+        case 'name':
+          return job.name?.toLowerCase().includes(filter.value.toLowerCase());
+        case 'created_by':
+          return job.created_by?.toLowerCase().includes(filter.value.toLowerCase());
         default:
           return true;
       }
@@ -342,7 +351,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   // Accept pagination and handlers from props
   return (
     <>
-      <Card className="bg-white border-l border-r border-gray-100 shadow-sm">
+      <Card className="bg-white">
         <CardContent className="p-0">
           {/* Bulk Actions Toolbar */}
           {hasSelectedRows && (
@@ -459,7 +468,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
           )}
 
           <div className="overflow-x-auto pb-20 relative z-10">
-            <table className="w-full h-[calc(100vh-800px)]">
+            <table className="w-full">
               <thead className="sticky top-0 z-20">
                 {(() => {
                   const headerGroup = {
@@ -549,6 +558,11 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         </th>
                         <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                           <div className="flex items-center justify-between">
+                            <div>Created By</div>
+                          </div>
+                        </th>
+                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
+                          <div className="flex items-center justify-between">
                             <div>Language</div>
                           </div>
                         </th>
@@ -592,6 +606,21 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                                   setColumnFilters((prev: any[]) => [...prev.filter((f: any) => f.id !== 'name'), { id: 'name', value }]);
                                 } else {
                                   setColumnFilters((prev: any[]) => prev.filter((f: any) => f.id !== 'name'));
+                                }
+                              }}
+                            />
+                          </th>
+                          <th className="px-4 py-2">
+                            <input
+                              type="text"
+                              className="border rounded px-2 py-1 text-xs w-full"
+                              placeholder="Filter by creator..."
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value) {
+                                  setColumnFilters((prev: any[]) => [...prev.filter((f: any) => f.id !== 'created_by'), { id: 'created_by', value }]);
+                                } else {
+                                  setColumnFilters((prev: any[]) => prev.filter((f: any) => f.id !== 'created_by'));
                                 }
                               }}
                             />
@@ -670,6 +699,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         </div>
                       </td>
                       <td className="px-3 py-2">
+                        <Skeleton className="h-4 w-24" />
+                      </td>
+                      <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           <Skeleton className="h-3 w-3 rounded" />
                           <Skeleton className="h-4 w-24" />
@@ -695,7 +727,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                   ))
                 ) : filteredJobs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-12 text-center">
+                    <td colSpan={7} className="px-4 py-12 text-center">
                       <div className="flex flex-col items-center justify-center space-y-3">
                         <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
                           <FileText className="w-8 h-8 text-gray-400" />
@@ -765,6 +797,11 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         <Link href={`/jobs/${job.id}`} className="text-[#00ab7d] text-sm hover:underline text-left">
                           {job.name}
                         </Link>
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className="text-gray-900 text-sm">
+                          {job.created_by || 'N/A'}
+                        </span>
                       </td>
                       <td className="px-3 py-2">
                         <TooltipProvider>

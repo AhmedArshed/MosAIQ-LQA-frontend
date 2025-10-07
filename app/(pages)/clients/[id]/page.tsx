@@ -18,7 +18,7 @@ import {
   Pencil,
   Trash2
 } from "lucide-react"
-import { Client, getClient, getClientUsers, createClientUser, ClientUser, updateClientUser, deleteClientUser, resendClientUserInvitation, bulkDeleteClientUsers } from "@/services/clientService"
+import { Client, getClient, getClientUsers, createClientUser, ClientUser, updateClientUser, deleteClientUser, resendClientUserInvitation, bulkDeleteClientUsers, updateClient, UpdateClientPayload } from "@/services/clientService"
 import { ConfirmationModal } from "@/components/clients/confirmation-modal"
 import { getClientProjects } from "@/services/projectService"
 import { toast } from 'sonner'
@@ -26,6 +26,7 @@ import { DataTable } from "@/components/projects/enhanced-table/data-table"
 import { columns as baseProjectColumns } from "@/components/projects/enhanced-table/columns"
 import { UsersTable } from "@/components/users/users-table"
 import { ClientHeader } from "@/components/client-header"
+import { EditClientModal } from "@/components/clients/edit-client-modal"
 import { ClientDate } from "@/components/ClientDate"
 import type { User as AppUser } from "@/types/user.types"
 
@@ -52,6 +53,7 @@ export default function ClientDashboard() {
   const [totalItems, setTotalItems] = useState<number>(0)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const [editClientOpen, setEditClientOpen] = useState(false)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false)
   const [pendingDeleteUser, setPendingDeleteUser] = useState<ClientUser | null>(null)
@@ -242,6 +244,7 @@ export default function ClientDashboard() {
           setNewUserEmail("")
           setAddUserOpen(true)
         }}
+        onEdit={() => setEditClientOpen(true)}
       />
       
       <main className="flex-1 p-4 overflow-auto bg-white">
@@ -547,6 +550,25 @@ export default function ClientDashboard() {
         message={`Are you sure you want to delete ${pendingBulkIds.length} selected user${pendingBulkIds.length > 1 ? 's' : ''}? This action cannot be undone.`}
         confirmText="Delete All"
         variant="danger"
+      />
+
+      {/* Edit Client Modal */}
+      <EditClientModal
+        isOpen={editClientOpen}
+        onClose={() => setEditClientOpen(false)}
+        onSubmit={async (data: { name: string }) => {
+          if (!client) return
+          try {
+            const payload: UpdateClientPayload = { name: data.name }
+            await updateClient(client.id, payload)
+            toast.success('Client updated successfully')
+            await fetchClient()
+            setEditClientOpen(false)
+          } catch (e: any) {
+            toast.error(e?.message || 'Failed to update client')
+          }
+        }}
+        client={client as any}
       />
         </div>
       </main>
