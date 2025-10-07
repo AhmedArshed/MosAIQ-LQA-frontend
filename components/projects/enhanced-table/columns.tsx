@@ -27,6 +27,7 @@ export type Project = {
     code: string
   }>
   status: string
+  created_by?: string
 }
 
 export const columns: ColumnDef<Project>[] = [
@@ -42,6 +43,24 @@ export const columns: ColumnDef<Project>[] = [
         >
           {project.project_name}
         </Link>
+      )
+    },
+    filterFn: 'includesString',
+  },
+  {
+    accessorKey: 'created_by',
+    header: 'Created By',
+    cell: ({ row }) => {
+      const project = row.original
+      // Debug: Log the project data to see what's available
+      if (project.id === 1) { // Only log for first project to avoid spam
+        console.log('Project data in column:', project)
+        console.log('created_by value:', project.created_by)
+      }
+      return (
+        <span className="text-gray-900 text-sm">
+          {project.created_by || 'N/A'}
+        </span>
       )
     },
     filterFn: 'includesString',
@@ -118,7 +137,7 @@ export const columns: ColumnDef<Project>[] = [
       }
       return (
         <div className="flex items-center gap-1">
-          <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
+          <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium">
             {String(src).toUpperCase()} <span className="text-gray-400 mx-1">→</span> {tgts.length > 0 ? tgts.map(t => String(t.code).toUpperCase()).join(', ') : 'N/A'}
           </span>
         </div>

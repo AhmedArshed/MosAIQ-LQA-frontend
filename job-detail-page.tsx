@@ -369,6 +369,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
           onBack={onBack}
           projectId={(projectBreadcrumb?.id ?? fileDetails?.project_id)?.toString()}
           projectName={projectBreadcrumb?.name || fileDetails?.project_name}
+          isProjectLoading={!projectBreadcrumb && !fileDetails?.project_name}
         />
 
         <main className="flex-1 p-4 overflow-auto">
@@ -564,7 +565,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               </span>
                             )
                           })()}
-                      </div>
+                        </div>
                         {/* Progress bar */}
                         {(() => {
                           const status = (stage.status || '').toLowerCase().replace(/_/g, '-')
@@ -582,6 +583,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           )
                         })()}
                       </div>
+                      {/* Translator inline counts removed per request */}
 
                       {/* Assignment Status removed per request */}
 
@@ -963,6 +965,23 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                       <div className="bg-blue-50 p-2 rounded text-center">
                         <div className="text-sm font-bold text-blue-600">{statsData ? (statsData?.action_distribution?.edit ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
                         <div className="text-xs text-gray-600">Edited</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedStage.name === "Translator" && selectedStage.status === 'completed' && (
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="bg-gray-50 p-2 rounded text-center">
+                        <div className="text-sm font-bold text-gray-900">{statsData ? ((statsData?.action_distribution?.accept ?? 0) + (statsData?.action_distribution?.reject ?? 0)) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
+                        <div className="text-xs text-gray-600">Total Reviewed</div>
+                      </div>
+                      <div className="bg-green-50 p-2 rounded text-center">
+                        <div className="text-sm font-bold text-green-600">{statsData ? (statsData?.action_distribution?.accept ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
+                        <div className="text-xs text-gray-600">Accepted</div>
+                      </div>
+                      <div className="bg-red-50 p-2 rounded text-center">
+                        <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.action_distribution?.reject ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
+                        <div className="text-xs text-gray-600">Rejected</div>
                       </div>
                     </div>
                   )}

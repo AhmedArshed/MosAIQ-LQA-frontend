@@ -17,9 +17,10 @@ interface JobHeaderProps {
   onBack: () => void
   projectId?: string
   projectName?: string
+  isProjectLoading?: boolean
 }
 
-export function JobHeader({ job, onBack, projectId, projectName }: JobHeaderProps) {
+export function JobHeader({ job, onBack, projectId, projectName, isProjectLoading = false }: JobHeaderProps) {
   const router = useRouter()
 
   return (
@@ -41,29 +42,48 @@ export function JobHeader({ job, onBack, projectId, projectName }: JobHeaderProp
           
           {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-sm text-gray-500">
-            <div 
-              className="flex items-center gap-1 hover:text-gray-700 cursor-pointer transition-colors"
-              onClick={() => router.push('/projects')}
-            >
-              <FolderOpen className="w-3 h-3" />
-              <span>MosAIQ</span>
-            </div>
-            {projectName && projectId && (
-              <>
+            {isProjectLoading ? (
+              // Show full breadcrumb skeletons until project name loads
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  <span className="inline-block h-3 w-14 bg-gray-200 rounded animate-pulse" />
+                </div>
                 <ChevronRight className="w-3 h-3" />
+                <div className="flex items-center gap-1">
+                  <span className="inline-block h-3 w-24 bg-gray-200 rounded animate-pulse" />
+                </div>
+                <ChevronRight className="w-3 h-3" />
+                <div className="flex items-center gap-1">
+                  <span className="inline-block h-3 w-20 bg-gray-200 rounded animate-pulse" />
+                </div>
+              </div>
+            ) : (
+              <>
                 <div 
                   className="flex items-center gap-1 hover:text-gray-700 cursor-pointer transition-colors"
-                  onClick={() => router.push(`/projects/${projectId}`)}
+                  onClick={() => router.push('/projects')}
                 >
-                  <span>{projectName}</span>
+                  <FolderOpen className="w-3 h-3" />
+                  <span>MosAIQ</span>
+                </div>
+                {projectName && projectId && (
+                  <>
+                    <ChevronRight className="w-3 h-3" />
+                    <div 
+                      className="flex items-center gap-1 hover:text-gray-700 cursor-pointer transition-colors"
+                      onClick={() => router.push(`/projects/${projectId}`)}
+                    >
+                      <span>{projectName}</span>
+                    </div>
+                  </>
+                )}
+                <ChevronRight className="w-3 h-3" />
+                <div className="flex items-center gap-1 text-[#35b083]">
+                  <Briefcase className="w-3 h-3" />
+                  <span className="font-medium">{job.name}</span>
                 </div>
               </>
             )}
-            <ChevronRight className="w-3 h-3" />
-            <div className="flex items-center gap-1 text-[#35b083]">
-              <Briefcase className="w-3 h-3" />
-              <span className="font-medium">{job.name}</span>
-            </div>
           </div>
         </div>
       </div>

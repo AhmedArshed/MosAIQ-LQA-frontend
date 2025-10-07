@@ -33,6 +33,7 @@ export type Project = {
   status: string
   created_at: string
   updated_at: string
+  created_by?: string
 }
 
 export type ClientProjectsSummary = {

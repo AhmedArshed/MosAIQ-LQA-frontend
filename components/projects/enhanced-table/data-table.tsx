@@ -387,7 +387,7 @@ export function DataTable<TData, TValue>({
                   colSpan={table.getAllLeafColumns().length + (selectable ? 1 : 0)}
                   className="px-4 py-8 text-sm text-gray-500 text-center"
                 >
-                  {emptyMessage}
+                  No results found
                 </td>
               </tr>
             ) : table.getRowModel().rows.map((row) => (

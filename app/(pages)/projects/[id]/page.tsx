@@ -113,6 +113,7 @@ function ProjectDetails() {
     status: (job.status as "pending" | "in-progress" | "review" | "completed" | "on-hold"),
     overall_status: (job as any).overall_status,
     progress: job.progress ?? 0,
+    created_by: (job as any).created_by,
   })), [jobsRaw]);
 
   // Update jobs with status when jobs change (memoized)
@@ -146,6 +147,7 @@ function ProjectDetails() {
               current_stage: statusData.current_stage,
               current_stage_status: statusData.current_stage_status,
               progress: statusData.progress ?? (job.progress ?? 0),
+              created_by: (job as any).created_by,
             };
           }
           // Return original mapped job if no status data found
@@ -164,6 +166,7 @@ function ProjectDetails() {
             current_stage: (job as any).current_stage,
             current_stage_status: (job as any).current_stage_status,
             progress: job.progress ?? 0,
+            created_by: (job as any).created_by,
           };
         });
         setJobsWithStatus(updatedJobs);

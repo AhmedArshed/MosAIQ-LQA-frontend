@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Building2, ChevronRight, Plus } from "lucide-react"
+import { ArrowLeft, Building2, ChevronRight, Plus, Edit } from "lucide-react"
 import { useRouter } from 'next/navigation'
 
 interface ClientHeaderProps {
@@ -11,9 +11,10 @@ interface ClientHeaderProps {
   } | null
   onBack: () => void
   onAddUser?: () => void
+  onEdit?: () => void
 }
 
-export function ClientHeader({ client, onBack, onAddUser }: ClientHeaderProps) {
+export function ClientHeader({ client, onBack, onAddUser, onEdit }: ClientHeaderProps) {
   const router = useRouter()
 
   return (
@@ -51,6 +52,17 @@ export function ClientHeader({ client, onBack, onAddUser }: ClientHeaderProps) {
         </div>
 
         <div className="flex items-center gap-2">
+          {onEdit && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onEdit}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 border-gray-300 h-8 text-sm px-4 rounded-lg transition-colors duration-200 font-medium"
+            >
+              <Edit className="w-4 h-4" />
+              Edit Client
+            </Button>
+          )}
           <Button 
             className="inline-flex items-center justify-center bg-[#00ab7d] hover:bg-[#00ab7d]/90 text-white h-8 text-sm px-4 rounded-lg transition-colors duration-200 font-medium" 
             onClick={onAddUser}
