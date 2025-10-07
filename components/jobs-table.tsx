@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Avatar } from "@/components/ui/avatar"
 import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, User, Brain, Zap, Languages, UserCheck2, Gavel, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react"
 
 const EditIcon = (props: any) => {
@@ -799,9 +800,18 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         </Link>
                       </td>
                       <td className="px-3 py-2">
-                        <span className="text-gray-900 text-sm">
-                          {job.created_by || 'N/A'}
-                        </span>
+                        {job.created_by && job.created_by !== 'N/A' ? (
+                          <div className="flex items-center gap-2">
+                            <Avatar name={job.created_by} className="w-5 h-5 text-[11px]" />
+                            <span className="text-gray-900 text-sm">
+                              {job.created_by}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-gray-500 text-sm">
+                            N/A
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2">
                         <TooltipProvider>

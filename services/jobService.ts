@@ -32,7 +32,6 @@ export interface JobCurrentStatusResponse {
 export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrentStatusResponse> {
   try {
     const response = await apiRequest(`/jobs/${jobIds.join(',')}/current-status/`, 'GET') as any
-    console.log('Raw API response:', response)
     
     // Handle the actual API response structure
     let data: JobCurrentStatus[] = []
@@ -84,8 +83,6 @@ export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrent
       // Already normalized array
       data = response as JobCurrentStatus[]
     }
-    
-    console.log('Transformed data:', data)
     
     return {
       success: true,
@@ -334,13 +331,6 @@ export async function uploadTermBase(payload: TermBaseUploadPayload): Promise<an
   if (payload.custom_name) {
     formData.append('custom_name', payload.custom_name);
   }
-  console.log('Uploading term base with payload:', {
-    client_id: payload.client_id,
-    source_language_id: payload.source_language_id,
-    target_language_id: payload.target_language_id,
-    custom_name: payload.custom_name,
-    file_name: payload.file.name
-  });
   return apiRequest('/term-base/upload/', 'POST', formData);
 }
 
@@ -422,24 +412,12 @@ export async function uploadStyleGuide(payload: StyleGuideUploadPayload): Promis
   formData.append('source_language_id', payload.source_language_id.toString());
   formData.append('target_language_id', payload.target_language_id.toString());
   
-  console.log('Uploading style guide files:', {
-    client_id: payload.client_id,
-    source_language_id: payload.source_language_id,
-    target_language_id: payload.target_language_id,
-    file_count: payload.files.length,
-    file_names: payload.files.map(f => f.name)
-  });
   
   return apiRequest('/style-guide/upload/', 'POST', formData);
 }
 
 // Update Style Guide (Save Template)
 export async function updateStyleGuide(styleGuideId: number, payload: StyleGuideUpdatePayload): Promise<StyleGuideUpdateResponse> {
-  console.log('Updating style guide template:', {
-    style_guide_id: styleGuideId,
-    is_saved: payload.is_saved
-  });
-  
   return apiRequest(`/style-guide/update/${styleGuideId}/`, 'PUT', payload);
 }
 
@@ -497,7 +475,6 @@ export async function getAiModels(params: AiModelsParams): Promise<AiModelsRespo
     provider_name: params.provider_name,
   });
   
-  console.log('Fetching AI models for provider:', params.provider_name);
   
   return apiRequest(`/ai-providers/models/?${queryParams.toString()}`, 'GET');
 }
@@ -835,7 +812,6 @@ export interface MyCompletedJobsResponse {
 export async function getMyJobs(): Promise<MyJobsResponse> {
   try {
     const response = await apiRequest('/lqa/my-jobs/', 'GET') as any
-    console.log('My Jobs API response:', response)
 
     // If backend already returns partitioned lists, use them directly
     if (response?.available_jobs || response?.completed_jobs) {
@@ -845,15 +821,6 @@ export async function getMyJobs(): Promise<MyJobsResponse> {
         const normalizedStatus = (job.status || '').replace('-', '_') || 'in_progress'
         const jobStage = job.job_stage || job.stage || a0?.stage_name || a0?.stage || ''
         
-        // Debug logging for stage detection
-        if (!jobStage) {
-          console.log('Missing job_stage for job:', job.job_name, 'Available fields:', {
-            job_stage: job.job_stage,
-            stage: job.stage,
-            assignment_stage: a0?.stage_name || a0?.stage,
-            raw_job: job
-          })
-        }
         
         return {
           id: job.job_id ?? job.id,
@@ -891,15 +858,6 @@ export async function getMyJobs(): Promise<MyJobsResponse> {
       const normalizedStatus = (job.status || '').replace('-', '_') || 'in_progress'
       const jobStage = job.job_stage || job.stage || a0?.stage_name || a0?.stage || ''
       
-      // Debug logging for stage detection
-      if (!jobStage) {
-        console.log('Missing job_stage for job:', job.job_name, 'Available fields:', {
-          job_stage: job.job_stage,
-          stage: job.stage,
-          assignment_stage: a0?.stage_name || a0?.stage,
-          raw_job: job
-        })
-      }
       
       return {
         id: job.job_id ?? job.id,
@@ -946,22 +904,12 @@ export async function getMyJobs(): Promise<MyJobsResponse> {
 export async function getMyCompletedJobs(): Promise<MyCompletedJobsResponse> {
   try {
     const response = await apiRequest('/lqa/my-completed-jobs/', 'GET') as any
-    console.log('My Completed Jobs API response:', response)
 
     const normalize = (job: any): MyJob => {
       const a0 = Array.isArray(job.assignments) && job.assignments.length > 0 ? job.assignments[0] : null
       const normalizedStatus = (job.status || '').replace('-', '_') || 'completed'
       const jobStage = job.job_stage || job.stage || a0?.stage_name || a0?.stage || ''
       
-      // Debug logging for stage detection
-      if (!jobStage) {
-        console.log('Missing job_stage for completed job:', job.job_name, 'Available fields:', {
-          job_stage: job.job_stage,
-          stage: job.stage,
-          assignment_stage: a0?.stage_name || a0?.stage,
-          raw_job: job
-        })
-      }
       
       return {
         id: job.job_id ?? job.id,
@@ -1095,9 +1043,7 @@ export interface TranslatorResultsResponse {
 
 export async function getTranslatorResults(jobId: number): Promise<TranslatorResultsResponse> {
   try {
-    console.log('API Request: /lqa/translations/' + jobId + '/')
     const response = await apiRequest(`/lqa/translations/${jobId}/`, 'GET') as any;
-    console.log('Raw API response:', response)
     
     // Handle different possible response structures
     let data: { count: number; next: string | null; previous: string | null; results: TranslatorResult[] }
@@ -1121,8 +1067,6 @@ export async function getTranslatorResults(jobId: number): Promise<TranslatorRes
       data = { count: 0, next: null, previous: null, results: [] }
     }
     
-    console.log('Processed data:', data)
-    
     return {
       success: true,
       data: data
@@ -1145,9 +1089,7 @@ export interface TranslatorSegmentResponse {
 
 export async function getTranslatorSegment(jobId: number, segmentOrder: number): Promise<TranslatorSegmentResponse> {
   try {
-    console.log(`Making API request to: /lqa/translations/${jobId}/segment/${segmentOrder}/`)
     const response = await apiRequest(`/lqa/translations/${jobId}/segment/${segmentOrder}/`, 'GET') as any
-    console.log('Translator segment API response:', response)
     
     // Check if we have valid data
     if (!response) {
@@ -1172,7 +1114,6 @@ export async function getTranslatorSegment(jobId: number, segmentOrder: number):
 
     // Fallback 1: try filtered list by segment_order
     try {
-      console.log(`Fallback: fetching list filtered by segment_order=${segmentOrder}`)
       const filtered = await apiRequest(`/lqa/translations/${jobId}/?segment_order=${segmentOrder}`, 'GET') as any
       if (filtered?.results && Array.isArray(filtered.results) && filtered.results.length > 0) {
         const match = filtered.results.find((r: any) => r.segment_order === segmentOrder) || filtered.results[0]
@@ -1187,7 +1128,6 @@ export async function getTranslatorSegment(jobId: number, segmentOrder: number):
     // Fallback 2: compute page and fetch then find segment
     try {
       const page = Math.max(1, Math.ceil(segmentOrder / 20))
-      console.log(`Fallback: fetching page ${page} to find segment ${segmentOrder}`)
       const pageResp = await apiRequest(`/lqa/translations/${jobId}/?page=${page}`, 'GET') as any
       if (pageResp?.results && Array.isArray(pageResp.results)) {
         const match = pageResp.results.find((r: any) => r.segment_order === segmentOrder)
@@ -1219,7 +1159,6 @@ export async function getTranslatorSegment(jobId: number, segmentOrder: number):
     
     // Try fallbacks also on error
     try {
-      console.log(`Attempting fallback after error: filter by segment_order=${segmentOrder}`)
       const filtered = await apiRequest(`/lqa/translations/${jobId}/?segment_order=${segmentOrder}`, 'GET') as any
       if (filtered?.results && Array.isArray(filtered.results) && filtered.results.length > 0) {
         const match = filtered.results.find((r: any) => r.segment_order === segmentOrder) || filtered.results[0]
@@ -1231,7 +1170,6 @@ export async function getTranslatorSegment(jobId: number, segmentOrder: number):
 
     try {
       const page = Math.max(1, Math.ceil(segmentOrder / 20))
-      console.log(`Attempting fallback after error: fetch page ${page}`)
       const pageResp = await apiRequest(`/lqa/translations/${jobId}/?page=${page}`, 'GET') as any
       if (pageResp?.results && Array.isArray(pageResp.results)) {
         const match = pageResp.results.find((r: any) => r.segment_order === segmentOrder)
@@ -1438,9 +1376,7 @@ export type ArbitratorResultsResponse = {
 
 export async function getArbitratorResults(jobId: number): Promise<ArbitratorResultsResponse> {
   try {
-    console.log('API Request: /lqa/arbitrator/' + jobId + '/')
     const response = await apiRequest(`/lqa/arbitrator/${jobId}/`, 'GET') as any
-    console.log('Raw API response:', response)
     
     // Handle different possible response structures
     let data: { count: number; next: string | null; previous: string | null; results: ArbitratorResult[] }
@@ -1455,8 +1391,6 @@ export async function getArbitratorResults(jobId: number): Promise<ArbitratorRes
       // Fallback
       data = { count: 0, next: null, previous: null, results: [] }
     }
-    
-    console.log('Processed data:', data)
     
     return {
       success: true,
@@ -1480,9 +1414,7 @@ export type ArbitratorSegmentResponse = {
 
 export async function getArbitratorSegment(jobId: number, segmentOrder: number): Promise<ArbitratorSegmentResponse> {
   try {
-    console.log(`Making API request to: /lqa/arbitrator/${jobId}/segment/${segmentOrder}/`)
     const response = await apiRequest(`/lqa/arbitrator/${jobId}/segment/${segmentOrder}/`, 'GET') as any
-    console.log('Arbitrator segment API response:', response)
     
     // Check if we have valid data
     if (!response) {
@@ -1533,9 +1465,7 @@ export type FileDataResponse = {
 
 export async function getFileData(jobId: number): Promise<FileDataResponse> {
   try {
-    console.log('API Request: /jobs/' + jobId + '/file-data/')
     const response = await apiRequest(`/jobs/${jobId}/file-data/`, 'GET') as any
-    console.log('Raw file data API response:', response)
     
     return {
       success: true,

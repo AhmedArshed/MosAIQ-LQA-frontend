@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { formatTimestamp } from '@/lib/utils'
 import { ActionButtons } from './action-buttons'
+import { Avatar } from '@/components/ui/avatar'
 
 export type Project = {
   id: number
@@ -52,15 +53,23 @@ export const columns: ColumnDef<Project>[] = [
     header: 'Created By',
     cell: ({ row }) => {
       const project = row.original
-      // Debug: Log the project data to see what's available
-      if (project.id === 1) { // Only log for first project to avoid spam
-        console.log('Project data in column:', project)
-        console.log('created_by value:', project.created_by)
+      const createdBy = project.created_by || (project as any).createdBy || (project as any).user?.display_name || (project as any).user?.full_name || 'N/A'
+      
+      if (createdBy === 'N/A') {
+        return (
+          <span className="text-gray-500 text-sm">
+            {createdBy}
+          </span>
+        )
       }
+      
       return (
-        <span className="text-gray-900 text-sm">
-          {project.created_by || 'N/A'}
-        </span>
+        <div className="flex items-center gap-2">
+          <Avatar name={createdBy} className="w-5 h-5 text-[11px]" />
+          <span className="text-gray-900 text-sm">
+            {createdBy}
+          </span>
+        </div>
       )
     },
     filterFn: 'includesString',

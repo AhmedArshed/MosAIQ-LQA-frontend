@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/progress-bar'
 import { StagePipeline } from '@/components/stage-pipeline'
 import { ActionButtons } from './action-buttons'
+import { Avatar } from '@/components/ui/avatar'
 
 interface StageData {
   name: string
@@ -51,10 +52,23 @@ export const jobColumns: ColumnDef<Job>[] = [
     header: 'Created By',
     cell: ({ row }) => {
       const job = row.original
+      const createdBy = job.created_by || 'N/A'
+      
+      if (createdBy === 'N/A') {
+        return (
+          <span className="text-gray-500 text-sm">
+            {createdBy}
+          </span>
+        )
+      }
+      
       return (
-        <span className="text-gray-900 text-sm">
-          {job.created_by || 'N/A'}
-        </span>
+        <div className="flex items-center gap-2">
+          <Avatar name={createdBy} className="w-5 h-5 text-[11px]" />
+          <span className="text-gray-900 text-sm">
+            {createdBy}
+          </span>
+        </div>
       )
     },
     filterFn: 'includesString',
@@ -77,7 +91,7 @@ export const jobColumns: ColumnDef<Job>[] = [
       const job = row.original
       return (
         <div className="flex items-center">
-          <StagePipeline stages={job.stages} />
+          <StagePipeline stages={job.stages} onStageClick={() => {}} />
         </div>
       )
     },
@@ -89,7 +103,7 @@ export const jobColumns: ColumnDef<Job>[] = [
       const job = row.original
       return (
         <div className="flex items-center gap-2">
-          <ProgressBar value={job.progress} className="w-20 h-2" />
+          <ProgressBar progress={job.progress} className="w-20 h-2" />
           <span className="text-xs text-gray-500">{job.progress}%</span>
         </div>
       )
