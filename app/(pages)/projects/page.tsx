@@ -60,13 +60,6 @@ function Dashboard() {
   const pagination = data?.pagination
   const totalCount = pagination?.total_items ?? projects.length
 
-  // Debug: Log the first project to see the data structure
-  useEffect(() => {
-    if (projects.length > 0) {
-      console.log('First project data structure:', projects[0])
-    }
-  }, [projects])
-
   if (isError) {
     return <div className="p-8 text-center text-red-500">Error loading projects.</div>
   }
