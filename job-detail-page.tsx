@@ -64,7 +64,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const [reassignExpanded, setReassignExpanded] = useState(false)
   const [userOptions, setUserOptions] = useState<Array<{ id: number; name: string }>>([])
   const [isUsersLoading, setIsUsersLoading] = useState(false)
-  const [projectBreadcrumb, setProjectBreadcrumb] = useState<{ id?: number; name?: string } | null>(null)
+  const [projectBreadcrumb, setProjectBreadcrumb] = useState<{ id?: number; name?: string; created_by?: string } | null>(null)
 
   const jobDetails = {
     ...job,
@@ -131,7 +131,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       try {
         const info = await getJobProjectInfo(Number(job.id))
         if (!isCancelled && info?.success) {
-          setProjectBreadcrumb({ id: info.project_id, name: info.project_name })
+          setProjectBreadcrumb({ id: info.project_id, name: info.project_name, created_by: info.created_by })
         }
       } catch {}
     }
@@ -374,8 +374,20 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
 
         <main className="flex-1 p-4 overflow-auto">
           <div className="max-w-7xl mx-auto space-y-4">
-            {/* Metadata cards (Language Pair, Segments, Words, Created At) */}
-            <div className="grid grid-cols-4 gap-3">
+            {/* Metadata cards (Created By, Language Pair, Segments, Words, Created At) */}
+            <div className="grid grid-cols-5 gap-3">
+              <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                <div className="flex items-start gap-3">
+                  <div className="h-7 w-7 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center">
+                    <Users className="w-3.5 h-3.5 text-blue-600" />
+                  </div>
+                  <div>
+                    <div className="text-lg font-semibold text-gray-900">{projectBreadcrumb?.created_by || (isMetaLoading ? '...' : '—')}</div>
+                    <div className="text-xs text-gray-500">Created By</div>
+                  </div>
+                </div>
+              </Card>
+
               <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
                 <div className="flex items-start gap-3">
                   <div className="h-7 w-7 rounded-full bg-purple-50 border border-purple-100 flex items-center justify-center">
@@ -504,31 +516,23 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="text-sm font-semibold text-gray-900">{stage.name}</div>
-                        {stage.name !== "AI Processing" && (stage.status || '').toLowerCase().replace(/_/g,'-') !== 'pending' && (
-                          <span
-                            role="button"
-                            aria-label={`Open ${stage.name} viewer`}
-                            tabIndex={0}
-                            className="h-7 w-7 flex items-center justify-center rounded-md transition-all duration-150 hover:text-[#2b7a66] hover:bg-gray-100 hover:shadow-sm"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
-                              const stageRoutes: { [key: string]: string } = {
-                                'ai-processing': `/review/${job.id}`,
-                                'reviewer-1': `/review/${job.id}`,
-                                'translator': `/translator/${job.id}`,
-                                'reviewer-2': `/reviewer2/${job.id}`,
-                                'adjudication': `/arbitrator/${job.id}`,
-                                'arbitrator': `/arbitrator/${job.id}`,
-                              }
-                              const route = stageRoutes[stageName] || `/review/${job.id}`
-                              if (typeof window !== 'undefined') {
-                                window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                              }
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault()
+                        {/* Eye icon - only show for current stage */}
+                        {(() => {
+                          // Determine if this is the current stage (in-progress or the active assignment stage)
+                          const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
+                          
+                          if (!isCurrentStage || stage.name === "AI Processing" || (stage.status || '').toLowerCase().replace(/_/g,'-') === 'pending') {
+                            return null
+                          }
+
+                          return (
+                            <span
+                              role="button"
+                              aria-label={`Open ${stage.name} viewer`}
+                              tabIndex={0}
+                              className="h-7 w-7 flex items-center justify-center rounded-md transition-all duration-150 hover:text-[#2b7a66] hover:bg-gray-100 hover:shadow-sm"
+                              onClick={(e) => {
+                                e.stopPropagation()
                                 const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
                                 const stageRoutes: { [key: string]: string } = {
                                   'ai-processing': `/review/${job.id}`,
@@ -542,12 +546,30 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                 if (typeof window !== 'undefined') {
                                   window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
                                 }
-                              }
-                            }}
-                          >
-                            <Eye className="w-4 h-4 text-gray-600" />
-                          </span>
-                        )}
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault()
+                                  const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
+                                  const stageRoutes: { [key: string]: string } = {
+                                    'ai-processing': `/review/${job.id}`,
+                                    'reviewer-1': `/review/${job.id}`,
+                                    'translator': `/translator/${job.id}`,
+                                    'reviewer-2': `/reviewer2/${job.id}`,
+                                    'adjudication': `/arbitrator/${job.id}`,
+                                    'arbitrator': `/arbitrator/${job.id}`,
+                                  }
+                                  const route = stageRoutes[stageName] || `/review/${job.id}`
+                                  if (typeof window !== 'undefined') {
+                                    window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                                  }
+                                }
+                              }}
+                            >
+                              <Eye className="w-4 h-4 text-gray-600" />
+                            </span>
+                          )
+                        })()}
                       </div>
                       <div className="mb-2">
                         <div className="flex items-center gap-2 text-xs text-gray-700">
@@ -590,30 +612,18 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                       {/* Action Required removed as requested */}
 
                       {/* Card footer actions */}
-                      <div className={`mt-4 flex items-center ${(() => {
-                        // AI Processing: no action buttons
-                        if (stage.name === 'AI Processing') {
-                          return 'justify-center'
-                        }
-                        // Hide submit button if stage status is completed
-                        if (stage.status === 'completed') {
-                          return 'justify-center'
-                        }
-                        return 'justify-between'
-                      })()}`}>
+                      <div className="mt-4 flex items-center justify-between">
                         {(() => {
-                          // AI Processing: no action buttons
-                          if (stage.name === 'AI Processing') {
+                          // Don't show complete button for AI Processing or if stage is completed
+                          if (stage.name === 'AI Processing' || (stage.status || '').toLowerCase() === 'completed') {
                             return null
                           }
 
-                          // Hide submit button if stage status is completed
-                          if (stage.status === 'completed') {
-                            return null
-                          }
-
-                          // Enable submit button for all other stages
-                          const canSubmit = true
+                          // Determine if this is the current stage (in-progress or the active assignment stage)
+                          const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
+                          
+                          // Enable only for current stage, disable for non-current stages
+                          const canSubmit = isCurrentStage
                           const baseCls = 'inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors border'
                           const enabledCls = 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                           const disabledCls = 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
@@ -621,10 +631,10 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           return (
                             <span
                               role="button"
-                              tabIndex={0}
+                              tabIndex={canSubmit ? 0 : -1}
                               aria-disabled={!canSubmit}
                               className={`${baseCls} ${canSubmit ? enabledCls : disabledCls}`}
-                              title={canSubmit ? '' : 'Stage not ready to submit yet'}
+                              title={!canSubmit ? 'Complete button is only available for the current stage' : ''}
                               onClick={(e) => {
                                 e.stopPropagation()
                                 if (!canSubmit) return
@@ -700,23 +710,41 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           )
                         })()}
 
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <span
-                              role="button"
-                              tabIndex={0}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault()
-                                }
-                              }}
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              Download
-                            </span>
-                          </DropdownMenuTrigger>
+                        {/* Download dropdown - show for all stages, enable only if completed */}
+                        {(() => {
+                          const isCompleted = (stage.status || '').toLowerCase() === 'completed'
+                          const disabledClass = !isCompleted 
+                            ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' 
+                            : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+
+                          return (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild disabled={!isCompleted}>
+                                <span
+                                  role="button"
+                                  tabIndex={isCompleted ? 0 : -1}
+                                  aria-disabled={!isCompleted}
+                                  className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors border ${disabledClass}`}
+                                  title={!isCompleted ? 'Download available after stage is completed' : ''}
+                                  onKeyDown={(e) => {
+                                    if (!isCompleted) return
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault()
+                                    }
+                                  }}
+                                  onClick={(e) => {
+                                    if (!isCompleted) {
+                                      e.preventDefault()
+                                      e.stopPropagation()
+                                      return
+                                    }
+                                    e.stopPropagation()
+                                  }}
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  Download
+                                </span>
+                              </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuItem
                               className="text-xs py-1.5 px-2 flex items-center gap-2"
@@ -759,15 +787,12 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                 'adjudication': 'arbitrator_results',
                               }
                               const resultType = keyMap[stage.name.toLowerCase()] || 'ai_results'
-                              // Disable scorecard download only for AI processing stage, enable for all others
-                              const disabled = stage.name.toLowerCase() === 'ai processing'
+                              
                               return (
                                 <DropdownMenuItem
-                                  disabled={disabled}
-                                  className={`text-xs py-1.5 px-2 flex items-center gap-2 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                  className="text-xs py-1.5 px-2 flex items-center gap-2"
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    if (disabled) return
                                     try {
                                       const blob = await downloadScorecard(Number(job.id), resultType as any, token)
                                       const url = window.URL.createObjectURL(blob)
@@ -789,7 +814,9 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               )
                             })()}
                           </DropdownMenuContent>
-                        </DropdownMenu>
+                            </DropdownMenu>
+                          )
+                        })()}
                         </div>
 
                       {/* No inline view details inside card */}

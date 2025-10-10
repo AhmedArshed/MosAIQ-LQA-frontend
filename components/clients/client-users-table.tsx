@@ -387,6 +387,19 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
                             <Button
                               variant="ghost"
                               size="sm"
+                              onClick={() => setBulkOpen(true)}
+                              className="h-8 w-8 p-0 hover:bg-gray-100"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-gray-600"><path d="M21 10H7"/><path d="M21 6H3"/><path d="M21 14H3"/><path d="M17 18H3"/></svg>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="rounded-lg">Resend email</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
                               onClick={() => onDelete(user)}
                               className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
                             >

@@ -3,7 +3,13 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { formatTimestamp } from '@/lib/utils'
 import { ActionButtons } from './action-buttons'
-import { Avatar } from '@/components/ui/avatar'
+
+const getCreatedByInitials = (name: string) => {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return ''
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${(parts[0][0] || '').toUpperCase()}${(parts[1][0] || '').toUpperCase()}`
+}
 
 export type Project = {
   id: number
@@ -63,9 +69,12 @@ export const columns: ColumnDef<Project>[] = [
         )
       }
       
+      const initials = getCreatedByInitials(createdBy)
       return (
         <div className="flex items-center gap-2">
-          <Avatar name={createdBy} className="w-5 h-5 text-[11px]" />
+          <div className="w-6 h-6 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-[10px] font-medium">
+            {initials}
+          </div>
           <span className="text-gray-900 text-sm">
             {createdBy}
           </span>

@@ -362,9 +362,6 @@ export function ChooseModelsStep({ data, onChange, jobId }: ChooseModelsStepProp
                       <div>
                         {getProviderName(data.agent1.provider)} - {getModelName(data.agent1.provider, data.agent1.model)}
                       </div>
-                      <div>
-                        Temperature: {data.agent1.temperature} | Batch: {data.agent1.batchSize}
-                      </div>
                     </div>
                   </div>
                   <div>
@@ -372,9 +369,6 @@ export function ChooseModelsStep({ data, onChange, jobId }: ChooseModelsStepProp
                     <div className="space-y-1 text-green-700">
                       <div>
                         {getProviderName(data.agent2.provider)} - {getModelName(data.agent2.provider, data.agent2.model)}
-                      </div>
-                      <div>
-                        Temperature: {data.agent2.temperature} | Batch: {data.agent2.batchSize}
                       </div>
                     </div>
                   </div>

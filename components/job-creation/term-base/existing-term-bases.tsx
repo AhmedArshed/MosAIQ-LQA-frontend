@@ -40,7 +40,7 @@ export function ExistingTermBases({
         ) : availableTermBases.length > 0 ? (
           <Select value={selectedTermBase} onValueChange={onSelectTermBase}>
             <SelectTrigger className="h-10 rounded-md justify-start text-left [&>svg]:hidden">
-              <SelectValue placeholder="Choose an existing term base" />
+              <SelectValue placeholder="Choose an existing glossary" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="clear">

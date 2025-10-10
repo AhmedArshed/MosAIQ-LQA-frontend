@@ -286,6 +286,7 @@ export interface JobProjectInfoResponse {
   job_id: number
   project_name?: string
   project_id?: number
+  created_by?: string
 }
 
 export async function getJobProjectInfo(jobId: number): Promise<JobProjectInfoResponse> {
@@ -297,6 +298,7 @@ export async function getJobProjectInfo(jobId: number): Promise<JobProjectInfoRe
       job_id: res.job_id ?? jobId,
       project_name: res.project_name ?? res.project?.name ?? res.data?.project_name,
       project_id: res.project_id ?? res.project?.id ?? res.data?.project_id,
+      created_by: res.created_by ?? res.data?.created_by,
     }
   }
   return {
@@ -304,6 +306,7 @@ export async function getJobProjectInfo(jobId: number): Promise<JobProjectInfoRe
     job_id: res?.job_id ?? jobId,
     project_name: res?.project_name ?? res?.project?.name,
     project_id: res?.project_id ?? res?.project?.id,
+    created_by: res?.created_by,
   }
 }
 

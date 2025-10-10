@@ -45,8 +45,8 @@ export default function ForgotPasswordPage() {
         <div className="hidden md:flex md:w-1/2 relative p-12 text-white items-center justify-center overflow-hidden">
           {/* Background Image */}
           <div 
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: 'url(/login.jpg)' }}
+            className="absolute inset-0 bg-contain bg-center bg-no-repeat"
+            style={{ backgroundImage: 'url(/logo.png)' }}
           />
           {/* Gradient Overlay */}
           <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-40" />

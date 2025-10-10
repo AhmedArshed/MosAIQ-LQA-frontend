@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Avatar } from "@/components/ui/avatar"
-import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, User, Brain, Zap, Languages, UserCheck2, Gavel, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react"
+import { MoreHorizontal, FileText, Globe, Filter as FilterIcon, Trash2, X, Eye, UserCheck, User, Bot, Zap, Languages, UserCheck2, Gavel, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react"
 
 const EditIcon = (props: any) => {
   return (
@@ -55,6 +55,7 @@ import { CompactStagePipeline } from "./compact-stage-pipeline"
 import { StagePopup } from "./stage-popup"
 import { ConfirmationModal } from "./jobs/enhanced-jobs-table/confirmation-modal"
 import { EditModal } from "./jobs/enhanced-jobs-table/edit-modal"
+import { AIProcessingModal } from "./jobs/ai-processing-modal"
 import Link from "next/link"
 import { toast } from "sonner"
 
@@ -116,7 +117,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
+  const [aiProcessingModalOpen, setAiProcessingModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<any>(null);
+  const [selectedJobsForProcessing, setSelectedJobsForProcessing] = useState<Job[]>([]);
   const [columnFilters, setColumnFilters] = useState<any[]>([]);
   const [processingJobs, setProcessingJobs] = useState<Set<string>>(new Set());
   
@@ -226,7 +229,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   };
 
 
-  const handleInitiateJobs = async () => {
+  const handleInitiateJobs = () => {
     // Apply client-side filtering to get the correct jobs
     const currentFilteredJobs = jobs.filter((job: Job) => {
       return columnFilters.every((filter: any) => {
@@ -247,59 +250,70 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
       });
     });
 
-    const selectedJobIds = Object.keys(rowSelection)
+    const selectedJobs = Object.keys(rowSelection)
       .filter(index => rowSelection[parseInt(index)])
-      .map(index => currentFilteredJobs[parseInt(index)]?.id);
+      .map(index => currentFilteredJobs[parseInt(index)])
+      .filter(job => job); // Remove any undefined values
 
-    console.log('Selected job IDs:', selectedJobIds);
+    if (selectedJobs.length === 0) return;
 
-    if (selectedJobIds.length === 0) return;
+    // Open the confirmation modal with selected jobs
+    setSelectedJobsForProcessing(selectedJobs);
+    setAiProcessingModalOpen(true);
+  };
+
+  const handleConfirmAIProcessing = async (orderedJobIds: string[]) => {
+    console.log('Adding jobs to queue in order:', orderedJobIds);
 
     // Add all selected jobs to processing state
-    setProcessingJobs((prev: Set<string>) => new Set([...prev, ...selectedJobIds]));
+    setProcessingJobs((prev: Set<string>) => new Set([...prev, ...orderedJobIds]));
 
     try {
-      console.log('Starting API calls for jobs:', selectedJobIds);
+      console.log('Adding jobs to AI processing queue:', orderedJobIds);
       
-      // Call API for each selected job
-      const promises = selectedJobIds.map(jobId => {
-        console.log('Calling API for job ID:', jobId);
-        return apiRequest('/jobs/ai-processing/start/', 'POST', { job_id: parseInt(jobId) });
-      });
+      // Prepare payload with job_id and order
+      const queuePayload = orderedJobIds.map((jobId, index) => ({
+        job_id: parseInt(jobId),
+        order: index + 1
+      }));
 
-      const results = await Promise.all(promises);
-      console.log('API call results:', results);
+      console.log('Queue payload:', queuePayload);
       
-      // Remove jobs from processing state after successful API calls
+      // Call API to add jobs to queue
+      const result = await apiRequest('/jobs/ai-processing/queue/add/', 'POST', queuePayload);
+      console.log('Queue API result:', result);
+      
+      // Remove jobs from processing state after successful API call
       setProcessingJobs((prev: Set<string>) => {
         const newSet = new Set(prev);
-        selectedJobIds.forEach(jobId => newSet.delete(jobId));
+        orderedJobIds.forEach(jobId => newSet.delete(jobId));
         return newSet;
       });
 
-      // Clear selection after successful initiation
+      // Clear selection and close modal after successful initiation
       setRowSelection({});
+      setAiProcessingModalOpen(false);
       
       // Show success toast
-      const jobCount = selectedJobIds.length;
+      const jobCount = orderedJobIds.length;
       toast.success(
         jobCount === 1 
-          ? 'AI processing started successfully' 
-          : `AI processing started for ${jobCount} jobs`
+          ? 'Job added to AI processing queue successfully' 
+          : `${jobCount} jobs added to AI processing queue`
       );
       
-      console.log('Jobs initiated successfully');
+      console.log('Jobs added to queue successfully');
       
     } catch (error) {
-      console.error('Error initiating jobs:', error);
+      console.error('Error adding jobs to queue:', error);
       
       // Show error toast
-      toast.error('Failed to start AI processing');
+      toast.error('Failed to add jobs to AI processing queue');
       
       // Remove jobs from processing state on error
       setProcessingJobs((prev: Set<string>) => {
         const newSet = new Set(prev);
-        selectedJobIds.forEach(jobId => newSet.delete(jobId));
+        orderedJobIds.forEach(jobId => newSet.delete(jobId));
         return newSet;
       });
     }
@@ -395,26 +409,36 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={handleInitiateJobs}
-                            disabled={isDisabled}
-                            className={`gap-2 ${
-                              isDisabled 
-                                ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' 
-                                : 'bg-[#00ab7d]/10 text-[#00ab7d] border-[#00ab7d]/20 hover:bg-[#00ab7d]/20 hover:text-[#00ab7d] hover:border-[#00ab7d]/30'
-                            }`}
-                          >
-                            <Brain className="h-4 w-4" />
-                            Initiate Job
-                          </Button>
+                          {isDisabled ? (
+                            <span className="inline-flex">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleInitiateJobs}
+                                disabled
+                                className={`gap-2 bg-gray-100 text-gray-500 border-2 border-gray-300 cursor-not-allowed`}
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="m176-120-56-56 301-302-181-45 198-123-17-234 179 151 216-88-87 217 151 178-234-16-124 198-45-181-301 301Zm24-520-80-80 80-80 80 80-80 80Zm355 197 48-79 93 7-60-71 35-86-86 35-71-59 7 92-79 49 90 22 23 90Zm165 323-80-80 80-80 80 80-80 80ZM569-570Z"/></svg>
+                                AI Processing
+                              </Button>
+                            </span>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={handleInitiateJobs}
+                              className={`gap-2 bg-[#00ab7d]/10 text-[#00ab7d] border-[#00ab7d]/20 hover:bg-[#00ab7d]/20 hover:text-[#00ab7d] hover:border-[#00ab7d]/30`}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="m176-120-56-56 301-302-181-45 198-123-17-234 179 151 216-88-87 217 151 178-234-16-124 198-45-181-301 301Zm24-520-80-80 80-80 80 80-80 80Zm355 197 48-79 93 7-60-71 35-86-86 35-71-59 7 92-79 49 90 22 23 90Zm165 323-80-80 80-80 80 80-80 80ZM569-570Z"/></svg>
+                              AI Processing
+                            </Button>
+                          )}
                         </TooltipTrigger>
-                        {isDisabled && (
-                          <TooltipContent>
-                            <p>Only jobs with status "pending" can be initiated</p>
-                          </TooltipContent>
-                        )}
+                            {isDisabled && (
+                              <TooltipContent className="bg-white text-gray-900 text-sm rounded-lg border border-gray-200 shadow-sm">
+                                <p>Only pending jobs can be initiated</p>
+                              </TooltipContent>
+                            )}
                       </Tooltip>
                     </TooltipProvider>
                   )
@@ -557,11 +581,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             </div>
                           </div>
                         </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
-                          <div className="flex items-center justify-between">
-                            <div>Created By</div>
-                          </div>
-                        </th>
+                        
                         <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div>Language</div>
@@ -611,21 +631,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               }}
                             />
                           </th>
-                          <th className="px-4 py-2">
-                            <input
-                              type="text"
-                              className="border rounded px-2 py-1 text-xs w-full"
-                              placeholder="Filter by creator..."
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                if (value) {
-                                  setColumnFilters((prev: any[]) => [...prev.filter((f: any) => f.id !== 'created_by'), { id: 'created_by', value }]);
-                                } else {
-                                  setColumnFilters((prev: any[]) => prev.filter((f: any) => f.id !== 'created_by'));
-                                }
-                              }}
-                            />
-                          </th>
+                          
                           <th className="px-4 py-2">
                             <input
                               type="text"
@@ -799,20 +805,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                           {job.name}
                         </Link>
                       </td>
-                      <td className="px-3 py-2">
-                        {job.created_by && job.created_by !== 'N/A' ? (
-                          <div className="flex items-center gap-2">
-                            <Avatar name={job.created_by} className="w-5 h-5 text-[11px]" />
-                            <span className="text-gray-900 text-sm">
-                              {job.created_by}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-gray-500 text-sm">
-                            N/A
-                          </span>
-                        )}
-                      </td>
+                      
                       <td className="px-3 py-2">
                         <TooltipProvider>
                           <Tooltip>
@@ -846,7 +839,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             const stage = job.current_stage?.toLowerCase();
                             let icon;
                             if (stage?.includes('ai processing')) {
-                              icon = <Brain className="w-4 h-4 text-blue-600" />;
+                              icon = <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="#2563eb" className="w-4 h-4"><path d="m176-120-56-56 301-302-181-45 198-123-17-234 179 151 216-88-87 217 151 178-234-16-124 198-45-181-301 301Zm24-520-80-80 80-80 80 80-80 80Zm355 197 48-79 93 7-60-71 35-86-86 35-71-59 7 92-79 49 90 22 23 90Zm165 323-80-80 80-80 80 80-80 80ZM569-570Z"/></svg>;
                             } else if (stage?.includes('translator')) {
                               icon = <Languages className="w-4 h-4 text-green-600" />;
                             } else if (stage?.includes('reviewer 1')) {
@@ -908,7 +901,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                                       <Eye className="h-4 w-4 text-gray-600" />
                                     </Button>
                                   </TooltipTrigger>
-                                  <TooltipContent side="top" className="bg-gray-900 text-white text-sm">
+                                  <TooltipContent side="top" className="bg-white text-gray-900 text-sm rounded-lg border border-gray-200 shadow-sm">
                                     <p>View Current Stage - Navigate to the current active stage</p>
                                   </TooltipContent>
                                 </Tooltip>
@@ -927,7 +920,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent side="top" className="bg-red-400 text-white text-sm rounded-lg">
-                                <p>Delete Job - Remove job from the system</p>
+                                <p>Delete Job</p>
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
@@ -1037,6 +1030,13 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
         message={`Are you sure you want to delete ${selectedRows} selected job${selectedRows > 1 ? 's' : ''}? This action cannot be undone.`}
         confirmText="Delete All"
         variant="danger"
+      />
+
+      <AIProcessingModal
+        isOpen={aiProcessingModalOpen}
+        onClose={() => setAiProcessingModalOpen(false)}
+        selectedJobs={selectedJobsForProcessing}
+        onConfirm={handleConfirmAIProcessing}
       />
     </>
   );

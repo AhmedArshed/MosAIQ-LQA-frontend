@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { Button } from "@/components/ui/button"
-import { Briefcase, Users, ArrowLeft, UserSquare2, LogOut } from "lucide-react"
+import { Briefcase, Users, ArrowLeft, UserSquare2, LogOut, ListOrdered } from "lucide-react"
 import clsx from 'clsx'
 import { usePathname } from 'next/navigation'
 import { useEffect } from "react"
@@ -37,6 +38,11 @@ const navItems = [
     label: 'Users',
     href: '/users',
     icon: Users,
+  },
+  {
+    label: 'Jobs Queue',
+    href: '/jobs-queue',
+    icon: ListOrdered,
   }
 ]
 
@@ -76,13 +82,18 @@ export function AppSidebar({
           isCollapsed ? "px-2" : "px-4"
         )}>
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-[#00ab7d] rounded-lg flex items-center justify-center flex-shrink-0">
-              <span className="text-white font-bold text-base">M</span>
-            </div>
+            <Image
+              src="/logo.png"
+              alt="MosAIQ logo"
+              width={32}
+              height={32}
+              className="rounded-lg flex-shrink-0"
+              priority
+            />
             {!isCollapsed && (
               <div>
                 <span className="font-semibold text-gray-900">MosAIQ LQA</span>
-                <div className="text-xs text-gray-500">Language Quality Assurance</div>
+                <div className="text-xs text-gray-500">AI Localization Solution</div>
               </div>
             )}
           </div>
