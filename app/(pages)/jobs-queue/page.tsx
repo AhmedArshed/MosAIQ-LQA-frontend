@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { RotateCcw, X, GripVertical } from "lucide-react"
+import { X, GripVertical } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { ConfirmationModal } from "@/components/users/enhanced-users-table/confirmation-modal"
@@ -83,12 +83,11 @@ interface QueueStatusResponse {
 interface SortableJobRowProps {
   job: any
   index: number
-  onRetry: (jobId: number) => void
   onCancel: (jobId: number) => void
   isRunning?: boolean
 }
 
-function SortableJobRow({ job, index, onRetry, onCancel, isRunning = false }: SortableJobRowProps) {
+function SortableJobRow({ job, index, onCancel, isRunning = false }: SortableJobRowProps) {
   const {
     attributes,
     listeners,
@@ -169,40 +168,26 @@ function SortableJobRow({ job, index, onRetry, onCancel, isRunning = false }: So
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex items-center gap-2 ml-auto">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => onRetry(job.id)}
-              className="h-8 w-8"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent className="bg-white text-gray-900 text-xs rounded-lg border border-gray-200 shadow-sm">
-            Retry
-          </TooltipContent>
-        </Tooltip>
-
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => onCancel(job.id)}
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent className="bg-red-400 text-white text-xs rounded-lg">
-            Cancel
-          </TooltipContent>
-        </Tooltip>
-      </div>
+      {/* Action Buttons - Only show cancel for pending jobs */}
+      {!isRunning && (
+        <div className="flex items-center gap-2 ml-auto">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => onCancel(job.id)}
+                className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent className="bg-red-400 text-white text-xs rounded-lg">
+              Cancel
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      )}
     </div>
   )
 }
@@ -284,11 +269,6 @@ export default function JobsQueuePage() {
     
     return () => clearInterval(interval)
   }, [])
-
-  const handleRetry = (jobId: number) => {
-    console.log('Retry job:', jobId)
-    // TODO: Implement retry API call
-  }
 
   const handleCancel = (jobId: number) => {
     const job = queueJobs.find(j => j.id === jobId)
@@ -396,7 +376,6 @@ export default function JobsQueuePage() {
                         key={job.id}
                         job={job}
                         index={index}
-                        onRetry={handleRetry}
                         onCancel={handleCancel}
                         isRunning={true}
                       />
@@ -453,7 +432,6 @@ export default function JobsQueuePage() {
                             key={job.id}
                             job={job}
                             index={index}
-                            onRetry={handleRetry}
                             onCancel={handleCancel}
                             isRunning={false}
                           />

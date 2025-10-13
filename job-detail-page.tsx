@@ -26,14 +26,17 @@ import {
   Bell,
   FileDown,
   FileSpreadsheet,
+  Undo2,
 } from "lucide-react"
 import { Download } from "lucide-react"
 import { useEffect } from "react"
-import { getJobFileDetails, getJobsCurrentStatus, downloadJobFile, getProcessingStatistics, downloadScorecard, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage, getJobAssignment, updateJobAssignment, getJobProjectInfo } from '@/services/jobService'
+import { getJobFileDetails, getJobsCurrentStatus, downloadJobFile, getProcessingStatistics, downloadScorecard, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage, getJobAssignment, updateJobAssignment, getJobProjectInfo, undoJobStage } from '@/services/jobService'
 import { getUsers } from '@/services/userService'
 import { useAppSelector } from '@/store/hooks'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { toast } from "sonner"
 
 interface JobDetailPageProps {
   job: {
@@ -226,9 +229,9 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
     // Always show stage details when clicked
     if (selectedStage?.name === stage.name) {
       // If clicking the same stage again, toggle it off
-      setSelectedStage(null)
+        setSelectedStage(null)
       setActiveAssignmentStage("")
-    } else {
+      } else {
       // Show this stage's details
       setSelectedStage(stage)
       setActiveAssignmentStage("")
@@ -516,23 +519,106 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="text-sm font-semibold text-gray-900">{stage.name}</div>
-                        {/* Eye icon - only show for current stage */}
-                        {(() => {
+                        <div className="flex items-center gap-1">
+                          {/* Undo icon - only show for completed stages */}
+                          {(() => {
+                            const isCompleted = (stage.status || '').toLowerCase() === 'completed'
+                            
+                            if (!isCompleted || stage.name === "AI Processing") {
+                              return null
+                            }
+
+                            return (
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span
+                                      role="button"
+                                      aria-label="Undo stage submission"
+                                      tabIndex={0}
+                                      className="h-7 w-7 flex items-center justify-center rounded-md transition-all duration-150 hover:text-orange-600 hover:bg-orange-50 hover:shadow-sm"
+                                      onClick={async (e) => {
+                                        e.stopPropagation()
+                                        try {
+                                          const response = await undoJobStage(Number(job.id))
+                                          if (response.success) {
+                                            toast.success(response.message || 'Stage submission undone successfully')
+                                            // Refresh the job data to show updated status
+                                            window.location.reload()
+                                          } else {
+                                            toast.error(response.message || 'Failed to undo stage submission')
+                                          }
+                                        } catch (error) {
+                                          console.error('Undo error:', error)
+                                          toast.error('Failed to undo stage submission')
+                                        }
+                                      }}
+                                      onKeyDown={async (e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault()
+                                          try {
+                                            const response = await undoJobStage(Number(job.id))
+                                            if (response.success) {
+                                              toast.success(response.message || 'Stage submission undone successfully')
+                                              // Refresh the job data to show updated status
+                                              window.location.reload()
+                                            } else {
+                                              toast.error(response.message || 'Failed to undo stage submission')
+                                            }
+                                          } catch (error) {
+                                            console.error('Undo error:', error)
+                                            toast.error('Failed to undo stage submission')
+                                          }
+                                        }
+                                      }}
+                                    >
+                                      <Undo2 className="w-4 h-4 text-gray-600" />
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-white text-gray-900 border border-gray-200">
+                                    <p>Undo stage submission</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )
+                          })()}
+                          
+                          {/* Eye icon - show for current stage and completed stages */}
+                          {(() => {
                           // Determine if this is the current stage (in-progress or the active assignment stage)
                           const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
+                          const isCompleted = (stage.status || '').toLowerCase() === 'completed'
                           
-                          if (!isCurrentStage || stage.name === "AI Processing" || (stage.status || '').toLowerCase().replace(/_/g,'-') === 'pending') {
+                          // Show for current stage or completed stage, but not for AI Processing or pending
+                          if ((!isCurrentStage && !isCompleted) || stage.name === "AI Processing" || (stage.status || '').toLowerCase().replace(/_/g,'-') === 'pending') {
                             return null
                           }
 
                           return (
-                            <span
-                              role="button"
-                              aria-label={`Open ${stage.name} viewer`}
-                              tabIndex={0}
-                              className="h-7 w-7 flex items-center justify-center rounded-md transition-all duration-150 hover:text-[#2b7a66] hover:bg-gray-100 hover:shadow-sm"
-                              onClick={(e) => {
-                                e.stopPropagation()
+                          <span
+                            role="button"
+                            aria-label={`Open ${stage.name} viewer`}
+                            tabIndex={0}
+                            className="h-7 w-7 flex items-center justify-center rounded-md transition-all duration-150 hover:text-[#2b7a66] hover:bg-gray-100 hover:shadow-sm"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
+                              const stageRoutes: { [key: string]: string } = {
+                                'ai-processing': `/review/${job.id}`,
+                                'reviewer-1': `/review/${job.id}`,
+                                'translator': `/translator/${job.id}`,
+                                'reviewer-2': `/reviewer2/${job.id}`,
+                                'adjudication': `/arbitrator/${job.id}`,
+                                'arbitrator': `/arbitrator/${job.id}`,
+                              }
+                              const route = stageRoutes[stageName] || `/review/${job.id}`
+                              if (typeof window !== 'undefined') {
+                                window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault()
                                 const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
                                 const stageRoutes: { [key: string]: string } = {
                                   'ai-processing': `/review/${job.id}`,
@@ -546,31 +632,15 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                 if (typeof window !== 'undefined') {
                                   window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
                                 }
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault()
-                                  const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
-                                  const stageRoutes: { [key: string]: string } = {
-                                    'ai-processing': `/review/${job.id}`,
-                                    'reviewer-1': `/review/${job.id}`,
-                                    'translator': `/translator/${job.id}`,
-                                    'reviewer-2': `/reviewer2/${job.id}`,
-                                    'adjudication': `/arbitrator/${job.id}`,
-                                    'arbitrator': `/arbitrator/${job.id}`,
-                                  }
-                                  const route = stageRoutes[stageName] || `/review/${job.id}`
-                                  if (typeof window !== 'undefined') {
-                                    window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                                  }
-                                }
-                              }}
-                            >
-                              <Eye className="w-4 h-4 text-gray-600" />
-                            </span>
+                              }
+                            }}
+                          >
+                            <Eye className="w-4 h-4 text-gray-600" />
+                          </span>
                           )
                         })()}
-                      </div>
+                        </div>
+                        </div>
                       <div className="mb-2">
                         <div className="flex items-center gap-2 text-xs text-gray-700">
                           <span>Status:</span>
@@ -587,7 +657,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               </span>
                             )
                           })()}
-                        </div>
+                      </div>
                         {/* Progress bar */}
                         {(() => {
                           const status = (stage.status || '').toLowerCase().replace(/_/g, '-')
@@ -718,20 +788,20 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                             : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
 
                           return (
-                            <DropdownMenu>
+                        <DropdownMenu>
                               <DropdownMenuTrigger asChild disabled={!isCompleted}>
-                                <span
-                                  role="button"
+                            <span
+                              role="button"
                                   tabIndex={isCompleted ? 0 : -1}
                                   aria-disabled={!isCompleted}
                                   className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors border ${disabledClass}`}
                                   title={!isCompleted ? 'Download available after stage is completed' : ''}
-                                  onKeyDown={(e) => {
+                              onKeyDown={(e) => {
                                     if (!isCompleted) return
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault()
-                                    }
-                                  }}
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault()
+                                }
+                              }}
                                   onClick={(e) => {
                                     if (!isCompleted) {
                                       e.preventDefault()
@@ -740,11 +810,11 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                     }
                                     e.stopPropagation()
                                   }}
-                                >
-                                  <Download className="w-3.5 h-3.5" />
-                                  Download
-                                </span>
-                              </DropdownMenuTrigger>
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              Download
+                            </span>
+                          </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuItem
                               className="text-xs py-1.5 px-2 flex items-center gap-2"
@@ -814,7 +884,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               )
                             })()}
                           </DropdownMenuContent>
-                            </DropdownMenu>
+                        </DropdownMenu>
                           )
                         })()}
                         </div>
@@ -905,7 +975,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               <div className="text-[11px] text-emerald-900 mb-1 font-medium">Select a new assignee</div>
                               <div className="relative">
                                 {isUsersLoading ? (
-                                  <Skeleton className="h-9 w-full" />
+                                    <Skeleton className="h-9 w-full" />
                                 ) : (
                                   <select
                                     className="w-full appearance-none border border-emerald-200 focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100 rounded-md bg-white px-3 py-2 text-sm pr-8 transition"

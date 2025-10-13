@@ -1659,6 +1659,27 @@ export async function submitArbitratorStage(jobId: number): Promise<SubmitStageR
   }
 }
 
+// Undo Job Stage
+export interface UndoStageResponse {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function undoJobStage(jobId: number): Promise<UndoStageResponse> {
+  try {
+    const response = await apiRequest(`/jobs/${jobId}/undo/`, 'POST') as any
+    return { success: true, data: response, message: 'Stage submission undone successfully' }
+  } catch (error: any) {
+    let message = 'Failed to undo stage submission'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
 // Accept assignment API
 export type AssignmentStage = 'reviewer1' | 'translator' | 'reviewer2' | 'arbitrator'
 
