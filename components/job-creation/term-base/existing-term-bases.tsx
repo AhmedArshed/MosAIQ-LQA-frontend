@@ -39,7 +39,10 @@ export function ExistingTermBases({
           </div>
         ) : availableTermBases.length > 0 ? (
           <Select value={selectedTermBase} onValueChange={onSelectTermBase}>
-            <SelectTrigger className="h-10 rounded-md justify-start text-left [&>svg]:hidden">
+            <SelectTrigger 
+              className="h-10 rounded-md justify-start text-left [&>svg]:hidden [&_svg]:hidden [&_[data-lucide]]:hidden [&_svg[data-lucide]]:hidden [&>div]:hidden"
+              style={{ paddingRight: '12px' }}
+            >
               <SelectValue placeholder="Choose an existing glossary" />
             </SelectTrigger>
             <SelectContent>
@@ -54,7 +57,7 @@ export function ExistingTermBases({
                   <div className="flex flex-col">
                     <span className="font-medium">{termBase.name}</span>
                     <span className="text-xs text-gray-500">
-                      {termBase.source_language} → {termBase.target_language}
+                      {termBase.source_language} {termBase.target_language}
                     </span>
                     <span className="text-xs text-gray-400">
                       Created: <ClientDate date={termBase.created_at} format="short" /> by {termBase.created_by}

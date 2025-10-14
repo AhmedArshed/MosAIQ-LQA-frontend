@@ -38,6 +38,38 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { toast } from "sonner"
 
+// Custom Status Icons
+const PendingIcon = () => (
+  <div className="w-4 h-4 bg-gray-200 rounded-full flex items-center justify-center">
+    <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+  </div>
+)
+
+const InProgressIcon = () => (
+  <div className="w-4 h-4 bg-blue-100 rounded-full flex items-center justify-center">
+    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+  </div>
+)
+
+const CompletedIcon = () => (
+  <div className="w-4 h-4 bg-green-100 rounded-full flex items-center justify-center">
+    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+  </div>
+)
+
+const StatusIcon = ({ status }: { status: string }) => {
+  const normalizedStatus = status.toLowerCase().replace(/_/g, '-')
+  
+  switch (normalizedStatus) {
+    case 'completed':
+      return <CompletedIcon />
+    case 'in-progress':
+      return <InProgressIcon />
+    default:
+      return <PendingIcon />
+  }
+}
+
 interface JobDetailPageProps {
   job: {
     id: string
@@ -68,6 +100,9 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const [userOptions, setUserOptions] = useState<Array<{ id: number; name: string }>>([])
   const [isUsersLoading, setIsUsersLoading] = useState(false)
   const [projectBreadcrumb, setProjectBreadcrumb] = useState<{ id?: number; name?: string; created_by?: string } | null>(null)
+  const [undoModalOpen, setUndoModalOpen] = useState(false)
+  const [stageToUndo, setStageToUndo] = useState<any>(null)
+  const [assignmentLoading, setAssignmentLoading] = useState<{ [key: string]: boolean }>({})
 
   const jobDetails = {
     ...job,
@@ -273,6 +308,26 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
     }
   }
 
+  const handleUndoConfirm = async () => {
+    if (stageToUndo) {
+      try {
+        const response = await undoJobStage(Number(job.id), stageToUndo.name)
+        if (response.success) {
+          toast.success(response.message || 'Stage submission undone successfully')
+          setUndoModalOpen(false)
+          setStageToUndo(null)
+          // Refresh the job data to show updated status
+          window.location.reload()
+        } else {
+          toast.error(response.message || 'Failed to undo stage submission')
+        }
+      } catch (error) {
+        console.error('Undo error:', error)
+        toast.error('Failed to undo stage submission')
+      }
+    }
+  }
+
   // Get the next stage that needs assignment
   const getNextAssignmentStage = () => {
     return stages.find((stage) => stage.needsAssignment && !assignments[stage.name])
@@ -343,16 +398,24 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       if (selectedStage) {
         const role = map[selectedStage.name.toLowerCase()]
         if (role) {
-          const res = await getJobAssignment(Number(job.id), role)
-          const assignment = (res as any)?.data?.assignment
-          if (res.success && assignment) {
-            setAssignments((prev) => ({ ...prev, [selectedStage.name]: {
-              id: assignment.user_id,
-              name: assignment.display_name,
-              email: assignment.email,
-              assignedDate: '',
-              status: 'assigned'
-            }}))
+          setAssignmentLoading((prev) => ({ ...prev, [selectedStage.name]: true }))
+          try {
+            const res = await getJobAssignment(Number(job.id), role)
+            const assignment = (res as any)?.data?.assignment
+            if (res.success && assignment) {
+              setAssignments((prev) => ({ ...prev, [selectedStage.name]: {
+                id: assignment.user_id,
+                name: assignment.display_name,
+                email: assignment.email,
+                assignedDate: '',
+                status: 'assigned'
+              }}))
+            } else {
+              // No assignment found, set empty to show "No assignee"
+              setAssignments((prev) => ({ ...prev, [selectedStage.name]: null }))
+            }
+          } finally {
+            setAssignmentLoading((prev) => ({ ...prev, [selectedStage.name]: false }))
           }
         }
       }
@@ -537,38 +600,16 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                       aria-label="Undo stage submission"
                                       tabIndex={0}
                                       className="h-7 w-7 flex items-center justify-center rounded-md transition-all duration-150 hover:text-orange-600 hover:bg-orange-50 hover:shadow-sm"
-                                      onClick={async (e) => {
+                                      onClick={(e) => {
                                         e.stopPropagation()
-                                        try {
-                                          const response = await undoJobStage(Number(job.id))
-                                          if (response.success) {
-                                            toast.success(response.message || 'Stage submission undone successfully')
-                                            // Refresh the job data to show updated status
-                                            window.location.reload()
-                                          } else {
-                                            toast.error(response.message || 'Failed to undo stage submission')
-                                          }
-                                        } catch (error) {
-                                          console.error('Undo error:', error)
-                                          toast.error('Failed to undo stage submission')
-                                        }
+                                        setStageToUndo(stage)
+                                        setUndoModalOpen(true)
                                       }}
-                                      onKeyDown={async (e) => {
+                                      onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
                                           e.preventDefault()
-                                          try {
-                                            const response = await undoJobStage(Number(job.id))
-                                            if (response.success) {
-                                              toast.success(response.message || 'Stage submission undone successfully')
-                                              // Refresh the job data to show updated status
-                                              window.location.reload()
-                                            } else {
-                                              toast.error(response.message || 'Failed to undo stage submission')
-                                            }
-                                          } catch (error) {
-                                            console.error('Undo error:', error)
-                                            toast.error('Failed to undo stage submission')
-                                          }
+                                          setStageToUndo(stage)
+                                          setUndoModalOpen(true)
                                         }
                                       }}
                                     >
@@ -644,19 +685,12 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                       <div className="mb-2">
                         <div className="flex items-center gap-2 text-xs text-gray-700">
                           <span>Status:</span>
-                          {(() => {
-                            const status = (stage.status || '').toLowerCase().replace(/_/g, '-')
-                            const cls = status === 'completed'
-                              ? 'bg-[rgba(5,150,105,0.12)] text-[#065f46] border-[rgba(5,150,105,0.35)]'
-                              : status === 'in-progress'
-                                ? 'bg-[rgba(59,130,246,0.12)] text-[#1e3a8a] border-[rgba(59,130,246,0.35)]'
-                                : 'bg-[rgba(247,206,70,0.15)] text-[#8a6b11] border-[rgba(247,206,70,0.45)]'
-                            return (
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] tracking-wide border ${cls}`} style={{ letterSpacing: '0.2px' }}>
-                                {(status || 'pending').replace('-', ' ')}
-                              </span>
-                            )
-                          })()}
+                          <div className="flex items-center gap-2">
+                            <StatusIcon status={stage.status || 'pending'} />
+                            <span className="text-gray-600 capitalize">
+                              {(stage.status || 'pending').replace(/_/g, ' ').replace('-', ' ')}
+                            </span>
+                          </div>
                       </div>
                         {/* Progress bar */}
                         {(() => {
@@ -925,21 +959,25 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     const role = roleMap[selectedStage.name.toLowerCase()]
                     if (!role) return null
                     const current = assignments[selectedStage.name]
+                    const isLoading = assignmentLoading[selectedStage.name]
+                    const hasAssignee = current && current.name
                     return (
                       <div className="mb-4 flex justify-center">
                         <div className="bg-white border border-gray-200 rounded-[12px] p-3 w-full max-w-lg shadow-sm">
                           <div className="flex items-center justify-between">
                             <div className="text-sm text-gray-800">
-                              {!current ? (
+                              {isLoading ? (
                                 <>
                                   <Skeleton className="h-4 w-32 mb-1" />
                                   <Skeleton className="h-3 w-40" />
                                 </>
-                              ) : (
+                              ) : hasAssignee ? (
                                 <>
                                   <div className="font-semibold">{current.name}</div>
                                   <div className="text-[11px] text-gray-500">{current.email}</div>
                                 </>
+                              ) : (
+                                <div className="text-sm text-gray-500 italic">No assignee</div>
                               )}
                             </div>
                             <Button
@@ -967,7 +1005,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                 }
                               }}
                             >
-                              Reassign
+                              {hasAssignee ? 'Reassign' : 'Assign'}
                             </Button>
                           </div>
                           {reassignExpanded && reassignRole && reassignStageName === selectedStage.name && (
@@ -1287,6 +1325,39 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                 }}
               >Assign</Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Undo Confirmation Modal */}
+      <Dialog open={undoModalOpen} onOpenChange={setUndoModalOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold text-gray-900">Undo Stage Submission</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-gray-600">
+              Are you sure you want to undo the submission for <strong>{stageToUndo?.name}</strong>? 
+              This will revert the stage back to its previous state.
+            </p>
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setUndoModalOpen(false)
+                setStageToUndo(null)
+              }}
+              className="px-4"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUndoConfirm}
+              className="px-4 bg-orange-600 hover:bg-orange-700 text-white"
+            >
+              Undo
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

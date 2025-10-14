@@ -293,24 +293,50 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
 
   const handleSelectGlossary = async (glossaryId: string) => {
     console.log('Glossary selected:', glossaryId)
+    console.log('Available templates:', savedTemplates)
     const glossary = savedTemplates.find((t) => t.id === glossaryId)
     if (glossary) {
       console.log('Glossary found:', glossary)
-              onChange({
-          ...data,
-          selectedTemplate: glossaryId,
-          styleGuidePrompt: glossary.prompt,
+      console.log('Setting styleGuidePrompt to:', glossary.prompt)
+      
+      // Update the form data with the selected template
+      onChange({
+        ...data,
+        selectedTemplate: glossaryId,
+        styleGuidePrompt: glossary.prompt,
+      })
+      
+      // Show success message immediately
+      toast({
+        title: "Template selected",
+        description: `"${glossary.name}" template has been applied. You can edit the instructions below.`,
+      })
+      
+      // Optionally try to create style guide for the job (non-blocking)
+      try {
+        const result = await createStyleGuide(jobId, {
+          name: glossary.name,
+          src: "glossary",
+          style_guide: Number(glossaryId)
         })
-        // Call createStyleGuide with glossary payload
-        try {
-          await createStyleGuide(jobId, {
-            name: glossary.name,
-            src: "glossary",
-            style_guide: Number(glossaryId)
-          })
-      } catch (err) {
-        // Optionally handle error
+        console.log('Style guide created successfully:', result)
+      } catch (err: any) {
+        console.error('Error creating style guide:', err)
+        console.error('Error details:', {
+          message: err?.message,
+          status: err?.status,
+          payload: err?.payload,
+          response: err?.response
+        })
+        // Don't show error toast since the main functionality (template selection) still works
       }
+    } else {
+      console.log('Glossary not found for ID:', glossaryId)
+      toast({
+        title: "Template not found",
+        description: "The selected template could not be found.",
+        variant: "destructive"
+      })
     }
   }
 

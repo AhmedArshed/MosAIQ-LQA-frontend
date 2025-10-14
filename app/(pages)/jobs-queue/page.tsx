@@ -208,6 +208,7 @@ export default function JobsQueuePage() {
   const fetchQueueStatus = async () => {
     try {
       setIsLoading(true)
+      window.dispatchEvent(new CustomEvent('reloadJobsQueueStart'))
       const response: QueueStatusResponse = await apiRequest('/jobs/ai-processing/queue/status/', 'GET')
       
       if (response.success) {
@@ -258,16 +259,23 @@ export default function JobsQueuePage() {
       toast.error('Failed to fetch queue status')
     } finally {
       setIsLoading(false)
+      window.dispatchEvent(new CustomEvent('reloadJobsQueueEnd'))
     }
   }
 
   useEffect(() => {
     fetchQueueStatus()
     
-    // Poll every 5 seconds for updates
-    const interval = setInterval(fetchQueueStatus, 5000)
+    // Listen for reload event from header button
+    const handleReloadEvent = () => {
+      fetchQueueStatus()
+    }
     
-    return () => clearInterval(interval)
+    window.addEventListener('reloadJobsQueue', handleReloadEvent)
+    
+    return () => {
+      window.removeEventListener('reloadJobsQueue', handleReloadEvent)
+    }
   }, [])
 
   const handleCancel = (jobId: number) => {
@@ -346,7 +354,7 @@ export default function JobsQueuePage() {
           <TooltipProvider>
             {/* Running Jobs Container */}
             <Card className="border-2 border-green-400">
-              <CardHeader className="pb-2">
+              <CardHeader className="py-3">
                 <div className="flex items-center gap-2">
                   <CardTitle className="text-lg font-semibold text-gray-900">Running</CardTitle>
                 </div>
@@ -387,7 +395,7 @@ export default function JobsQueuePage() {
 
             {/* In Queue Container */}
             <Card className="border-gray-200">
-              <CardHeader className="pb-2">
+              <CardHeader className="py-3">
                 <div className="flex items-center gap-2">
                   <CardTitle className="text-lg font-semibold text-gray-900">In Queue</CardTitle>
                   <Badge className="bg-gray-50 text-gray-700 border-gray-200 text-xs px-2 py-0.5 hover:bg-gray-50">

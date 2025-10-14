@@ -4,7 +4,7 @@
 import { store } from '@/store'
 
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://92.113.29.216:8010') + '/api'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL + '/api'
 
 
 export async function apiRequest<T>(

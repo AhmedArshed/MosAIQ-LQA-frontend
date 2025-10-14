@@ -1666,9 +1666,25 @@ export interface UndoStageResponse {
   data?: any
 }
 
-export async function undoJobStage(jobId: number): Promise<UndoStageResponse> {
+export async function undoJobStage(jobId: number, stageName: string): Promise<UndoStageResponse> {
   try {
-    const response = await apiRequest(`/jobs/${jobId}/undo/`, 'POST') as any
+    // Map stage name to API stage identifier
+    const stageMap: Record<string, string> = {
+      'ai processing': 'ai_processing',
+      'reviewer 1': 'reviewer1',
+      'translator': 'translator',
+      'reviewer 2': 'reviewer2',
+      'arbitrator': 'arbitrator',
+    }
+    
+    const targetStage = stageMap[stageName.toLowerCase()] || stageName.toLowerCase().replace(/\s+/g, '_')
+    
+    const payload = {
+      target_stage: targetStage,
+      confirm_deletion: true
+    }
+    
+    const response = await apiRequest(`/jobs/${jobId}/undo/`, 'POST', payload) as any
     return { success: true, data: response, message: 'Stage submission undone successfully' }
   } catch (error: any) {
     let message = 'Failed to undo stage submission'
