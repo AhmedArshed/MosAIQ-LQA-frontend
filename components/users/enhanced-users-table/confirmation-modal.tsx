@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { AlertTriangle } from "lucide-react"
+import { AlertTriangle, RefreshCw } from "lucide-react"
 
 interface ConfirmationModalProps {
   isOpen: boolean
@@ -20,7 +20,7 @@ interface ConfirmationModalProps {
   message: string
   confirmText?: string
   cancelText?: string
-  variant?: 'danger' | 'warning'
+  variant?: 'danger' | 'warning' | 'success'
 }
 
 export function ConfirmationModal({
@@ -38,7 +38,11 @@ export function ConfirmationModal({
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className={`h-5 w-5 ${variant === 'danger' ? 'text-red-600' : 'text-yellow-600'}`} />
+            {variant === 'danger' || variant === 'warning' ? (
+              <AlertTriangle className={`h-5 w-5 ${variant === 'danger' ? 'text-red-600' : 'text-yellow-600'}`} />
+            ) : (
+              <RefreshCw className="h-5 w-5 text-emerald-600" />
+            )}
             {title}
           </DialogTitle>
           <DialogDescription className="text-gray-600">
@@ -51,7 +55,11 @@ export function ConfirmationModal({
           </Button>
           <Button
             onClick={onConfirm}
-            className={variant === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-yellow-600 hover:bg-yellow-700'}
+            className={
+              variant === 'danger' ? 'bg-red-600 hover:bg-red-700' :
+              variant === 'warning' ? 'bg-yellow-600 hover:bg-yellow-700' :
+              'bg-emerald-600 hover:bg-emerald-700'
+            }
           >
             {confirmText}
           </Button>

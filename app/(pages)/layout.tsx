@@ -48,6 +48,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
       if (path === '/projects' || path.endsWith('/projects')) return 'Projects'
       if (path.includes('/clients')) return 'Clients'
       if (path.includes('/vendors')) return 'Vendors'
+      if (path.includes('/jobs-queue')) return 'Jobs Queue'
       if (path.includes('/jobs')) return 'Jobs'
       if (path.includes('/settings')) return 'Settings'
       if (path.includes('/profile')) return 'Profile'

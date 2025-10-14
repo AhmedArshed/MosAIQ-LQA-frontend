@@ -164,7 +164,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
         console.log('Style Guide validation:', { hasTemplate, hasPrompt, selectedTemplate: formData.styleGuide.selectedTemplate, promptLength: formData.styleGuide.styleGuidePrompt.trim().length })
         return hasTemplate || hasPrompt
       case 3:
-        return formData.humanConfig.translator && formData.humanConfig.reviewer
+        return true // All workflow fields are optional
       case 4:
         return (
           formData.models.agent1.provider &&
@@ -480,7 +480,16 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
                   disabled={!isStepValid(currentStep) || isSubmitting}
                   className="bg-[#00ab7d] hover:bg-[#00ab7d] flex items-center gap-2 h-10 px-6 rounded-lg transition-colors"
                 >
-                  {isSubmitting ? "Creating..." : currentStep === steps.length - 1 ? "Create Job" : "Next"}
+                  {isSubmitting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Creating...
+                    </>
+                  ) : currentStep === steps.length - 1 ? (
+                    "Create Job"
+                  ) : (
+                    "Next"
+                  )}
                   {currentStep < steps.length - 1 && !isSubmitting && <ChevronRight className="w-4 h-4" />}
                 </Button>
               </div>

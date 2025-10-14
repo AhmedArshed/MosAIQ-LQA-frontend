@@ -286,6 +286,7 @@ export interface JobProjectInfoResponse {
   job_id: number
   project_name?: string
   project_id?: number
+  created_by?: string
 }
 
 export async function getJobProjectInfo(jobId: number): Promise<JobProjectInfoResponse> {
@@ -297,6 +298,7 @@ export async function getJobProjectInfo(jobId: number): Promise<JobProjectInfoRe
       job_id: res.job_id ?? jobId,
       project_name: res.project_name ?? res.project?.name ?? res.data?.project_name,
       project_id: res.project_id ?? res.project?.id ?? res.data?.project_id,
+      created_by: res.created_by ?? res.data?.created_by,
     }
   }
   return {
@@ -304,6 +306,7 @@ export async function getJobProjectInfo(jobId: number): Promise<JobProjectInfoRe
     job_id: res?.job_id ?? jobId,
     project_name: res?.project_name ?? res?.project?.name,
     project_id: res?.project_id ?? res?.project?.id,
+    created_by: res?.created_by,
   }
 }
 
@@ -1648,6 +1651,43 @@ export async function submitArbitratorStage(jobId: number): Promise<SubmitStageR
     return { success: true, data: response }
   } catch (error: any) {
     let message = 'Failed to submit arbitrator stage'
+    if (error && typeof error === 'object') {
+      if (error.message) message = error.message
+      else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`
+    }
+    return { success: false, message }
+  }
+}
+
+// Undo Job Stage
+export interface UndoStageResponse {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function undoJobStage(jobId: number, stageName: string): Promise<UndoStageResponse> {
+  try {
+    // Map stage name to API stage identifier
+    const stageMap: Record<string, string> = {
+      'ai processing': 'ai_processing',
+      'reviewer 1': 'reviewer1',
+      'translator': 'translator',
+      'reviewer 2': 'reviewer2',
+      'arbitrator': 'arbitrator',
+    }
+    
+    const targetStage = stageMap[stageName.toLowerCase()] || stageName.toLowerCase().replace(/\s+/g, '_')
+    
+    const payload = {
+      target_stage: targetStage,
+      confirm_deletion: true
+    }
+    
+    const response = await apiRequest(`/jobs/${jobId}/undo/`, 'POST', payload) as any
+    return { success: true, data: response, message: 'Stage submission undone successfully' }
+  } catch (error: any) {
+    let message = 'Failed to undo stage submission'
     if (error && typeof error === 'object') {
       if (error.message) message = error.message
       else if (error.status) message = `API Error ${error.status}: ${error.payload?.detail || 'Unknown error'}`

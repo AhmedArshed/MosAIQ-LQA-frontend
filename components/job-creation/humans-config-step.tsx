@@ -94,7 +94,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
 
       <div className="space-y-6">
         <div>
-          <Label className="text-sm font-medium text-gray-700">Select Reviewer *</Label>
+          <Label className="text-sm font-medium text-gray-700">Select Reviewer</Label>
           <Select 
             value={data.reviewer?.toString() || ""} 
             onValueChange={(value) => onChange({ ...data, reviewer: value })}
@@ -120,7 +120,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
         </div>
 
         <div>
-          <Label className="text-sm font-medium text-gray-700">Select Translator *</Label>
+          <Label className="text-sm font-medium text-gray-700">Select Translator</Label>
           <Select 
             value={data.translator?.toString() || ""} 
             onValueChange={(value) => onChange({ ...data, translator: value })}
@@ -146,13 +146,13 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
         </div>
 
         <div>
-          <Label className="text-sm font-medium text-gray-700">Select Arbitrator (Optional)</Label>
+          <Label className="text-sm font-medium text-gray-700">Select Arbitrator</Label>
           <Select 
             value={data.arbitrator?.toString() || ""} 
             onValueChange={(value) => onChange({ ...data, arbitrator: value })}
           >
             <SelectTrigger className="mt-2 h-10 rounded-md">
-              <SelectValue placeholder="Choose an arbitrator (optional)" />
+              <SelectValue placeholder="Choose an arbitrator" />
             </SelectTrigger>
             <SelectContent>
               {users.length > 0 ? (

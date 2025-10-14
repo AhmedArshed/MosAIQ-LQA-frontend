@@ -26,14 +26,49 @@ import {
   Bell,
   FileDown,
   FileSpreadsheet,
+  Undo2,
 } from "lucide-react"
 import { Download } from "lucide-react"
 import { useEffect } from "react"
-import { getJobFileDetails, getJobsCurrentStatus, downloadJobFile, getProcessingStatistics, downloadScorecard, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage, getJobAssignment, updateJobAssignment, getJobProjectInfo } from '@/services/jobService'
+import { getJobFileDetails, getJobsCurrentStatus, downloadJobFile, getProcessingStatistics, downloadScorecard, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage, getJobAssignment, updateJobAssignment, getJobProjectInfo, undoJobStage } from '@/services/jobService'
 import { getUsers } from '@/services/userService'
 import { useAppSelector } from '@/store/hooks'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { toast } from "sonner"
+
+// Custom Status Icons
+const PendingIcon = () => (
+  <div className="w-4 h-4 bg-gray-200 rounded-full flex items-center justify-center">
+    <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+  </div>
+)
+
+const InProgressIcon = () => (
+  <div className="w-4 h-4 bg-blue-100 rounded-full flex items-center justify-center">
+    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+  </div>
+)
+
+const CompletedIcon = () => (
+  <div className="w-4 h-4 bg-green-100 rounded-full flex items-center justify-center">
+    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+  </div>
+)
+
+const StatusIcon = ({ status }: { status: string }) => {
+  const normalizedStatus = status.toLowerCase().replace(/_/g, '-')
+  
+  switch (normalizedStatus) {
+    case 'completed':
+      return <CompletedIcon />
+    case 'in-progress':
+      return <InProgressIcon />
+    default:
+      return <PendingIcon />
+  }
+}
 
 interface JobDetailPageProps {
   job: {
@@ -64,7 +99,10 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const [reassignExpanded, setReassignExpanded] = useState(false)
   const [userOptions, setUserOptions] = useState<Array<{ id: number; name: string }>>([])
   const [isUsersLoading, setIsUsersLoading] = useState(false)
-  const [projectBreadcrumb, setProjectBreadcrumb] = useState<{ id?: number; name?: string } | null>(null)
+  const [projectBreadcrumb, setProjectBreadcrumb] = useState<{ id?: number; name?: string; created_by?: string } | null>(null)
+  const [undoModalOpen, setUndoModalOpen] = useState(false)
+  const [stageToUndo, setStageToUndo] = useState<any>(null)
+  const [assignmentLoading, setAssignmentLoading] = useState<{ [key: string]: boolean }>({})
 
   const jobDetails = {
     ...job,
@@ -131,7 +169,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       try {
         const info = await getJobProjectInfo(Number(job.id))
         if (!isCancelled && info?.success) {
-          setProjectBreadcrumb({ id: info.project_id, name: info.project_name })
+          setProjectBreadcrumb({ id: info.project_id, name: info.project_name, created_by: info.created_by })
         }
       } catch {}
     }
@@ -226,9 +264,9 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
     // Always show stage details when clicked
     if (selectedStage?.name === stage.name) {
       // If clicking the same stage again, toggle it off
-      setSelectedStage(null)
+        setSelectedStage(null)
       setActiveAssignmentStage("")
-    } else {
+      } else {
       // Show this stage's details
       setSelectedStage(stage)
       setActiveAssignmentStage("")
@@ -267,6 +305,26 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       })
       setActiveAssignmentStage("")
       setSelectedStage(null)
+    }
+  }
+
+  const handleUndoConfirm = async () => {
+    if (stageToUndo) {
+      try {
+        const response = await undoJobStage(Number(job.id), stageToUndo.name)
+        if (response.success) {
+          toast.success(response.message || 'Stage submission undone successfully')
+          setUndoModalOpen(false)
+          setStageToUndo(null)
+          // Refresh the job data to show updated status
+          window.location.reload()
+        } else {
+          toast.error(response.message || 'Failed to undo stage submission')
+        }
+      } catch (error) {
+        console.error('Undo error:', error)
+        toast.error('Failed to undo stage submission')
+      }
     }
   }
 
@@ -340,16 +398,24 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       if (selectedStage) {
         const role = map[selectedStage.name.toLowerCase()]
         if (role) {
-          const res = await getJobAssignment(Number(job.id), role)
-          const assignment = (res as any)?.data?.assignment
-          if (res.success && assignment) {
-            setAssignments((prev) => ({ ...prev, [selectedStage.name]: {
-              id: assignment.user_id,
-              name: assignment.display_name,
-              email: assignment.email,
-              assignedDate: '',
-              status: 'assigned'
-            }}))
+          setAssignmentLoading((prev) => ({ ...prev, [selectedStage.name]: true }))
+          try {
+            const res = await getJobAssignment(Number(job.id), role)
+            const assignment = (res as any)?.data?.assignment
+            if (res.success && assignment) {
+              setAssignments((prev) => ({ ...prev, [selectedStage.name]: {
+                id: assignment.user_id,
+                name: assignment.display_name,
+                email: assignment.email,
+                assignedDate: '',
+                status: 'assigned'
+              }}))
+            } else {
+              // No assignment found, set empty to show "No assignee"
+              setAssignments((prev) => ({ ...prev, [selectedStage.name]: null }))
+            }
+          } finally {
+            setAssignmentLoading((prev) => ({ ...prev, [selectedStage.name]: false }))
           }
         }
       }
@@ -374,8 +440,20 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
 
         <main className="flex-1 p-4 overflow-auto">
           <div className="max-w-7xl mx-auto space-y-4">
-            {/* Metadata cards (Language Pair, Segments, Words, Created At) */}
-            <div className="grid grid-cols-4 gap-3">
+            {/* Metadata cards (Created By, Language Pair, Segments, Words, Created At) */}
+            <div className="grid grid-cols-5 gap-3">
+              <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
+                <div className="flex items-start gap-3">
+                  <div className="h-7 w-7 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center">
+                    <Users className="w-3.5 h-3.5 text-blue-600" />
+                  </div>
+                  <div>
+                    <div className="text-lg font-semibold text-gray-900">{projectBreadcrumb?.created_by || (isMetaLoading ? '...' : '—')}</div>
+                    <div className="text-xs text-gray-500">Created By</div>
+                  </div>
+                </div>
+              </Card>
+
               <Card className="bg-white border border-gray-200 rounded-[14px] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#2b7a66] transition-all duration-200">
                 <div className="flex items-start gap-3">
                   <div className="h-7 w-7 rounded-full bg-purple-50 border border-purple-100 flex items-center justify-center">
@@ -504,7 +582,60 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="text-sm font-semibold text-gray-900">{stage.name}</div>
-                        {stage.name !== "AI Processing" && (stage.status || '').toLowerCase().replace(/_/g,'-') !== 'pending' && (
+                        <div className="flex items-center gap-1">
+                          {/* Undo icon - only show for completed stages */}
+                          {(() => {
+                            const isCompleted = (stage.status || '').toLowerCase() === 'completed'
+                            
+                            if (!isCompleted || stage.name === "AI Processing") {
+                              return null
+                            }
+
+                            return (
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span
+                                      role="button"
+                                      aria-label="Undo stage submission"
+                                      tabIndex={0}
+                                      className="h-7 w-7 flex items-center justify-center rounded-md transition-all duration-150 hover:text-orange-600 hover:bg-orange-50 hover:shadow-sm"
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        setStageToUndo(stage)
+                                        setUndoModalOpen(true)
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault()
+                                          setStageToUndo(stage)
+                                          setUndoModalOpen(true)
+                                        }
+                                      }}
+                                    >
+                                      <Undo2 className="w-4 h-4 text-gray-600" />
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-white text-gray-900 border border-gray-200">
+                                    <p>Undo stage submission</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )
+                          })()}
+                          
+                          {/* Eye icon - show for current stage and completed stages */}
+                          {(() => {
+                          // Determine if this is the current stage (in-progress or the active assignment stage)
+                          const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
+                          const isCompleted = (stage.status || '').toLowerCase() === 'completed'
+                          
+                          // Show for current stage or completed stage, but not for AI Processing or pending
+                          if ((!isCurrentStage && !isCompleted) || stage.name === "AI Processing" || (stage.status || '').toLowerCase().replace(/_/g,'-') === 'pending') {
+                            return null
+                          }
+
+                          return (
                           <span
                             role="button"
                             aria-label={`Open ${stage.name} viewer`}
@@ -547,25 +678,20 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           >
                             <Eye className="w-4 h-4 text-gray-600" />
                           </span>
-                        )}
-                      </div>
+                          )
+                        })()}
+                        </div>
+                        </div>
                       <div className="mb-2">
                         <div className="flex items-center gap-2 text-xs text-gray-700">
                           <span>Status:</span>
-                          {(() => {
-                            const status = (stage.status || '').toLowerCase().replace(/_/g, '-')
-                            const cls = status === 'completed'
-                              ? 'bg-[rgba(5,150,105,0.12)] text-[#065f46] border-[rgba(5,150,105,0.35)]'
-                              : status === 'in-progress'
-                                ? 'bg-[rgba(59,130,246,0.12)] text-[#1e3a8a] border-[rgba(59,130,246,0.35)]'
-                                : 'bg-[rgba(247,206,70,0.15)] text-[#8a6b11] border-[rgba(247,206,70,0.45)]'
-                            return (
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] tracking-wide border ${cls}`} style={{ letterSpacing: '0.2px' }}>
-                                {(status || 'pending').replace('-', ' ')}
-                              </span>
-                            )
-                          })()}
-                        </div>
+                          <div className="flex items-center gap-2">
+                            <StatusIcon status={stage.status || 'pending'} />
+                            <span className="text-gray-600 capitalize">
+                              {(stage.status || 'pending').replace(/_/g, ' ').replace('-', ' ')}
+                            </span>
+                          </div>
+                      </div>
                         {/* Progress bar */}
                         {(() => {
                           const status = (stage.status || '').toLowerCase().replace(/_/g, '-')
@@ -590,30 +716,18 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                       {/* Action Required removed as requested */}
 
                       {/* Card footer actions */}
-                      <div className={`mt-4 flex items-center ${(() => {
-                        // AI Processing: no action buttons
-                        if (stage.name === 'AI Processing') {
-                          return 'justify-center'
-                        }
-                        // Hide submit button if stage status is completed
-                        if (stage.status === 'completed') {
-                          return 'justify-center'
-                        }
-                        return 'justify-between'
-                      })()}`}>
+                      <div className="mt-4 flex items-center justify-between">
                         {(() => {
-                          // AI Processing: no action buttons
-                          if (stage.name === 'AI Processing') {
+                          // Don't show complete button for AI Processing or if stage is completed
+                          if (stage.name === 'AI Processing' || (stage.status || '').toLowerCase() === 'completed') {
                             return null
                           }
 
-                          // Hide submit button if stage status is completed
-                          if (stage.status === 'completed') {
-                            return null
-                          }
-
-                          // Enable submit button for all other stages
-                          const canSubmit = true
+                          // Determine if this is the current stage (in-progress or the active assignment stage)
+                          const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
+                          
+                          // Enable only for current stage, disable for non-current stages
+                          const canSubmit = isCurrentStage
                           const baseCls = 'inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors border'
                           const enabledCls = 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                           const disabledCls = 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
@@ -621,10 +735,10 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           return (
                             <span
                               role="button"
-                              tabIndex={0}
+                              tabIndex={canSubmit ? 0 : -1}
                               aria-disabled={!canSubmit}
                               className={`${baseCls} ${canSubmit ? enabledCls : disabledCls}`}
-                              title={canSubmit ? '' : 'Stage not ready to submit yet'}
+                              title={!canSubmit ? 'Complete button is only available for the current stage' : ''}
                               onClick={(e) => {
                                 e.stopPropagation()
                                 if (!canSubmit) return
@@ -700,18 +814,36 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           )
                         })()}
 
+                        {/* Download dropdown - show for all stages, enable only if completed */}
+                        {(() => {
+                          const isCompleted = (stage.status || '').toLowerCase() === 'completed'
+                          const disabledClass = !isCompleted 
+                            ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' 
+                            : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+
+                          return (
                         <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
+                              <DropdownMenuTrigger asChild disabled={!isCompleted}>
                             <span
                               role="button"
-                              tabIndex={0}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                                  tabIndex={isCompleted ? 0 : -1}
+                                  aria-disabled={!isCompleted}
+                                  className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors border ${disabledClass}`}
+                                  title={!isCompleted ? 'Download available after stage is completed' : ''}
                               onKeyDown={(e) => {
+                                    if (!isCompleted) return
                                 if (e.key === 'Enter' || e.key === ' ') {
                                   e.preventDefault()
                                 }
                               }}
-                              onClick={(e) => e.stopPropagation()}
+                                  onClick={(e) => {
+                                    if (!isCompleted) {
+                                      e.preventDefault()
+                                      e.stopPropagation()
+                                      return
+                                    }
+                                    e.stopPropagation()
+                                  }}
                             >
                               <Download className="w-3.5 h-3.5" />
                               Download
@@ -759,15 +891,12 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                 'adjudication': 'arbitrator_results',
                               }
                               const resultType = keyMap[stage.name.toLowerCase()] || 'ai_results'
-                              // Disable scorecard download only for AI processing stage, enable for all others
-                              const disabled = stage.name.toLowerCase() === 'ai processing'
+                              
                               return (
                                 <DropdownMenuItem
-                                  disabled={disabled}
-                                  className={`text-xs py-1.5 px-2 flex items-center gap-2 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                  className="text-xs py-1.5 px-2 flex items-center gap-2"
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    if (disabled) return
                                     try {
                                       const blob = await downloadScorecard(Number(job.id), resultType as any, token)
                                       const url = window.URL.createObjectURL(blob)
@@ -790,6 +919,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                             })()}
                           </DropdownMenuContent>
                         </DropdownMenu>
+                          )
+                        })()}
                         </div>
 
                       {/* No inline view details inside card */}
@@ -828,21 +959,25 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     const role = roleMap[selectedStage.name.toLowerCase()]
                     if (!role) return null
                     const current = assignments[selectedStage.name]
+                    const isLoading = assignmentLoading[selectedStage.name]
+                    const hasAssignee = current && current.name
                     return (
                       <div className="mb-4 flex justify-center">
                         <div className="bg-white border border-gray-200 rounded-[12px] p-3 w-full max-w-lg shadow-sm">
                           <div className="flex items-center justify-between">
                             <div className="text-sm text-gray-800">
-                              {!current ? (
+                              {isLoading ? (
                                 <>
                                   <Skeleton className="h-4 w-32 mb-1" />
                                   <Skeleton className="h-3 w-40" />
                                 </>
-                              ) : (
+                              ) : hasAssignee ? (
                                 <>
                                   <div className="font-semibold">{current.name}</div>
                                   <div className="text-[11px] text-gray-500">{current.email}</div>
                                 </>
+                              ) : (
+                                <div className="text-sm text-gray-500 italic">No assignee</div>
                               )}
                             </div>
                             <Button
@@ -870,7 +1005,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                 }
                               }}
                             >
-                              Reassign
+                              {hasAssignee ? 'Reassign' : 'Assign'}
                             </Button>
                           </div>
                           {reassignExpanded && reassignRole && reassignStageName === selectedStage.name && (
@@ -878,7 +1013,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               <div className="text-[11px] text-emerald-900 mb-1 font-medium">Select a new assignee</div>
                               <div className="relative">
                                 {isUsersLoading ? (
-                                  <Skeleton className="h-9 w-full" />
+                                    <Skeleton className="h-9 w-full" />
                                 ) : (
                                   <select
                                     className="w-full appearance-none border border-emerald-200 focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100 rounded-md bg-white px-3 py-2 text-sm pr-8 transition"
@@ -1190,6 +1325,39 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                 }}
               >Assign</Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Undo Confirmation Modal */}
+      <Dialog open={undoModalOpen} onOpenChange={setUndoModalOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold text-gray-900">Undo Stage Submission</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-gray-600">
+              Are you sure you want to undo the submission for <strong>{stageToUndo?.name}</strong>? 
+              This will revert the stage back to its previous state.
+            </p>
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setUndoModalOpen(false)
+                setStageToUndo(null)
+              }}
+              className="px-4"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUndoConfirm}
+              className="px-4 bg-orange-600 hover:bg-orange-700 text-white"
+            >
+              Undo
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

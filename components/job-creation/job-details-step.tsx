@@ -416,17 +416,6 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
               </div>
             </div>
 
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="includeHidden"
-                checked={data.includeHiddenRows}
-                onCheckedChange={(checked) => onChange({ ...data, includeHiddenRows: checked as boolean })}
-                className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083]"
-              />
-              <Label htmlFor="includeHidden" className="text-sm text-gray-700">
-                Include hidden rows
-              </Label>
-            </div>
           </div>
         )}
 

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/progress-bar'
 import { StagePipeline } from '@/components/stage-pipeline'
 import { ActionButtons } from './action-buttons'
-import { Avatar } from '@/components/ui/avatar'
+ 
 
 interface StageData {
   name: string
@@ -47,32 +47,7 @@ export const jobColumns: ColumnDef<Job>[] = [
     },
     filterFn: 'includesString',
   },
-  {
-    accessorKey: 'created_by',
-    header: 'Created By',
-    cell: ({ row }) => {
-      const job = row.original
-      const createdBy = job.created_by || 'N/A'
-      
-      if (createdBy === 'N/A') {
-        return (
-          <span className="text-gray-500 text-sm">
-            {createdBy}
-          </span>
-        )
-      }
-      
-      return (
-        <div className="flex items-center gap-2">
-          <Avatar name={createdBy} className="w-5 h-5 text-[11px]" />
-          <span className="text-gray-900 text-sm">
-            {createdBy}
-          </span>
-        </div>
-      )
-    },
-    filterFn: 'includesString',
-  },
+  
   {
     accessorKey: 'language',
     header: 'Language',

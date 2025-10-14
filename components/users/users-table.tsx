@@ -534,7 +534,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={async () => { if (onResendInvite) { await onResendInvite(user.id); toast({ title: 'Invitation resent', description: 'Email has been resent successfully' }) } }}
+                            onClick={() => setSelectedUser(user)}
                             className="h-8 w-8 p-0 hover:bg-gray-100"
                           >
                             <RefreshCw className="h-4 w-4 text-gray-600" />
@@ -625,6 +625,22 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
       {/* Modals */}
       {!suppressInternalModals && (
         <>
+          {/* Resend Invite Confirmation */}
+          <ConfirmationModal
+            isOpen={!!selectedUser && !!onResendInvite}
+            onClose={() => setSelectedUser(null)}
+            onConfirm={async () => {
+              if (selectedUser && onResendInvite) {
+                await onResendInvite(selectedUser.id)
+                toast({ title: 'Invitation resent', description: 'Email has been resent successfully' })
+                setSelectedUser(null)
+              }
+            }}
+            title="Resend Invitation"
+            message={`Resend invitation to "${selectedUser?.display_name || `${selectedUser?.first_name} ${selectedUser?.last_name}`.trim()}"?`}
+            confirmText="Resend"
+            variant="success"
+          />
           <ConfirmationModal
             isOpen={deleteModalOpen}
             onClose={() => setDeleteModalOpen(false)}
