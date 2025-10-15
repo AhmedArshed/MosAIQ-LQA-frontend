@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Plus } from "lucide-react"
@@ -9,9 +9,19 @@ import { useProjectList } from '@/reactQuery/hooks/useProjectList'
 import { columns } from '@/components/projects/enhanced-table/columns'
 import { DataTable } from '@/components/projects/enhanced-table/data-table'
 import { TableSkeleton } from '@/components/projects/enhanced-table/table-skeleton'
+import { useAppSelector } from '@/store/hooks'
 
 function Dashboard() {
   const [open, setOpen] = useState(false)
+  const currentUser = useAppSelector((s) => s.auth.user)
+  
+  // Filter out actions column for client users
+  const filteredColumns = useMemo(() => {
+    if (currentUser?.role === 'client') {
+      return columns.filter(col => (col as any).id !== 'actions')
+    }
+    return columns
+  }, [currentUser?.role])
   const [searchQuery, setSearchQuery] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [page, setPage] = useState(1)
@@ -96,12 +106,13 @@ function Dashboard() {
         </Card>
       ) : (
         <DataTable
-          columns={columns}
+          columns={filteredColumns}
           data={projects}
           onPaginationChange={handlePaginationChange}
           totalItems={totalCount}
           currentPage={page}
           pageSize={pageSize}
+          hideCheckboxes={currentUser?.role === 'client'}
         />
       )}
       </main>

@@ -82,9 +82,7 @@ export type ClientUsersListResponse = {
 
 export type CreateClientUserPayload = {
   email: string
-  client: number
   full_name?: string | null
-  is_active?: boolean
 }
 
 export type UpdateClientUserPayload = Partial<{
@@ -148,8 +146,8 @@ export async function getClientUsers(clientId: number): Promise<ClientUsersListR
 }
 
 // Create a new user for a client
-export async function createClientUser(payload: CreateClientUserPayload): Promise<any> {
-  return apiRequest('/clients/users/create/', 'POST', payload)
+export async function createClientUser(clientId: number, payload: CreateClientUserPayload): Promise<any> {
+  return apiRequest(`/clients/${clientId}/users/`, 'POST', payload)
 }
 
 // Get a single client user
@@ -158,13 +156,13 @@ export async function getClientUser(customerUserId: number): Promise<{ data: Cli
 }
 
 // Update a client user (PATCH)
-export async function updateClientUser(customerUserId: number, payload: UpdateClientUserPayload): Promise<any> {
-  return apiRequest(`/clients/users/update/${customerUserId}/`, 'PATCH', payload)
+export async function updateClientUser(clientId: number, customerUserId: number, payload: UpdateClientUserPayload): Promise<any> {
+  return apiRequest(`/clients/${clientId}/users/${customerUserId}/`, 'PATCH', payload)
 }
 
 // Delete a client user
-export async function deleteClientUser(customerUserId: number): Promise<void> {
-  return apiRequest(`/clients/users/delete/${customerUserId}/`, 'DELETE')
+export async function deleteClientUser(clientId: number, customerUserId: number): Promise<void> {
+  return apiRequest(`/clients/${clientId}/users/${customerUserId}/`, 'DELETE')
 }
 
 // Bulk delete client users
@@ -190,4 +188,70 @@ export async function bulkDeleteClientUsers(userIds: number[]): Promise<BulkDele
 
 export async function resendClientUserInvitation(customerUserId: number): Promise<{ status: string; message?: string }> {
   return apiRequest('/clients/users/resend-invitation/', 'POST', { customer_user_id: customerUserId })
+}
+
+// Client User Setup Password
+export type ClientUserPasswordSetupPayload = {
+  token: string
+  password: string
+  confirm_password: string
+}
+
+export type ClientUserPasswordSetupResponse = {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function setupClientUserPassword(payload: ClientUserPasswordSetupPayload): Promise<ClientUserPasswordSetupResponse> {
+  try {
+    const response = await apiRequest('/clients/users/set-password/', 'POST', payload) as any
+    
+    return {
+      success: true,
+      message: response?.message || 'Password setup successfully',
+      data: response
+    }
+  } catch (error: any) {
+    const message = error?.message || error?.payload?.detail || 'Failed to setup password'
+    return {
+      success: false,
+      message
+    }
+  }
+}
+
+// Get current client user's client info
+export type CurrentClientUserResponse = {
+  client_id: number
+  client_name?: string
+  user_id?: number
+  email?: string
+}
+
+export async function getCurrentClientInfo(): Promise<CurrentClientUserResponse> {
+  // First try to get from the user's own client endpoint
+  try {
+    const response = await apiRequest('/clients/my-client/', 'GET') as any
+    return {
+      client_id: response.client_id || response.id,
+      client_name: response.client_name || response.name,
+      user_id: response.user_id,
+      email: response.email
+    }
+  } catch (error) {
+    // Fallback: Get clients list and find the one this user belongs to
+    const clients = await apiRequest('/clients/', 'GET') as any
+    const clientsList = Array.isArray(clients) ? clients : clients?.data || []
+    
+    // For client users, they should only have access to one client
+    if (clientsList.length > 0) {
+      return {
+        client_id: clientsList[0].id,
+        client_name: clientsList[0].name
+      }
+    }
+    
+    throw new Error('No client found for this user')
+  }
 }
