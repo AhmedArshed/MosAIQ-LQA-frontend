@@ -191,3 +191,34 @@ export async function bulkDeleteClientUsers(userIds: number[]): Promise<BulkDele
 export async function resendClientUserInvitation(customerUserId: number): Promise<{ status: string; message?: string }> {
   return apiRequest('/clients/users/resend-invitation/', 'POST', { customer_user_id: customerUserId })
 }
+
+// Client User Setup Password
+export type ClientUserPasswordSetupPayload = {
+  token: string
+  password: string
+  confirm_password: string
+}
+
+export type ClientUserPasswordSetupResponse = {
+  success: boolean
+  message?: string
+  data?: any
+}
+
+export async function setupClientUserPassword(payload: ClientUserPasswordSetupPayload): Promise<ClientUserPasswordSetupResponse> {
+  try {
+    const response = await apiRequest('/clients/users/set-password/', 'POST', payload) as any
+    
+    return {
+      success: true,
+      message: response?.message || 'Password setup successfully',
+      data: response
+    }
+  } catch (error: any) {
+    const message = error?.message || error?.payload?.detail || 'Failed to setup password'
+    return {
+      success: false,
+      message
+    }
+  }
+}
