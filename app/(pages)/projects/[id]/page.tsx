@@ -18,6 +18,7 @@ import { StageProgressDisplay } from '@/components/stage-progress-display'
 import { ClientDate } from '@/components/ClientDate'
 import { EditModal } from '@/components/projects/enhanced-table/edit-modal'
 import { toast } from 'sonner'
+import { useAppSelector } from '@/store/hooks'
 
 interface ProjectDetailsProps {
   project: {
@@ -35,6 +36,7 @@ function ProjectDetails() {
   const params = useParams();
   const { setTitle } = useTitle();
   const [project, setProject] = useState<Project | null>(null);
+  const currentUser = useAppSelector((s) => s.auth.user);
 
   // Pagination/filter/order state
   const [page, setPage] = useState(1);
@@ -269,7 +271,8 @@ function ProjectDetails() {
         project={project}
         clientName={project?.client?.user_info?.display_name || 'Unknown Client'}
         onBack={handleBack}
-        onEdit={handleEditProject}
+        onEdit={currentUser?.role !== 'client' ? handleEditProject : undefined}
+        showCreateJob={currentUser?.role !== 'client'}
       />
       
       <main className="flex-1 p-4 overflow-auto bg-white">
@@ -398,6 +401,7 @@ function ProjectDetails() {
               setPageSize(newPageSize);
             }}
             searchValue={search}
+            hideActions={currentUser?.role === 'client'}
             onSearchChange={value => {
               setSearch(value);
               setPage(1);

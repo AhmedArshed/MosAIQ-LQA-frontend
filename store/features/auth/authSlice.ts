@@ -12,6 +12,7 @@ interface AuthState {
     role: string
     date_joined: string
     is_staff: boolean
+    client_id?: number
   } | null
   refreshToken: string | null
 }
@@ -38,6 +39,7 @@ const authSlice = createSlice({
         role: string
         date_joined: string
         is_staff: boolean
+        client_id?: number
       }; 
       refreshToken: string 
     }>) {

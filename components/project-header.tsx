@@ -10,9 +10,10 @@ interface ProjectHeaderProps {
   project: any
   onBack: () => void
   onEdit?: () => void
+  showCreateJob?: boolean
 }
 
-export function ProjectHeader({ clientName, project, onBack, onEdit }: ProjectHeaderProps) {
+export function ProjectHeader({ clientName, project, onBack, onEdit, showCreateJob = true }: ProjectHeaderProps) {
   const router = useRouter()
 
   return (
@@ -61,14 +62,16 @@ export function ProjectHeader({ clientName, project, onBack, onEdit }: ProjectHe
               Edit Project
             </Button>
           )}
-          <Link 
-            className="inline-flex items-center justify-center bg-[#00ab7d] hover:bg-[#00ab7d]/90 text-white h-8 text-sm px-4 rounded-lg transition-colors duration-200 font-medium" 
-            href="/projects/[id]/create-job" 
-            as={`/projects/${project?.id}/create-job`}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Create Job
-          </Link>
+          {showCreateJob && (
+            <Link 
+              className="inline-flex items-center justify-center bg-[#00ab7d] hover:bg-[#00ab7d]/90 text-white h-8 text-sm px-4 rounded-lg transition-colors duration-200 font-medium" 
+              href="/projects/[id]/create-job" 
+              as={`/projects/${project?.id}/create-job`}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Create Job
+            </Link>
+          )}
         </div>
       </div>
     </div>

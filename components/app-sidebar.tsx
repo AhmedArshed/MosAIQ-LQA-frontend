@@ -28,21 +28,26 @@ const navItems = [
     label: 'Projects',
     href: '/projects',
     icon: Briefcase,
+    roles: ['admin', 'manager', 'client'] as const
   },
   {
     label: 'Clients',
     href: '/clients',
     icon: UserSquare2,
+    roles: ['admin', 'manager'] as const
   },
   {
     label: 'Users',
     href: '/users',
+    hrefClient: '/client-users', // Different route for client role
     icon: Users,
+    roles: ['admin', 'manager', 'client'] as const
   },
   {
     label: 'Jobs Queue',
     href: '/jobs-queue',
     icon: ListOrdered,
+    roles: ['admin', 'manager'] as const
   }
 ]
 
@@ -59,6 +64,12 @@ export function AppSidebar({
   const user = useAppSelector((s) => s.auth.user)
   const accessToken = useAppSelector((s) => s.auth.token)
   const refreshToken = useAppSelector((s) => s.auth.refreshToken)
+
+  // Filter navigation items based on user role
+  const filteredNavItems = navItems.filter(item => {
+    if (!item.roles) return true
+    return item.roles.includes(user?.role as any)
+  })
 
   const handleLogout = async () => {
     try {
@@ -121,12 +132,15 @@ export function AppSidebar({
           {/* Main Navigation */}
           <div className="space-y-1">
             <ul className="space-y-1">
-              {navItems.map(({ href, label, icon: Icon }) => {
-                const isActive = pathname === href || pathname.startsWith(`${href}/`)
+              {filteredNavItems.map((item) => {
+                const { href, hrefClient, label, icon: Icon } = item
+                // Use client-specific route if user is client and hrefClient is defined
+                const actualHref = (user?.role === 'client' && hrefClient) ? hrefClient : href
+                const isActive = pathname === actualHref || pathname.startsWith(`${actualHref}/`)
 
                 const navItem = (
                   <Link
-                    href={href}
+                    href={actualHref}
                     className={clsx(
                       'w-full flex flex-row items-center rounded-lg text-sm transition-all duration-200',
                       isCollapsed ? 'px-2 py-2 justify-center' : 'px-3 py-2',
@@ -141,7 +155,7 @@ export function AppSidebar({
                 )
 
                 return (
-                  <li key={href}>
+                  <li key={actualHref}>
                     {isCollapsed ? (
                       <Tooltip>
                         <TooltipTrigger asChild>

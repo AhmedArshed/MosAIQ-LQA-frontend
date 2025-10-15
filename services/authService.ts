@@ -15,6 +15,7 @@ export type UserInfoResponse = {
   role: string
   date_joined: string
   is_staff: boolean
+  client_id?: number // For client role users
 }
 
 
@@ -32,13 +33,22 @@ export async function fetchUserInfo(token: string): Promise<UserInfoResponse> {
   console.log('fetchUserInfo - Raw API response:', response)
   
   // Handle different response structures
+  let userData: UserInfoResponse
   if (response.data) {
     console.log('fetchUserInfo - Using response.data:', response.data)
-    return response.data as UserInfoResponse
+    userData = response.data as UserInfoResponse
   } else {
     console.log('fetchUserInfo - Using direct response:', response)
-    return response as UserInfoResponse
+    userData = response as UserInfoResponse
   }
+  
+  // For client role users, use user_id from meta as client_id
+  if (userData.role === 'client' && response.meta?.user_id) {
+    userData.client_id = response.meta.user_id
+    console.log('fetchUserInfo - Added client_id from meta.user_id:', userData.client_id)
+  }
+  
+  return userData
 }
 
 

@@ -107,9 +107,10 @@ interface JobsTableProps {
   orderDirection?: 'asc' | 'desc';
   onOrderChange?: (orderBy: string, orderDirection: 'asc' | 'desc') => void;
   isLoading?: boolean;
+  hideActions?: boolean;
 }
 
-export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChange, searchValue, onSearchChange, orderBy, orderDirection, onOrderChange, isLoading = false }: JobsTableProps) {
+export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChange, searchValue, onSearchChange, orderBy, orderDirection, onOrderChange, isLoading = false, hideActions = false }: JobsTableProps) {
   const [selectedStage, setSelectedStage] = useState<StageData | null>(null);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -511,14 +512,15 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                     <>
                       {/* Column Headers */}
                       <tr className="border-b border-gray-100 bg-white">
-                        <th className="w-[40px] px-4 py-2">
-                          <div className="flex items-center">
-                            <div className="relative">
-                              <input
-                                type="checkbox"
-                                className="sr-only"
-                                checked={selectedRows === filteredJobs.length && filteredJobs.length > 0}
-                                onChange={(e) => {
+                        {!hideActions && (
+                          <th className="w-[40px] px-4 py-2">
+                            <div className="flex items-center">
+                              <div className="relative">
+                                <input
+                                  type="checkbox"
+                                  className="sr-only"
+                                  checked={selectedRows === filteredJobs.length && filteredJobs.length > 0}
+                                  onChange={(e) => {
                                   if (e.target.checked) {
                                     const newSelection: any = {};
                                     filteredJobs.forEach((job, index) => {
@@ -568,6 +570,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             </div>
                           </div>
                         </th>
+                        )}
                         <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                           <div className="flex items-center justify-between">
                             <div
@@ -597,26 +600,28 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                             <div>Status</div>
                           </div>
                         </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
-                          <div className="flex items-center justify-between">
-                            <div>Actions</div>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0 hover:bg-gray-100"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setShowFilters(!showFilters);
-                              }}
-                            >
-                              <FilterIcon className="h-4 w-4 text-gray-600" />
-                            </Button>
-                          </div>
-                        </th>
+                        {!hideActions && (
+                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
+                            <div className="flex items-center justify-between">
+                              <div>Actions</div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 hover:bg-gray-100"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setShowFilters(!showFilters);
+                                }}
+                              >
+                                <FilterIcon className="h-4 w-4 text-gray-600" />
+                              </Button>
+                            </div>
+                          </th>
+                        )}
                       </tr>
                       {showFilters && (
                         <tr className="border-b border-gray-100 bg-white">
-                          <th className="w-[40px] px-4 py-2"></th> {/* Checkbox column */}
+                          {!hideActions && <th className="w-[40px] px-4 py-2"></th>} {/* Checkbox column */}
                           <th className="px-4 py-2">
                             <input
                               type="text"
@@ -684,7 +689,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                               <option value="completed">Completed</option>
                             </select>
                           </th>
-                          <th className="px-4 py-2"></th> {/* Actions column */}
+                          {!hideActions && <th className="px-4 py-2"></th>} {/* Actions column */}
                         </tr>
                       )}
                     </>
@@ -696,9 +701,11 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                   // Loading skeletons for table rows
                   [...Array(8)].map((_, index) => (
                     <tr key={index} className="border-b border-gray-100">
-                      <td className="w-[40px] px-4 py-3">
-                        <Skeleton className="h-4 w-4 rounded" />
-                      </td>
+                      {!hideActions && (
+                        <td className="w-[40px] px-4 py-3">
+                          <Skeleton className="h-4 w-4 rounded" />
+                        </td>
+                      )}
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           <Skeleton className="h-3 w-3 rounded" />
@@ -727,14 +734,16 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       <td className="px-3 py-2">
                         <Skeleton className="h-6 w-20 rounded-full" />
                       </td>
-                      <td className="px-3 py-2">
-                        <Skeleton className="h-8 w-8 rounded" />
-                      </td>
+                      {!hideActions && (
+                        <td className="px-3 py-2">
+                          <Skeleton className="h-8 w-8 rounded" />
+                        </td>
+                      )}
                     </tr>
                   ))
                 ) : filteredJobs.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center">
+                    <td colSpan={hideActions ? 5 : 7} className="px-4 py-12 text-center">
                       <div className="flex flex-col items-center justify-center space-y-3">
                         <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
                           <FileText className="w-8 h-8 text-gray-400" />
@@ -754,52 +763,54 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                 ) : (
                   filteredJobs.map((job: Job, index: number) => (
                     <tr key={job.id} className={`border-b border-gray-50 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
-                      <td className="w-[40px] px-4 py-3">
-                        <div className="flex items-center">
-                          <div className="relative">
-                            <input
-                              type="checkbox"
-                              className="sr-only"
-                              checked={!!rowSelection[index]}
-                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                                setRowSelection((prev: Record<number, boolean>) => ({
-                                  ...prev,
-                                  [index]: e.target.checked
-                                }));
-                              }}
-                            />
-                            <div 
-                              className={`
-                                w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
-                                ${rowSelection[index] 
-                                  ? 'bg-[#00ab7d] border-[#00ab7d] shadow-sm' 
-                                  : 'bg-white border-gray-300 hover:border-[#00ab7d] hover:bg-gray-50'
-                                }
-                              `}
-                              onClick={() => {
-                                setRowSelection((prev: Record<number, boolean>) => ({
-                                  ...prev,
-                                  [index]: !prev[index]
-                                }));
-                              }}
-                            >
-                              {rowSelection[index] && (
-                                <svg 
-                                  className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
-                                  fill="currentColor" 
-                                  viewBox="0 0 20 20"
-                                >
-                                  <path 
-                                    fillRule="evenodd" 
-                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
-                                    clipRule="evenodd" 
-                                  />
-                                </svg>
-                              )}
+                      {!hideActions && (
+                        <td className="w-[40px] px-4 py-3">
+                          <div className="flex items-center">
+                            <div className="relative">
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                checked={!!rowSelection[index]}
+                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                                  setRowSelection((prev: Record<number, boolean>) => ({
+                                    ...prev,
+                                    [index]: e.target.checked
+                                  }));
+                                }}
+                              />
+                              <div 
+                                className={`
+                                  w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                                  ${rowSelection[index] 
+                                    ? 'bg-[#00ab7d] border-[#00ab7d] shadow-sm' 
+                                    : 'bg-white border-gray-300 hover:border-[#00ab7d] hover:bg-gray-50'
+                                  }
+                                `}
+                                onClick={() => {
+                                  setRowSelection((prev: Record<number, boolean>) => ({
+                                    ...prev,
+                                    [index]: !prev[index]
+                                  }));
+                                }}
+                              >
+                                {rowSelection[index] && (
+                                  <svg 
+                                    className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
+                                    fill="currentColor" 
+                                    viewBox="0 0 20 20"
+                                  >
+                                    <path 
+                                      fillRule="evenodd" 
+                                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                      clipRule="evenodd" 
+                                    />
+                                  </svg>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
+                      )}
                       <td className="px-3 py-2">
                         <Link href={`/jobs/${job.id}`} className="text-[#00ab7d] text-sm hover:underline text-left">
                           {job.name}
@@ -865,68 +876,70 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                       <td className="px-3 py-2">
                         <StatusBadge status={(job.current_stage_status || job.status) as "completed" | "in-progress" | "pending" | "review" | "on-hold"} />
                       </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <TooltipProvider>
-                            {/* View Current Stage button - hidden when current stage is AI Processing */}
-                            {(() => {
-                              const currentStage = job.stages.find((s: any) => s.status === 'in-progress') || job.stages.find((s: any) => s.status === 'pending')
-                              const isAiProcessing = currentStage && currentStage.name?.toLowerCase() === 'ai processing'
-                              if (isAiProcessing) return <span className="h-8 w-8" aria-hidden />
-                              return (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => {
-                                        const stage = currentStage
-                                        if (stage) {
-                                          const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
-                                          const stageRoutes: { [key: string]: string } = {
-                                            'ai-processing': `/review/${job.id}`,
-                                            'reviewer-1': `/review/${job.id}`,
-                                            'translator': `/translator/${job.id}`,
-                                            'reviewer-2': `/reviewer2/${job.id}`,
-                                            'arbitrator': `/arbitrator/${job.id}`
+                      {!hideActions && (
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <TooltipProvider>
+                              {/* View Current Stage button - hidden when current stage is AI Processing */}
+                              {(() => {
+                                const currentStage = job.stages.find((s: any) => s.status === 'in-progress') || job.stages.find((s: any) => s.status === 'pending')
+                                const isAiProcessing = currentStage && currentStage.name?.toLowerCase() === 'ai processing'
+                                if (isAiProcessing) return <span className="h-8 w-8" aria-hidden />
+                                return (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                          const stage = currentStage
+                                          if (stage) {
+                                            const stageName = stage.name.toLowerCase().replace(/\s+/g, '-')
+                                            const stageRoutes: { [key: string]: string } = {
+                                              'ai-processing': `/review/${job.id}`,
+                                              'reviewer-1': `/review/${job.id}`,
+                                              'translator': `/translator/${job.id}`,
+                                              'reviewer-2': `/reviewer2/${job.id}`,
+                                              'arbitrator': `/arbitrator/${job.id}`
+                                            }
+                                            const route = stageRoutes[stageName] || `/review/${job.id}`
+                                            window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
+                                          } else {
+                                            window.open(`/review/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
                                           }
-                                          const route = stageRoutes[stageName] || `/review/${job.id}`
-                                          window.open(route, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                                        } else {
-                                          window.open(`/review/${job.id}`, '_blank', 'width=1400,height=900,scrollbars=no,resizable=yes')
-                                        }
-                                      }}
-                                      className="h-8 w-8 p-0 hover:bg-orange-50 hover:text-orange-600"
-                                    >
-                                      <Eye className="h-4 w-4 text-gray-600" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="top" className="bg-white text-gray-900 text-sm rounded-lg border border-gray-200 shadow-sm">
-                                    <p>View Current Stage - Navigate to the current active stage</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              )
-                            })()}
+                                        }}
+                                        className="h-8 w-8 p-0 hover:bg-orange-50 hover:text-orange-600"
+                                      >
+                                        <Eye className="h-4 w-4 text-gray-600" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top" className="bg-white text-gray-900 text-sm rounded-lg border border-gray-200 shadow-sm">
+                                      <p>View Current Stage - Navigate to the current active stage</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )
+                              })()}
+                              
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleDelete(job)}
+                                    className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
+                                  >
+                                    <Trash2 className="h-4 w-4 text-red-500" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="bg-red-400 text-white text-sm rounded-lg">
+                                  <p>Delete Job</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                             
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleDelete(job)}
-                                  className="h-8 w-8 p-0 hover:bg-red-50 hover:text-red-600"
-                                >
-                                  <Trash2 className="h-4 w-4 text-red-500" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="bg-red-400 text-white text-sm rounded-lg">
-                                <p>Delete Job</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                          
-                        </div>
-                      </td>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}

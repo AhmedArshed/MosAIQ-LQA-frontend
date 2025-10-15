@@ -21,6 +21,7 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
   const isProjectsPage = pathname === '/projects' || pathname.endsWith('/projects')
   const isClientsPage = pathname === '/clients' || pathname.endsWith('/clients')
   const isUsersPage = pathname === '/users' || pathname.endsWith('/users')
+  const isClientUsersPage = pathname === '/client-users' || pathname.endsWith('/client-users')
   const isJobsQueuePage = pathname === '/jobs-queue' || pathname.endsWith('/jobs-queue')
 
   const toggleSidebar = () => {
@@ -80,7 +81,7 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
         <AppHeader 
           onToggleSidebar={toggleSidebar} 
           title={title}
-          showNewProjectButton={isProjectsPage}
+          showNewProjectButton={isProjectsPage && user?.role !== 'client'}
           onNewProjectClick={() => {
             // This will be handled by the projects page component
             const event = new CustomEvent('newProjectClick')
@@ -92,12 +93,13 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
             const event = new CustomEvent('newClientClick')
             window.dispatchEvent(event)
           }}
-          showNewUserButton={isUsersPage}
+          showNewUserButton={isUsersPage || isClientUsersPage}
           onNewUserClick={() => {
             // This will be handled by the users page component
             const event = new CustomEvent('newUserClick')
             window.dispatchEvent(event)
           }}
+          addButtonText={isClientUsersPage ? "Create User" : undefined}
           showReloadButton={isJobsQueuePage}
           onReloadClick={() => {
             // This will be handled by the jobs queue page component

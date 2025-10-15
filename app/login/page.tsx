@@ -65,7 +65,8 @@ export default function LoginPage() {
           display_name: user.display_name,
           role: user.role,
           date_joined: user.date_joined,
-          is_staff: user.is_staff
+          is_staff: user.is_staff,
+          client_id: user.client_id
         }
         console.log('Login - Prepared user data for Redux:', userData)
         

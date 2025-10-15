@@ -117,11 +117,9 @@ export default function ClientDashboard() {
   const handleCreateUser = async () => {
     try {
       setCreatingUser(true)
-      await createClientUser({
+      await createClientUser(parseInt(clientId), {
         email: newUserEmail,
-        client: parseInt(clientId),
         full_name: newUserFullName,
-        is_active: true,
       })
       setAddUserOpen(false)
       setNewUserEmail("")
@@ -144,7 +142,7 @@ export default function ClientDashboard() {
     if (!selectedUser) return
     try {
       setCreatingUser(true)
-      await updateClientUser(selectedUser.id, {
+      await updateClientUser(parseInt(clientId), selectedUser.id, {
         full_name: newUserFullName || null,
       })
       setEditUserOpen(false)
@@ -164,7 +162,7 @@ export default function ClientDashboard() {
     if (!selectedUser) return
     try {
       setCreatingUser(true)
-      await deleteClientUser(selectedUser.id)
+      await deleteClientUser(parseInt(clientId), selectedUser.id)
       setDeleteUserOpen(false)
       setSelectedUser(null)
       await fetchClientUsers()
@@ -509,7 +507,7 @@ export default function ClientDashboard() {
         onConfirm={async () => {
           if (!pendingDeleteUser) return
           try {
-            await deleteClientUser(pendingDeleteUser.id)
+            await deleteClientUser(parseInt(clientId), pendingDeleteUser.id)
             toast.success('User deleted successfully')
             await fetchClientUsers()
           } catch (e: any) {

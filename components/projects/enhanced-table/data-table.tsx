@@ -38,6 +38,7 @@ interface DataTableProps<TData, TValue> {
   selectable?: boolean
   isLoading?: boolean
   borderless?: boolean
+  hideCheckboxes?: boolean
 }
 
 export function DataTable<TData, TValue>({
@@ -53,6 +54,7 @@ export function DataTable<TData, TValue>({
   emptyMessage = 'No results found',
   selectable = true,
   isLoading = false,
+  hideCheckboxes = false,
   borderless = false,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([])
@@ -255,7 +257,7 @@ export function DataTable<TData, TValue>({
               <React.Fragment key={headerGroup.id}>
                 {/* Column Headers */}
                 <tr className={`${borderless ? '' : 'border-b border-gray-100'} bg-white`}>
-                  {selectable && (
+                  {selectable && !hideCheckboxes && (
                     <th className="w-[40px] px-4 py-2">
                       <div className="flex items-center">
                         <div className="relative">
@@ -395,7 +397,7 @@ export function DataTable<TData, TValue>({
                 key={row.id}
                 className={`border-b border-gray-50 hover:bg-gray-50 transition-colors duration-150 ${row.getIsSelected() ? 'bg-gray-50' : ''}`}
               >
-                {selectable && (
+                {selectable && !hideCheckboxes && (
                   <td className="w-[40px] px-4 py-3">
                     <div className="flex items-center">
                       <div className="relative">
