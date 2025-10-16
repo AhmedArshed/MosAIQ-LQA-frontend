@@ -1234,7 +1234,21 @@ export async function getTranslatorFilters(jobId: number, params?: {
 }): Promise<TranslatorFiltersResponse> {
   try {
     const query = new URLSearchParams()
-    const stage = (params?.stage || 'translator').toString().toLowerCase()
+    
+    // Map stage name to API stage identifier
+    const stageMap: Record<string, string> = {
+      'first reviewer': 'first_reviewer',
+      'first_reviewer': 'first_reviewer',
+      'reviewer 1': 'first_reviewer',
+      'reviewer1': 'first_reviewer',
+      'translator': 'translator',
+      'reviewer 2': 'reviewer2',
+      'reviewer2': 'reviewer2',
+      'arbitrator': 'arbitrator',
+    }
+    
+    const inputStage = (params?.stage || 'translator').toString().toLowerCase()
+    const stage = stageMap[inputStage] || inputStage
     query.set('stage', stage)
     if (params?.segment_order !== undefined) query.set('segment_order', String(params.segment_order))
     if (params?.segment_status) query.set('segment_status', params.segment_status)

@@ -137,8 +137,10 @@ export default function TranslatorDashboard() {
   const handleLogout = () => {
     dispatch(logout())
     toast.success('Logged out successfully')
-    router.push('/login')
     setShowDropdown(false)
+    
+    // Immediate redirect to login page
+    window.location.href = '/login'
   }
 
 
@@ -651,7 +653,7 @@ export default function TranslatorDashboard() {
                 currentPage={1}
                 pageSize={(availableJobs.length + completedJobs.length) || 10}
                 selectable={false}
-                defaultShowFilters={true}
+                defaultShowFilters={false}
                 manualFiltering={false}
               />
             )}

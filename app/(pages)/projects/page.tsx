@@ -120,7 +120,7 @@ function Dashboard() {
       <NewProjectDialog 
         open={open} 
         onOpenChange={setOpen} 
-        existingProjects={projects.map(p => ({ name: p.name }))}
+        existingProjects={projects.map(p => ({ name: p.project_name }))}
       />
     </>
   )

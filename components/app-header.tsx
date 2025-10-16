@@ -45,8 +45,6 @@ export function AppHeader({
   const user = useAppSelector((state) => state.auth.user)
 
  const handleLogout =  async () => {
-
-  
       try {
         if (accessToken && refreshToken) {
           await apiLogout(refreshToken, accessToken)
@@ -56,6 +54,9 @@ export function AppHeader({
       }
       dispatch(logout())
       toast.success('Logged out successfully')
+      
+      // Immediate redirect to login page
+      window.location.href = '/login'
   }
 
   return (

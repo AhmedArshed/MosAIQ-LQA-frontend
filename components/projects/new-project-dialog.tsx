@@ -89,7 +89,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
     
     // Check for duplicate project name
     const isDuplicate = existingProjects.some(project => 
-      project.name.toLowerCase().trim() === formData.name.toLowerCase().trim()
+      project?.name?.toLowerCase()?.trim() === formData.name?.toLowerCase()?.trim()
     );
     
     if (isDuplicate) {

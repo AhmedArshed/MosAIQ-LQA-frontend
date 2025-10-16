@@ -335,6 +335,17 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
 
   const nextAssignmentStage = getNextAssignmentStage()
 
+  // Helper function to check if previous stage is completed
+  const isPreviousStageCompleted = (currentStageIndex: number): boolean => {
+    if (currentStageIndex === 0) {
+      // First stage (AI Processing) - always allow
+      return true
+    }
+    
+    const previousStage = stagesState[currentStageIndex - 1]
+    return previousStage && (previousStage.status || '').toLowerCase() === 'completed'
+  }
+
   // Poll current status API to update stage chips
   useEffect(() => {
     let timer: any
@@ -400,16 +411,16 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
         if (role) {
           setAssignmentLoading((prev) => ({ ...prev, [selectedStage.name]: true }))
           try {
-            const res = await getJobAssignment(Number(job.id), role)
-            const assignment = (res as any)?.data?.assignment
-            if (res.success && assignment) {
-              setAssignments((prev) => ({ ...prev, [selectedStage.name]: {
-                id: assignment.user_id,
-                name: assignment.display_name,
-                email: assignment.email,
-                assignedDate: '',
-                status: 'assigned'
-              }}))
+          const res = await getJobAssignment(Number(job.id), role)
+          const assignment = (res as any)?.data?.assignment
+          if (res.success && assignment) {
+            setAssignments((prev) => ({ ...prev, [selectedStage.name]: {
+              id: assignment.user_id,
+              name: assignment.display_name,
+              email: assignment.email,
+              assignedDate: '',
+              status: 'assigned'
+            }}))
             } else {
               // No assignment found, set empty to show "No assignee"
               setAssignments((prev) => ({ ...prev, [selectedStage.name]: null }))
@@ -636,8 +647,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               return null
                             }
                           } else {
-                            // For other roles: show for current stage or completed stage, but not for AI Processing or pending
-                            if ((!isCurrentStage && !isCompleted) || stage.name === "AI Processing" || (stage.status || '').toLowerCase().replace(/_/g,'-') === 'pending') {
+                            // For PM/Admin: show eye icon only for stages where previous stage is completed
+                            if (!isPreviousStageCompleted(index) || stage.name === "AI Processing") {
                               return null
                             }
                           }
@@ -696,7 +707,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                             <StatusIcon status={stage.status || 'pending'} />
                             <span className="text-gray-600 capitalize">
                               {(stage.status || 'pending').replace(/_/g, ' ').replace('-', ' ')}
-                            </span>
+                              </span>
                           </div>
                       </div>
                         {/* Progress bar */}
@@ -733,8 +744,9 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           // Determine if this is the current stage (in-progress or the active assignment stage)
                           const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
                           
-                          // Enable only for current stage, disable for non-current stages
-                          const canSubmit = isCurrentStage
+                          // For PM/Admin: Enable only if current stage AND previous stage is completed
+                          // For Client: Keep existing logic (disabled for client role)
+                          const canSubmit = user?.role === 'client' ? false : isCurrentStage && isPreviousStageCompleted(index)
                           const baseCls = 'inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors border'
                           const enabledCls = 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                           const disabledCls = 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
