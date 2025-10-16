@@ -13,8 +13,7 @@ import {
   updateClientUser, 
   deleteClientUser, 
   resendClientUserInvitation, 
-  bulkDeleteClientUsers,
-  getClient
+  bulkDeleteClientUsers
 } from "@/services/clientService"
 import { ConfirmationModal } from "@/components/clients/confirmation-modal"
 import { toast } from 'sonner'
@@ -29,15 +28,18 @@ export default function ClientUsersPage() {
   const [users, setUsers] = useState<ClientUser[]>([])
   const [usersLoading, setUsersLoading] = useState(false)
   const [addUserOpen, setAddUserOpen] = useState(false)
+  const [editUserOpen, setEditUserOpen] = useState(false)
   const [newUserEmail, setNewUserEmail] = useState("")
   const [newUserFullName, setNewUserFullName] = useState("")
   const [creatingUser, setCreatingUser] = useState(false)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false)
+  const [confirmResendOpen, setConfirmResendOpen] = useState(false)
+  const [selectedUser, setSelectedUser] = useState<ClientUser | null>(null)
   const [pendingDeleteUser, setPendingDeleteUser] = useState<ClientUser | null>(null)
   const [pendingBulkIds, setPendingBulkIds] = useState<number[]>([])
+  const [pendingResendUserId, setPendingResendUserId] = useState<number | null>(null)
   const [clientId, setClientId] = useState<number | null>(null)
-  const [clientName, setClientName] = useState<string>("")
 
   useEffect(() => {
     setTitle('Users')
@@ -60,7 +62,6 @@ export default function ClientUsersPage() {
     // Get client_id from Redux store
     if (currentUser?.client_id) {
       setClientId(currentUser.client_id)
-      fetchClientName(currentUser.client_id)
     } else {
       toast.error("Client information not available. Please contact support.")
     }
@@ -72,15 +73,6 @@ export default function ClientUsersPage() {
     }
   }, [clientId])
 
-  const fetchClientName = async (id: number) => {
-    try {
-      const response = await getClient(id)
-      setClientName(response.data.name)
-    } catch (error) {
-      console.error('Error fetching client name:', error)
-    }
-  }
-
   const fetchClientUsers = async () => {
     if (!clientId) return
     
@@ -89,7 +81,7 @@ export default function ClientUsersPage() {
       const response = await getClientUsers(clientId)
       const usersList = Array.isArray(response) 
         ? response 
-        : response?.data || []
+        : response?.results || []
       setUsers(usersList)
     } catch (error) {
       toast.error("Failed to fetch users")
@@ -99,16 +91,9 @@ export default function ClientUsersPage() {
     }
   }
 
-  const handleCreateUser = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
+  const handleCreateUser = async () => {
     if (!clientId) {
       toast.error("Client information not available")
-      return
-    }
-
-    if (!newUserEmail || !newUserFullName.trim()) {
-      toast.error("Please fill in all fields")
       return
     }
 
@@ -116,106 +101,49 @@ export default function ClientUsersPage() {
       setCreatingUser(true)
       await createClientUser(clientId, {
         email: newUserEmail,
-        full_name: newUserFullName
+        full_name: newUserFullName,
       })
-      
-      toast.success("User created and invitation sent")
       setAddUserOpen(false)
       setNewUserEmail("")
       setNewUserFullName("")
-      fetchClientUsers()
+      await fetchClientUsers()
+      toast.success("User added successfully")
     } catch (error: any) {
-      console.error('Error creating user:', error)
-      
-      // Parse and display specific email validation errors
-      if (error?.payload?.email) {
-        const emailErrors = Array.isArray(error.payload.email) 
-          ? error.payload.email 
-          : [error.payload.email]
-        
-        const errorMessage = emailErrors[0]
-        if (errorMessage.toLowerCase().includes('already exists')) {
-          toast.error("A user with this email already exists")
-        } else {
-          toast.error(errorMessage)
-        }
-      } else {
-        toast.error(error?.message || "Failed to create user")
-      }
+      const details = error?.details || error?.response?.data?.details || error?.payload?.details
+      const emailErrors = details?.email
+      const message = Array.isArray(emailErrors) && emailErrors.length > 0
+        ? emailErrors[0]
+        : (error?.message || "Failed to add user")
+      toast.error(message)
     } finally {
       setCreatingUser(false)
     }
   }
 
-  const handleEditUser = async (user: ClientUser, updates: Partial<ClientUser>) => {
-    if (!clientId) return
+  const handleUpdateUser = async () => {
+    if (!selectedUser || !clientId) return
     
     try {
-      await updateClientUser(clientId, user.id, updates)
+      setCreatingUser(true)
+      await updateClientUser(clientId, selectedUser.id, {
+        full_name: newUserFullName || null,
+      })
+      setEditUserOpen(false)
+      setSelectedUser(null)
+      setNewUserEmail("")
+      setNewUserFullName("")
+      await fetchClientUsers()
       toast.success("User updated successfully")
-      fetchClientUsers()
-    } catch (error) {
-      toast.error("Failed to update user")
-      console.error('Error updating user:', error)
-    }
-  }
-
-  const handleDeleteUser = (user: ClientUser) => {
-    setPendingDeleteUser(user)
-    setConfirmDeleteOpen(true)
-  }
-
-  const handleConfirmDelete = async () => {
-    if (!clientId || !pendingDeleteUser) return
-    
-    try {
-      await deleteClientUser(clientId, pendingDeleteUser.id)
-      toast.success("User deleted successfully")
-      fetchClientUsers()
-    } catch (error) {
-      toast.error("Failed to delete user")
-      console.error('Error deleting user:', error)
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to update user")
     } finally {
-      setConfirmDeleteOpen(false)
-      setPendingDeleteUser(null)
+      setCreatingUser(false)
     }
   }
 
-  const handleBulkDelete = (userIds: number[]) => {
-    setPendingBulkIds(userIds)
-    setConfirmBulkOpen(true)
-  }
-
-  const handleConfirmBulkDelete = async () => {
-    if (!clientId || pendingBulkIds.length === 0) return
-    
-    try {
-      const result = await bulkDeleteClientUsers(pendingBulkIds)
-      if (result.success) {
-        toast.success(`${pendingBulkIds.length} user(s) deleted successfully`)
-        fetchClientUsers()
-      } else {
-        toast.error(result.message || "Failed to delete users")
-      }
-    } catch (error) {
-      toast.error("Failed to delete users")
-      console.error('Error bulk deleting users:', error)
-    } finally {
-      setConfirmBulkOpen(false)
-      setPendingBulkIds([])
-    }
-  }
-
-  const handleResendInvitation = async (userId: number) => {
-    if (!clientId) return
-    
-    try {
-      await resendClientUserInvitation(userId)
-      toast.success("Invitation sent successfully")
-    } catch (error) {
-      toast.error("Failed to resend invitation")
-      console.error('Error resending invitation:', error)
-    }
+  const handleResendInvitation = (userId: number) => {
+    setPendingResendUserId(userId)
+    setConfirmResendOpen(true)
   }
 
   // Convert ClientUser to AppUser format for the table
@@ -257,90 +185,66 @@ export default function ClientUsersPage() {
             onEdit={(user) => {
               const clientUser = users.find(u => u.id === user.id)
               if (clientUser) {
-                handleEditUser(clientUser, { full_name: user.display_name })
+                setSelectedUser(clientUser)
+                setNewUserFullName(clientUser.full_name || clientUser.name || '')
+                setNewUserEmail(clientUser.email || '')
+                setEditUserOpen(true)
               }
             }}
             onDelete={(user) => {
               const clientUser = users.find(u => u.id === user.id)
               if (clientUser) {
-                handleDeleteUser(clientUser)
+                setPendingDeleteUser(clientUser)
+                setConfirmDeleteOpen(true)
               }
             }}
-            onBulkDeleted={fetchClientUsers}
+            onResend={(userId) => handleResendInvitation(userId)}
+            onBulkDeleted={(userIds: number[]) => {
+              setPendingBulkIds(userIds)
+              setConfirmBulkOpen(true)
+            }}
+            hideRoleColumn={true}
           />
         </div>
       </div>
 
       {/* Add User Modal */}
       {addUserOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+        <div
+          className="fixed inset-0 bg-black/30 flex items-center justify-center z-50"
           onClick={() => {
             if (!creatingUser) {
-              setAddUserOpen(false)
-              setNewUserEmail("")
               setNewUserFullName("")
+              setNewUserEmail("")
+              setAddUserOpen(false)
             }
           }}
         >
-          <div 
-            className="bg-white rounded-lg p-6 w-full max-w-md shadow-xl"
+          <div
+            className="bg-white rounded-[14px] border border-gray-200 shadow p-4 w-full max-w-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-xl font-semibold mb-4">Add New User</h2>
-            <form onSubmit={handleCreateUser} className="space-y-4">
-              <div>
-                <Label htmlFor="fullName">Full Name</Label>
-                <Input
-                  id="fullName"
-                  value={newUserFullName}
-                  onChange={(e) => setNewUserFullName(e.target.value)}
-                  placeholder="Enter full name"
-                  disabled={creatingUser}
-                  required
-                />
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Add Client User</h3>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!creatingUser) handleCreateUser()
+              }}
+            >
+              <div className="space-y-3">
+                <div>
+                  <label className="text-sm text-gray-700">Full name *</label>
+                  <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder="Enter full name" className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
+                </div>
+                <div>
+                  <label className="text-sm text-gray-700">Email Address *</label>
+                  <Input value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="Enter email address" className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
+                </div>
               </div>
-              <div>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={newUserEmail}
-                  onChange={(e) => setNewUserEmail(e.target.value)}
-                  placeholder="Enter email address"
-                  disabled={creatingUser}
-                  required
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setAddUserOpen(false)
-                    setNewUserEmail("")
-                    setNewUserFullName("")
-                  }}
-                  disabled={creatingUser}
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit"
-                  disabled={creatingUser || !newUserEmail || !newUserFullName.trim()}
-                  className="bg-[#00ab7d] hover:bg-[#00ab7d]/90"
-                >
-                  {creatingUser ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Add User
-                    </>
-                  )}
+              <div className="flex items-center justify-end gap-2 mt-4">
+                <Button type="button" variant="outline" onClick={() => { setNewUserFullName(""); setNewUserEmail(""); setAddUserOpen(false) }} className="h-8">Cancel</Button>
+                <Button type="submit" disabled={!newUserEmail || !newUserFullName || creatingUser} className="h-8 bg-[#00ab7d] hover:bg-[#00ab7d]/90">
+                  {creatingUser ? 'Adding...' : 'Add User'}
                 </Button>
               </div>
             </form>
@@ -348,28 +252,101 @@ export default function ClientUsersPage() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Edit User Modal */}
+      {editUserOpen && selectedUser && (
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
+          <div className="bg-white rounded-[14px] border border-gray-200 shadow p-4 w-full max-w-md">
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Edit Client User</h3>
+            <div className="space-y-3">
+              <div>
+                <label className="text-sm text-gray-700">Full Name</label>
+                <Input value={newUserFullName} onChange={e => setNewUserFullName(e.target.value)} placeholder={selectedUser.full_name || selectedUser.name || ''} className="mt-1 h-9 rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d] focus:outline-none focus:ring-2 focus:ring-[#00ab7d]" />
+              </div>
+              <div>
+                <label className="text-sm text-gray-700">Email Address</label>
+                <Input value={selectedUser.email} readOnly className="mt-1 h-9 rounded-md border-[#00ab7d]/30 bg-gray-50 focus:border-transparent focus:outline-none" />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 mt-4">
+              <Button variant="outline" onClick={() => setEditUserOpen(false)} className="h-8">Cancel</Button>
+              <Button onClick={handleUpdateUser} disabled={creatingUser} className="h-8 bg-[#00ab7d] hover:bg-[#00ab7d]/90">
+                {creatingUser ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete single user confirmation */}
       <ConfirmationModal
-        open={confirmDeleteOpen}
-        onClose={() => {
-          setConfirmDeleteOpen(false)
-          setPendingDeleteUser(null)
+        isOpen={confirmDeleteOpen}
+        onClose={() => { setConfirmDeleteOpen(false); setPendingDeleteUser(null) }}
+        onConfirm={async () => {
+          if (!pendingDeleteUser || !clientId) return
+          try {
+            await deleteClientUser(clientId, pendingDeleteUser.id)
+            toast.success('User deleted successfully')
+            await fetchClientUsers()
+          } catch (e: any) {
+            toast.error(e?.message || 'Failed to delete user')
+          } finally {
+            setConfirmDeleteOpen(false)
+            setPendingDeleteUser(null)
+          }
         }}
-        onConfirm={handleConfirmDelete}
-        title="Delete User"
-        message={`Are you sure you want to delete ${pendingDeleteUser?.full_name || pendingDeleteUser?.name || pendingDeleteUser?.email}? This action cannot be undone.`}
+        title="Delete Client User"
+        message={`Are you sure you want to delete "${pendingDeleteUser?.email || ''}"? This action cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
       />
 
-      {/* Bulk Delete Confirmation Modal */}
+      {/* Delete bulk users confirmation */}
       <ConfirmationModal
-        open={confirmBulkOpen}
-        onClose={() => {
-          setConfirmBulkOpen(false)
-          setPendingBulkIds([])
+        isOpen={confirmBulkOpen}
+        onClose={() => { setConfirmBulkOpen(false); setPendingBulkIds([]) }}
+        onConfirm={async () => {
+          if (pendingBulkIds.length === 0) return
+          try {
+            const res = await bulkDeleteClientUsers(pendingBulkIds)
+            if (res.success) {
+              toast.success('Selected users deleted successfully')
+              await fetchClientUsers()
+            } else {
+              toast.error(res.message || 'Failed to delete selected users')
+            }
+          } catch (e: any) {
+            toast.error(e?.message || 'Failed to delete selected users')
+          } finally {
+            setConfirmBulkOpen(false)
+            setPendingBulkIds([])
+          }
         }}
-        onConfirm={handleConfirmBulkDelete}
         title="Delete Users"
         message={`Are you sure you want to delete ${pendingBulkIds.length} user(s)? This action cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
+      />
+
+      {/* Resend invitation confirmation */}
+      <ConfirmationModal
+        isOpen={confirmResendOpen}
+        onClose={() => { setConfirmResendOpen(false); setPendingResendUserId(null) }}
+        onConfirm={async () => {
+          if (!pendingResendUserId) return
+          try {
+            await resendClientUserInvitation(pendingResendUserId)
+            toast.success('Invitation resent successfully')
+          } catch (e: any) {
+            toast.error(e?.message || 'Failed to resend email')
+          } finally {
+            setConfirmResendOpen(false)
+            setPendingResendUserId(null)
+          }
+        }}
+        title="Resend Invitation"
+        message="Are you sure you want to resend the invitation email to this user?"
+        confirmText="Resend"
+        variant="success"
       />
     </>
   )

@@ -276,6 +276,7 @@ export async function createJob(jobPayloadData: JobBasicStepPayload): Promise<Jo
   return apiRequest('/jobs/create/', 'POST', jobPayloadData)
 }
 
+
 export async function getJobDetails(jobId: number): Promise<JobDetailsResponse> {
   return apiRequest(`/jobs/${jobId}/`, 'GET');
 }

@@ -147,7 +147,7 @@ export async function getClientUsers(clientId: number): Promise<ClientUsersListR
 
 // Create a new user for a client
 export async function createClientUser(clientId: number, payload: CreateClientUserPayload): Promise<any> {
-  return apiRequest(`/clients/${clientId}/users/`, 'POST', payload)
+  return apiRequest(`/clients/users/create/`, 'POST', payload)
 }
 
 // Get a single client user
@@ -157,12 +157,12 @@ export async function getClientUser(customerUserId: number): Promise<{ data: Cli
 
 // Update a client user (PATCH)
 export async function updateClientUser(clientId: number, customerUserId: number, payload: UpdateClientUserPayload): Promise<any> {
-  return apiRequest(`/clients/${clientId}/users/${customerUserId}/`, 'PATCH', payload)
+  return apiRequest(`/clients/users/update/${customerUserId}/`, 'PUT', payload)
 }
 
 // Delete a client user
 export async function deleteClientUser(clientId: number, customerUserId: number): Promise<void> {
-  return apiRequest(`/clients/${clientId}/users/${customerUserId}/`, 'DELETE')
+  return apiRequest(`/clients/users/delete/${customerUserId}/`, 'DELETE')
 }
 
 // Bulk delete client users

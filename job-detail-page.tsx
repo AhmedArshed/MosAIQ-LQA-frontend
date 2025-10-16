@@ -83,7 +83,7 @@ interface JobDetailPageProps {
 }
 
 export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
-  const { token } = useAppSelector((s: any) => s.auth)
+  const { token, user } = useAppSelector((s: any) => s.auth)
   const [selectedStage, setSelectedStage] = useState<any>(null)
   const [isPopupOpen, setIsPopupOpen] = useState(false)
   const [showErrorBreakdown, setShowErrorBreakdown] = useState(false)
@@ -630,9 +630,16 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
                           const isCompleted = (stage.status || '').toLowerCase() === 'completed'
                           
-                          // Show for current stage or completed stage, but not for AI Processing or pending
-                          if ((!isCurrentStage && !isCompleted) || stage.name === "AI Processing" || (stage.status || '').toLowerCase().replace(/_/g,'-') === 'pending') {
-                            return null
+                          // For client role: show eye icon only for completed stages
+                          if (user?.role === 'client') {
+                            if (!isCompleted || stage.name === "AI Processing") {
+                              return null
+                            }
+                          } else {
+                            // For other roles: show for current stage or completed stage, but not for AI Processing or pending
+                            if ((!isCurrentStage && !isCompleted) || stage.name === "AI Processing" || (stage.status || '').toLowerCase().replace(/_/g,'-') === 'pending') {
+                              return null
+                            }
                           }
 
                           return (
@@ -718,8 +725,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                       {/* Card footer actions */}
                       <div className="mt-4 flex items-center justify-between">
                         {(() => {
-                          // Don't show complete button for AI Processing or if stage is completed
-                          if (stage.name === 'AI Processing' || (stage.status || '').toLowerCase() === 'completed') {
+                          // Don't show complete button for AI Processing, if stage is completed, or for client users
+                          if (stage.name === 'AI Processing' || (stage.status || '').toLowerCase() === 'completed' || user?.role === 'client') {
                             return null
                           }
 

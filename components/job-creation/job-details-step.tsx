@@ -83,6 +83,7 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
   const [showJobTitle, setShowJobTitle] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
+
   const acceptedFormats = [".mqxliff", ".mxliff", ".sdlxliff", ".xlsx", ".csv", ".tsv"];
   const needsColumnMapping =
     data.file && [".xlsx", ".csv", ".tsv"].some((ext) => data.file?.name.toLowerCase().endsWith(ext.substring(1)));

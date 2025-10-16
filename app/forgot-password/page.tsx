@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
             style={{ backgroundImage: 'url(/logo.png)' }}
           />
           {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-40" />
+          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-85" />
           {/* Content */}
           <div className="max-w-xl relative z-10">
             <h2 className="text-4xl font-bold mb-6">{sent ? 'Check your email' : 'Forgot your password?'}</h2>

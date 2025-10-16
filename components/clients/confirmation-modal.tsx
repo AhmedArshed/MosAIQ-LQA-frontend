@@ -2,7 +2,7 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { AlertTriangle } from "lucide-react"
+import { AlertTriangle, CheckCircle } from "lucide-react"
 
 interface ConfirmationModalProps {
   isOpen: boolean
@@ -12,7 +12,7 @@ interface ConfirmationModalProps {
   message: string
   confirmText?: string
   cancelText?: string
-  variant?: "danger" | "warning" | "info"
+  variant?: "danger" | "warning" | "info" | "success"
 }
 
 export function ConfirmationModal({
@@ -42,6 +42,11 @@ export function ConfirmationModal({
           icon: "text-blue-600",
           button: "bg-blue-600 hover:bg-blue-700 text-white"
         }
+      case "success":
+        return {
+          icon: "text-green-600",
+          button: "bg-green-600 hover:bg-green-700 text-white"
+        }
       default:
         return {
           icon: "text-red-600",
@@ -57,7 +62,11 @@ export function ConfirmationModal({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className={`w-5 h-5 ${styles.icon}`} />
+            {variant === "success" ? (
+              <CheckCircle className={`w-5 h-5 ${styles.icon}`} />
+            ) : (
+              <AlertTriangle className={`w-5 h-5 ${styles.icon}`} />
+            )}
             {title}
           </DialogTitle>
         </DialogHeader>

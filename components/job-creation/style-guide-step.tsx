@@ -313,7 +313,18 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
       })
       
       // Optionally try to create style guide for the job (non-blocking)
+      if (!jobId) {
+        console.warn('jobId is not available, skipping style guide creation')
+        return
+      }
+      
       try {
+        console.log('Creating style guide with jobId:', jobId, 'and payload:', {
+          name: glossary.name,
+          src: "glossary",
+          style_guide: Number(glossaryId)
+        })
+        
         const result = await createStyleGuide(jobId, {
           name: glossary.name,
           src: "glossary",
@@ -321,13 +332,21 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
         })
         console.log('Style guide created successfully:', result)
       } catch (err: any) {
-        console.error('Error creating style guide:', err)
+        console.error('Error creating style guide - Full error object:', err)
+        console.error('Error type:', typeof err)
+        console.error('Error constructor:', err?.constructor?.name)
         console.error('Error details:', {
-          message: err?.message,
-          status: err?.status,
-          payload: err?.payload,
-          response: err?.response
+          message: err?.message || 'No message',
+          status: err?.status || 'No status',
+          payload: err?.payload || 'No payload',
+          response: err?.response || 'No response',
+          stack: err?.stack || 'No stack'
         })
+        
+        // Convert error to string for better logging
+        const errorString = err?.toString() || 'Unknown error'
+        console.error('Error as string:', errorString)
+        
         // Don't show error toast since the main functionality (template selection) still works
       }
     } else {

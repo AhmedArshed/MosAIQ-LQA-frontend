@@ -367,7 +367,7 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
   // Accept pagination and handlers from props
   return (
     <>
-      <Card className="bg-white">
+      <Card className="bg-white border-0 shadow-none">
         <CardContent className="p-0">
           {/* Bulk Actions Toolbar */}
           {hasSelectedRows && (
@@ -744,19 +744,8 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                 ) : filteredJobs.length === 0 ? (
                   <tr>
                     <td colSpan={hideActions ? 5 : 7} className="px-4 py-12 text-center">
-                      <div className="flex flex-col items-center justify-center space-y-3">
-                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
-                          <FileText className="w-8 h-8 text-gray-400" />
-                        </div>
-                        <div className="text-center">
-                          <h3 className="text-lg font-medium text-gray-900 mb-1">No jobs found</h3>
-                          <p className="text-sm text-gray-500">
-                            {columnFilters.length > 0 
-                              ? "Try adjusting your filters to see more results."
-                              : "There are no jobs in this project yet."
-                            }
-                          </p>
-                        </div>
+                      <div className="text-gray-500">
+                        No jobs found
                       </div>
                     </td>
                   </tr>

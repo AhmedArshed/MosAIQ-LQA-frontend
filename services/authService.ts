@@ -42,10 +42,19 @@ export async function fetchUserInfo(token: string): Promise<UserInfoResponse> {
     userData = response as UserInfoResponse
   }
   
-  // For client role users, use user_id from meta as client_id
-  if (userData.role === 'client' && response.meta?.user_id) {
-    userData.client_id = response.meta.user_id
-    console.log('fetchUserInfo - Added client_id from meta.user_id:', userData.client_id)
+  // For client role users, fetch client_id from the dedicated endpoint
+  if (userData.role === 'client' && userData.id) {
+    try {
+      const clientResponse = await apiRequest(`/clients/by-user/${userData.id}/`, 'GET', undefined, token) as any
+      console.log('fetchUserInfo - Client API response:', clientResponse)
+      
+      if (clientResponse.data?.id) {
+        userData.client_id = clientResponse.data.id
+        console.log('fetchUserInfo - Added client_id from /clients/by-user/:', userData.client_id)
+      }
+    } catch (error) {
+      console.error('fetchUserInfo - Error fetching client_id:', error)
+    }
   }
   
   return userData

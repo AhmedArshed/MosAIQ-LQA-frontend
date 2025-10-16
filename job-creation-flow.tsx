@@ -13,6 +13,7 @@ import { StepNavigation } from "./components/job-creation/step-navigation"
 import { useRouter } from 'next/navigation'
 import { Badge } from "@/components/ui/badge"
 import { createJob } from "@/services/jobService"
+import { toast } from 'sonner'
 
 interface JobCreationFlowProps {
   project: {
@@ -266,6 +267,9 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       const response = await createJob(payload)
       console.log('Job creation response:', response)
 
+      // Show success toast
+      toast.success(`Job "${formData.jobName}" created successfully!`)
+
       // Call the parent onSubmit with the created job data
       const jobId = response?.data?.id || response?.id
       onSubmit({
@@ -278,7 +282,12 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       
       let userFriendlyMessage = "An unexpected error occurred. Please try again."
 
-      if (error?.payload?.error?.details) {
+      // Check for duplicate job name error
+      if (error?.message && error.message.includes('duplicate key value violates unique constraint "jobs_name_key"')) {
+        userFriendlyMessage = `A job with the name "${formData.jobName}" already exists. Please choose a different name.`
+      } else if (error?.message && error.message.includes('already exists')) {
+        userFriendlyMessage = `A job with the name "${formData.jobName}" already exists. Please choose a different name.`
+      } else if (error?.payload?.error?.details) {
         userFriendlyMessage = error.payload.error.details
       } else if (error?.message) {
         userFriendlyMessage = error.message
@@ -286,8 +295,11 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
         userFriendlyMessage = error
       }
 
-      console.log('Setting error message:', userFriendlyMessage)
-      setSubmitError(userFriendlyMessage)
+      // Show toast notification only
+      toast.error(userFriendlyMessage)
+      
+      console.log('Error message:', userFriendlyMessage)
+      // Don't set submitError to avoid showing error in the form box
     } finally {
       setIsSubmitting(false)
     }

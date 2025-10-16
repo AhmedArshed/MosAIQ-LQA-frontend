@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Filter as FilterIcon, Trash2, X, User, Mail, Shield, ChevronLeft, ChevronRight } from "lucide-react"
 import { User as ApiUser } from '@/types/user.types'
-import { bulkDeleteClientUsers } from '@/services/clientService'
 import { useToast } from '@/hooks/use-toast'
 
 const EditIcon = (props: any) => {
@@ -57,16 +56,17 @@ interface ClientUsersTableProps {
   users: ApiUser[]
   onEdit: (user: ApiUser) => void
   onDelete: (user: ApiUser) => void
+  onResend?: (userId: number) => void
   isLoading?: boolean
-  onBulkDeleted?: () => void
+  onBulkDeleted?: (userIds: number[]) => void
+  hideRoleColumn?: boolean
 }
 
-export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, onBulkDeleted }: ClientUsersTableProps) {
+export function ClientUsersTable({ users, onEdit, onDelete, onResend, isLoading = false, onBulkDeleted, hideRoleColumn = false }: ClientUsersTableProps) {
   const [showFilters, setShowFilters] = useState(false)
   const [rowSelection, setRowSelection] = useState<Record<number, boolean>>({})
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
-  const [bulkOpen, setBulkOpen] = useState(false)
   const { toast } = useToast()
 
   // Filter states
@@ -79,7 +79,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
     const displayName = user.display_name || `${user.first_name} ${user.last_name}`.trim()
     const nameMatch = !nameFilter || displayName.toLowerCase().includes(nameFilter.toLowerCase())
     const emailMatch = !emailFilter || user.email.toLowerCase().includes(emailFilter.toLowerCase())
-    const roleMatch = roleFilter === "all" || (user.role && user.role.toLowerCase() === roleFilter.toLowerCase())
+    const roleMatch = hideRoleColumn || roleFilter === "all" || (user.role && user.role.toLowerCase() === roleFilter.toLowerCase())
     return nameMatch && emailMatch && roleMatch
   })
 
@@ -87,33 +87,16 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
   const hasSelectedRows = selectedRows > 0
 
   const handleBulkDelete = () => {
-    setBulkOpen(true)
-  }
+    if (!onBulkDeleted) return
+    
+    const selectedUserIds = Object.keys(rowSelection)
+      .filter(index => rowSelection[parseInt(index)])
+      .map(index => users[parseInt(index)].id as number)
 
-  const confirmBulkDelete = async () => {
-    try {
-      const selectedUserIds = Object.keys(rowSelection)
-        .filter(index => rowSelection[parseInt(index)])
-        .map(index => users[parseInt(index)].id as number)
-
-      if (selectedUserIds.length === 0) {
-        setBulkOpen(false)
-        return
-      }
-
-      const res = await bulkDeleteClientUsers(selectedUserIds)
-      if (res.success) {
-        toast({ title: 'Deleted', description: 'Selected client users were deleted successfully.' })
-        if (onBulkDeleted) await onBulkDeleted()
-      } else {
-        toast({ title: 'Delete failed', description: res.message || 'Could not delete selected users', variant: 'destructive' })
-      }
-    } catch (e: any) {
-      toast({ title: 'Delete failed', description: e?.message || 'Could not delete selected users', variant: 'destructive' })
-    } finally {
-      setRowSelection({})
-      setBulkOpen(false)
-    }
+    if (selectedUserIds.length === 0) return
+    
+    onBulkDeleted(selectedUserIds)
+    setRowSelection({})
   }
 
   const clearAllFilters = () => {
@@ -122,7 +105,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
     setRoleFilter("all")
   }
 
-  const hasActiveFilters = nameFilter !== "" || emailFilter !== "" || roleFilter !== "all"
+  const hasActiveFilters = nameFilter !== "" || emailFilter !== "" || (!hideRoleColumn && roleFilter !== "all")
 
   // Pagination
   const totalItems = filteredUsers.length
@@ -219,7 +202,7 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
                   </Button>
                 </Badge>
               )}
-              {roleFilter !== "all" && (
+              {!hideRoleColumn && roleFilter !== "all" && (
                 <Badge variant="outline" className="px-2 py-1 flex items-center gap-1 bg-gray-50">
                   Role: {roleFilter}
                   <Button
@@ -250,22 +233,59 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
                 <tr className="border-b border-gray-100 bg-white">
                   <th className="w-[40px] px-4 py-2">
                     <div className="flex items-center">
-                      <input
-                        type="checkbox"
-                        className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
-                        checked={selectedRows === filteredUsers.length && filteredUsers.length > 0}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            const newSelection: Record<number, boolean> = {}
-                            filteredUsers.forEach((_, index) => {
-                              newSelection[index] = true
-                            })
-                            setRowSelection(newSelection)
-                          } else {
-                            setRowSelection({})
-                          }
-                        }}
-                      />
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={selectedRows === filteredUsers.length && filteredUsers.length > 0}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              const newSelection: Record<number, boolean> = {}
+                              filteredUsers.forEach((_, index) => {
+                                newSelection[index] = true
+                              })
+                              setRowSelection(newSelection)
+                            } else {
+                              setRowSelection({})
+                            }
+                          }}
+                        />
+                        <div 
+                          className={`
+                            w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                            ${selectedRows === filteredUsers.length && filteredUsers.length > 0
+                              ? 'bg-[#00ab7d] border-[#00ab7d] shadow-sm' 
+                              : 'bg-white border-gray-300 hover:border-[#00ab7d] hover:bg-gray-50'
+                            }
+                          `}
+                          onClick={() => {
+                            const isCurrentlySelected = selectedRows === filteredUsers.length && filteredUsers.length > 0
+                            if (isCurrentlySelected) {
+                              setRowSelection({})
+                            } else {
+                              const newSelection: Record<number, boolean> = {}
+                              filteredUsers.forEach((_, index) => {
+                                newSelection[index] = true
+                              })
+                              setRowSelection(newSelection)
+                            }
+                          }}
+                        >
+                          {selectedRows === filteredUsers.length && filteredUsers.length > 0 && (
+                            <svg 
+                              className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
+                              fill="currentColor" 
+                              viewBox="0 0 20 20"
+                            >
+                              <path 
+                                fillRule="evenodd" 
+                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                clipRule="evenodd" 
+                              />
+                            </svg>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
@@ -274,9 +294,11 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                     Email
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
-                    Role
-                  </th>
+                  {!hideRoleColumn && (
+                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
+                      Role
+                    </th>
+                  )}
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                     <div className="flex items-center justify-between">
                       <span>Actions</span>
@@ -312,19 +334,21 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
                         className="h-8 text-sm"
                       />
                     </th>
-                    <th className="px-4 py-2">
-                      <Select value={roleFilter} onValueChange={setRoleFilter}>
-                        <SelectTrigger className="h-8 text-sm">
-                          <SelectValue placeholder="All Roles" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All Roles</SelectItem>
-                          <SelectItem value="manager">Manager</SelectItem>
-                          <SelectItem value="translator">Translator</SelectItem>
-                          <SelectItem value="reviewer">Reviewer</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </th>
+                    {!hideRoleColumn && (
+                      <th className="px-4 py-2">
+                        <Select value={roleFilter} onValueChange={setRoleFilter}>
+                          <SelectTrigger className="h-8 text-sm">
+                            <SelectValue placeholder="All Roles" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Roles</SelectItem>
+                            <SelectItem value="manager">Manager</SelectItem>
+                            <SelectItem value="translator">Translator</SelectItem>
+                            <SelectItem value="reviewer">Reviewer</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </th>
+                    )}
                     <th className="px-4 py-2"></th>
                   </tr>
                 )}
@@ -340,17 +364,48 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
                   <tr key={user.id} className={`border-b border-gray-50 hover:bg-gray-50 ${rowSelection[index] ? 'bg-gray-50' : ''}`}>
                     <td className="w-[40px] px-4 py-3">
                       <div className="flex items-center">
-                        <input
-                          type="checkbox"
-                          className="rounded border-gray-300 text-[#35b083] focus:ring-[#35b083] focus:ring-2 focus:ring-offset-0"
-                          checked={!!rowSelection[index]}
-                          onChange={(e) => {
-                            setRowSelection(prev => ({
-                              ...prev,
-                              [index]: e.target.checked
-                            }))
-                          }}
-                        />
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={!!rowSelection[index]}
+                            onChange={(e) => {
+                              setRowSelection(prev => ({
+                                ...prev,
+                                [index]: e.target.checked
+                              }))
+                            }}
+                          />
+                          <div 
+                            className={`
+                              w-5 h-5 rounded-md border-2 transition-all duration-200 ease-in-out cursor-pointer
+                              ${rowSelection[index] 
+                                ? 'bg-[#00ab7d] border-[#00ab7d] shadow-sm' 
+                                : 'bg-white border-gray-300 hover:border-[#00ab7d] hover:bg-gray-50'
+                              }
+                            `}
+                            onClick={() => {
+                              setRowSelection(prev => ({
+                                ...prev,
+                                [index]: !prev[index]
+                              }))
+                            }}
+                          >
+                            {rowSelection[index] && (
+                              <svg 
+                                className="w-3 h-3 text-white absolute top-1 left-1 transform scale-100 transition-transform duration-200 ease-out"
+                                fill="currentColor" 
+                                viewBox="0 0 20 20"
+                              >
+                                <path 
+                                  fillRule="evenodd" 
+                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                  clipRule="evenodd" 
+                                />
+                              </svg>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="px-3 py-2">
@@ -359,14 +414,16 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
                     <td className="px-3 py-2">
                       <span className="text-gray-900 text-sm">{user.email}</span>
                     </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <Shield className="w-3 h-3 text-gray-400 flex-shrink-0" />
-                        <Badge variant="outline" className={`text-xs ${getRoleColor(user.role || '')}`}>
-                          {user.role || 'N/A'}
-                        </Badge>
-                      </div>
-                    </td>
+                    {!hideRoleColumn && (
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <Shield className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                          <Badge variant="outline" className={`text-xs ${getRoleColor(user.role || '')}`}>
+                            {user.role || 'N/A'}
+                          </Badge>
+                        </div>
+                      </td>
+                    )}
                     <td className="px-3 py-2">
                       <div className="flex items-center gap-1">
                         <Tooltip>
@@ -382,19 +439,21 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
                           </TooltipTrigger>
                           <TooltipContent className="rounded-lg">Edit User</TooltipContent>
                         </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setBulkOpen(true)}
-                              className="h-8 w-8 p-0 hover:bg-gray-100"
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-gray-600"><path d="M21 10H7"/><path d="M21 6H3"/><path d="M21 14H3"/><path d="M17 18H3"/></svg>
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent className="rounded-lg">Resend email</TooltipContent>
-                        </Tooltip>
+                        {onResend && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => onResend(user.id as number)}
+                                className="h-8 w-8 p-0 hover:bg-gray-100"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 text-gray-600"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6m12-4a9 9 0 0 1-15 6.7L3 16"/></svg>
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent className="rounded-lg bg-white text-gray-900 border border-gray-200 shadow-sm">Resend Invitation</TooltipContent>
+                          </Tooltip>
+                        )}
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
@@ -475,18 +534,6 @@ export function ClientUsersTable({ users, onEdit, onDelete, isLoading = false, o
           </div>
         </CardContent>
       </Card>
-      {bulkOpen && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-lg p-4 w-full max-w-sm">
-            <h3 className="text-lg font-semibold text-gray-900 mb-3">Delete Selected Users</h3>
-            <p className="text-sm text-gray-700">Are you sure you want to delete {selectedRows} selected user{selectedRows > 1 ? 's' : ''}? This action cannot be undone.</p>
-            <div className="flex items-center justify-end gap-2 mt-4">
-              <Button variant="outline" onClick={() => setBulkOpen(false)} className="h-8">Cancel</Button>
-              <Button onClick={confirmBulkDelete} className="h-8 bg-red-600 hover:bg-red-700 text-white">Delete All</Button>
-            </div>
-          </div>
-        </div>
-      )}
     </TooltipProvider>
   )
 } 
