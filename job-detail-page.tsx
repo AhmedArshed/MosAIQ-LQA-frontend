@@ -744,9 +744,9 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           // Determine if this is the current stage (in-progress or the active assignment stage)
                           const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
                           
-                          // For PM/Admin: Enable only if current stage AND previous stage is completed
+                          // For PM/Admin: Enable if previous stage is completed (regardless of current stage status)
                           // For Client: Keep existing logic (disabled for client role)
-                          const canSubmit = user?.role === 'client' ? false : isCurrentStage && isPreviousStageCompleted(index)
+                          const canSubmit = user?.role === 'client' ? false : isPreviousStageCompleted(index)
                           const baseCls = 'inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors border'
                           const enabledCls = 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                           const disabledCls = 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
