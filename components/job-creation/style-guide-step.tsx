@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Upload, FileText, X, Sparkles, Save } from "lucide-react"
-import { uploadDocument, createStyleGuide, uploadStyleGuide, updateStyleGuide, getStyleGuideStatus, getStyleGuide } from "@/services/jobService"
+import { uploadDocument, createStyleGuide, uploadStyleGuide, updateStyleGuide, getStyleGuideStatus, getStyleGuide, StyleGuideUploadPayload } from "@/services/jobService"
 import { useToast } from "@/hooks/use-toast"
 import { getProjectStyleGuideTemplates } from "@/services/projectService"
 
@@ -255,39 +255,64 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
     if (!templateName.trim() || !data.styleGuidePrompt.trim()) return
 
     try {
-      // First create the style guide
-      const createResponse = await createStyleGuide(jobId, {
-        src: "text",
-        text: data.styleGuidePrompt,
-        name: templateName
-      })
+      // Step 1: Upload the style guide as a text file
+      // Create a blob from the text content
+      const blob = new Blob([data.styleGuidePrompt], { type: 'text/plain' })
+      const file = new File([blob], `${templateName}.txt`, { type: 'text/plain' })
+      
+      // Get project info for upload
+      if (!project?.client || !project.source_languages?.[0] || !project.target_languages?.[0]) {
+        throw new Error('Project information is incomplete')
+      }
 
-      // If creation is successful and we have a style guide ID, save it as template
-      if (createResponse?.data?.id) {
-        const styleGuideId = createResponse.data.id;
-        
-        // Save as template using the new API
+      const uploadPayload: StyleGuideUploadPayload = {
+        files: [file],
+        client_id: typeof project.client === 'object' ? project.client.id : project.client,
+        source_language_id: project.source_languages[0].id,
+        target_language_id: project.target_languages[0].id,
+      }
+
+      console.log('Uploading style guide:', uploadPayload)
+      const uploadResponse = await uploadStyleGuide(uploadPayload)
+      console.log('Upload response:', uploadResponse)
+
+      // Step 2: Update the uploaded style guide with name and mark as saved
+      const styleGuideId = uploadResponse?.style_guide_id || uploadResponse?.data?.id
+      if (styleGuideId) {
         await updateStyleGuide(styleGuideId, {
+          name: templateName,
+          content_backup: data.styleGuidePrompt,
           is_saved: true
         });
 
         console.log('Style guide saved as template successfully:', styleGuideId);
-      }
 
-      const newGlossary = {
-        id: createResponse?.data?.id?.toString() || Date.now().toString(),
-        name: templateName,
-        prompt: data.styleGuidePrompt,
-        createdAt: new Date().toISOString().split("T")[0],
-        createdBy: "Current User",
-      }
+        const newGlossary = {
+          id: styleGuideId.toString(),
+          name: templateName,
+          prompt: data.styleGuidePrompt,
+          createdAt: new Date().toISOString().split("T")[0],
+          createdBy: "Current User",
+        }
 
-      setSavedTemplates([newGlossary, ...savedTemplates])
-      setTemplateName("")
-      setShowSaveDialog(false)
-    } catch (err) {
+        setSavedTemplates([newGlossary, ...savedTemplates])
+        setTemplateName("")
+        setShowSaveDialog(false)
+        
+        toast({
+          title: "Template saved successfully",
+          description: `"${templateName}" has been saved as a reusable template.`,
+        })
+      } else {
+        throw new Error('No style guide ID returned from upload')
+      }
+    } catch (err: any) {
       console.error('Error saving style guide template:', err);
-      // Optionally handle error - could show a toast notification here
+      toast({
+        title: "Failed to save template",
+        description: err?.message || "Could not save style guide template. Please try again.",
+        variant: "destructive"
+      })
     }
   }
 

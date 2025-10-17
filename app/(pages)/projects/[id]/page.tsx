@@ -52,6 +52,9 @@ function ProjectDetails() {
   const [jobsWithStatus, setJobsWithStatus] = useState<any[]>([]);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   
+  // Track previous AI processing statuses for toast notifications
+  const previousAiStatusRef = useRef<Map<number, string>>(new Map());
+  
   // Edit modal state
   const [editModalOpen, setEditModalOpen] = useState(false);
   
@@ -136,6 +139,30 @@ function ProjectDetails() {
         const updatedJobs = jobsRaw.map(job => {
           const statusData = response.data.find(status => status.id === parseInt(job.id));
           if (statusData) {
+            const jobId = parseInt(job.id);
+            
+            // Check AI Processing stage status for changes
+            const aiProcessingStage = statusData.stages?.find(
+              (s: any) => s.name.toLowerCase() === 'ai processing'
+            );
+            
+            if (aiProcessingStage) {
+              const currentAiStatus = aiProcessingStage.status?.toLowerCase();
+              const previousAiStatus = previousAiStatusRef.current.get(jobId);
+              
+              // Show toast when AI Processing status changes to completed or failed
+              if (previousAiStatus && previousAiStatus !== currentAiStatus) {
+                if (currentAiStatus === 'completed') {
+                  toast.success(`AI Processing completed successfully for "${job.name}"`);
+                } else if (currentAiStatus === 'failed') {
+                  toast.error(`AI Processing failed for "${job.name}"`);
+                }
+              }
+              
+              // Update the previous status
+              previousAiStatusRef.current.set(jobId, currentAiStatus);
+            }
+            
             // Transform the raw job data to match the expected format
             return {
               id: typeof job.id === 'number' ? String(job.id) : job.id,

@@ -214,7 +214,12 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                   <SelectContent>
                     {languages.map((option) => (
                       <SelectItem key={option.id} value={option.id.toString()}>
-                        {option.name}
+                        <div className="flex items-center gap-2">
+                          <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full font-mono">
+                            {option.code.toUpperCase()}
+                          </span>
+                          {option.name}
+                        </div>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -228,7 +233,14 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                   className="min-w-0 w-full min-h-[36px] h-auto text-xs border-[#00ab7d]/30 focus:border-[#00ab7d]"
                   options={languages.map((lang) => ({
                     value: lang.id.toString(),
-                    label: lang.name,
+                    label: (
+                      <div className="flex items-center gap-2">
+                        <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full font-mono">
+                          {lang.code.toUpperCase()}
+                        </span>
+                        {lang.name}
+                      </div>
+                    ),
                   }))}
                   value={formData.targetLanguages}
                   onChange={(selected) => setFormData((prev) => ({ ...prev, targetLanguages: selected }))}

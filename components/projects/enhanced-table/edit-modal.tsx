@@ -164,7 +164,7 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
                   <Label htmlFor="client" className="text-sm font-medium text-gray-700">
                     Client
                   </Label>
-                  <Input
+            <Input
                     id="client"
                     value={data?.client_name || data?.client?.user_info?.display_name || (data?.client?.user_info?.first_name && data?.client?.user_info?.last_name ? `${data.client.user_info.first_name} ${data.client.user_info.last_name}` : 'N/A')}
                     disabled
@@ -194,7 +194,12 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
                     <SelectContent>
                       {languages.map((option) => (
                         <SelectItem key={option.id} value={option.id.toString()}>
-                          {option.name}
+                          <div className="flex items-center gap-2">
+                            <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full font-mono">
+                              {option.code.toUpperCase()}
+                            </span>
+                            {option.name}
+                          </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -208,27 +213,34 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
                     className="min-w-0 w-full min-h-[36px] h-auto text-xs border-[#00ab7d]/30 focus:border-[#00ab7d]"
                     options={languages.map((lang) => ({
                       value: lang.id.toString(),
-                      label: lang.name,
+                      label: (
+                        <div className="flex items-center gap-2">
+                          <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full font-mono">
+                            {lang.code.toUpperCase()}
+                          </span>
+                          {lang.name}
+                        </div>
+                      ),
                     }))}
                     value={formData.targetLanguages}
                     onChange={(selected) => setFormData((prev) => ({ ...prev, targetLanguages: selected }))}
                     placeholder="Select target languages"
                   />
-                </div>
+          </div>
               </div>
             </div>
 
             {/* Form Actions */}
             <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onClose}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
                 disabled={isSubmitting}
                 className="border-gray-300 hover:bg-gray-50"
-              >
-                Cancel
-              </Button>
+            >
+              Cancel
+            </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting || !isFormValid}
@@ -242,9 +254,9 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
                 ) : (
                   <>Update Project</>
                 )}
-              </Button>
-            </div>
-          </form>
+            </Button>
+          </div>
+        </form>
         )}
       </DialogContent>
     </Dialog>

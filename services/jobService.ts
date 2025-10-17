@@ -216,7 +216,9 @@ export type StyleGuideUploadResponse = {
 }
 
 export type StyleGuideUpdatePayload = {
-  is_saved: boolean;
+  name?: string;
+  content_backup?: string;
+  is_saved?: boolean;
 }
 
 export type StyleGuideUpdateResponse = {
