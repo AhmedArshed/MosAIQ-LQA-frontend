@@ -621,13 +621,13 @@ export async function getJobAssignment(jobId: number, role: AssignmentRole): Pro
 }
 
 export interface UpdateAssignmentPayload {
-  role: AssignmentRole
   id: number
 }
 
-export async function updateJobAssignment(jobId: number, payload: UpdateAssignmentPayload): Promise<JobAssignmentResponse> {
+export async function updateJobAssignment(jobId: number, role: AssignmentRole, payload: UpdateAssignmentPayload): Promise<JobAssignmentResponse> {
   try {
-    const res = await apiRequest(`/lqa/jobs/${jobId}/assignments/`, 'PATCH', payload) as any
+    const url = `/lqa/jobs/${jobId}/assignments/?role=${role}`
+    const res = await apiRequest(url, 'PATCH', payload) as any
     return res?.success || res?.data ? res : { success: true, data: res }
   } catch (error: any) {
     let message = 'Failed to update assignment'

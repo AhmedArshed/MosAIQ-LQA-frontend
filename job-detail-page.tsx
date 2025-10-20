@@ -1062,7 +1062,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                   onClick={async () => {
                                     if (!reassignRole || !reassignUserId) return
                                     try {
-                                      const resp = await updateJobAssignment(Number(job.id), { role: reassignRole, id: Number(reassignUserId) })
+                                      const resp = await updateJobAssignment(Number(job.id), reassignRole, { id: Number(reassignUserId) })
                                       if (resp.success) {
                                         // Refresh current assignment block
                                         const res = await getJobAssignment(Number(job.id), reassignRole)
@@ -1327,7 +1327,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                 onClick={async () => {
                   if (!reassignRole || !reassignUserId) return
                   try {
-                    const resp = await updateJobAssignment(Number(job.id), { role: reassignRole, id: Number(reassignUserId) })
+                    const resp = await updateJobAssignment(Number(job.id), reassignRole, { id: Number(reassignUserId) })
                     if (resp.success) {
                       // Refresh current assignment block
                       const res = await getJobAssignment(Number(job.id), reassignRole)
