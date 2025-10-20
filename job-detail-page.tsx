@@ -37,6 +37,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { toast } from "sonner"
+import { SubmitStageConfirmationModal } from "./components/job-reviewer/components/SubmitStageConfirmationModal"
 
 // Custom Status Icons
 const PendingIcon = () => (
@@ -103,6 +104,11 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const [undoModalOpen, setUndoModalOpen] = useState(false)
   const [stageToUndo, setStageToUndo] = useState<any>(null)
   const [assignmentLoading, setAssignmentLoading] = useState<{ [key: string]: boolean }>({})
+  
+  // Submit stage confirmation modal state
+  const [submitModalOpen, setSubmitModalOpen] = useState(false)
+  const [stageToSubmit, setStageToSubmit] = useState<any>(null)
+  const [isSubmittingStage, setIsSubmittingStage] = useState(false)
 
   const jobDetails = {
     ...job,
@@ -324,6 +330,48 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       } catch (error) {
         console.error('Undo error:', error)
         toast.error('Failed to undo stage submission')
+      }
+    }
+  }
+
+  const handleSubmitStageClick = (stage: any) => {
+    setStageToSubmit(stage)
+    setSubmitModalOpen(true)
+  }
+
+  const handleSubmitStageConfirm = async () => {
+    if (stageToSubmit) {
+      setIsSubmittingStage(true)
+      try {
+        const stageName = stageToSubmit.name.toLowerCase()
+        let response
+        
+        if (stageName.includes('reviewer 1') || stageName.includes('first_reviewer')) {
+          response = await submitFirstReviewerStage(Number(job.id))
+        } else if (stageName.includes('translator')) {
+          response = await submitTranslatorStage(Number(job.id))
+        } else if (stageName.includes('reviewer 2') || stageName.includes('reviewer2')) {
+          response = await submitReviewer2Stage(Number(job.id))
+        } else if (stageName.includes('arbitrator') || stageName.includes('adjudication')) {
+          response = await submitArbitratorStage(Number(job.id))
+        } else {
+          throw new Error('Unknown stage type')
+        }
+
+        if (response.success) {
+          toast.success(`${stageToSubmit.name} stage submitted successfully`)
+          setSubmitModalOpen(false)
+          setStageToSubmit(null)
+          // Refresh the job data to show updated status
+          window.location.reload()
+        } else {
+          toast.error(response.message || 'Failed to submit stage')
+        }
+      } catch (error) {
+        console.error('Submit error:', error)
+        toast.error('Failed to submit stage')
+      } finally {
+        setIsSubmittingStage(false)
       }
     }
   }
@@ -597,8 +645,9 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           {/* Undo icon - only show for completed stages */}
                           {(() => {
                             const isCompleted = (stage.status || '').toLowerCase() === 'completed'
+                            const isSkipped = (stage.status || '').toLowerCase() === 'skipped'
                             
-                            if (!isCompleted || stage.name === "AI Processing") {
+                            if (!isCompleted || isSkipped || stage.name === "AI Processing") {
                               return null
                             }
 
@@ -640,6 +689,12 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           // Determine if this is the current stage (in-progress or the active assignment stage)
                           const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
                           const isCompleted = (stage.status || '').toLowerCase() === 'completed'
+                          const isSkipped = (stage.status || '').toLowerCase() === 'skipped'
+                          
+                          // Don't show eye icon for skipped stages
+                          if (isSkipped) {
+                            return null
+                          }
                           
                           // For client role: show eye icon only for completed stages
                           if (user?.role === 'client') {
@@ -736,8 +791,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                       {/* Card footer actions */}
                       <div className="mt-4 flex items-center justify-between">
                         {(() => {
-                          // Don't show complete button for AI Processing, if stage is completed, or for client users
-                          if (stage.name === 'AI Processing' || (stage.status || '').toLowerCase() === 'completed' || user?.role === 'client') {
+                          // Don't show complete button for AI Processing, if stage is completed, skipped, or for client users
+                          if (stage.name === 'AI Processing' || (stage.status || '').toLowerCase() === 'completed' || (stage.status || '').toLowerCase() === 'skipped' || user?.role === 'client') {
                             return null
                           }
 
@@ -761,69 +816,13 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                               onClick={(e) => {
                                 e.stopPropagation()
                                 if (!canSubmit) return
-                                ;(async () => {
-                                  try {
-                                    // Map stage name to submit function
-                                    const stageName = stage.name.toLowerCase()
-                                    if (stageName.includes('reviewer 1') || stageName.includes('first_reviewer')) {
-                                      const resp = await submitFirstReviewerStage(Number(job.id))
-                                      if (!resp.success) {
-                                        console.error(resp.message || 'Submit failed')
-                                      }
-                                    } else if (stageName.includes('translator')) {
-                                      const resp = await submitTranslatorStage(Number(job.id))
-                                      if (!resp.success) {
-                                        console.error(resp.message || 'Submit failed')
-                                      }
-                                    } else if (stageName.includes('reviewer 2') || stageName.includes('reviewer2')) {
-                                      const resp = await submitReviewer2Stage(Number(job.id))
-                                      if (!resp.success) {
-                                        console.error(resp.message || 'Submit failed')
-                                      }
-                                    } else if (stageName.includes('arbitrator') || stageName.includes('adjudication')) {
-                                      const resp = await submitArbitratorStage(Number(job.id))
-                                      if (!resp.success) {
-                                        console.error(resp.message || 'Submit failed')
-                                      }
-                                    }
-                                  } catch (error) {
-                                    console.error('Submit error:', error)
-                                  }
-                                })()
+                                handleSubmitStageClick(stage)
                               }}
                               onKeyDown={(e) => {
                                 if (!canSubmit) return
                                 if (e.key === 'Enter' || e.key === ' ') {
                                   e.preventDefault()
-                                  ;(async () => {
-                                    try {
-                                      // Map stage name to submit function
-                                      const stageName = stage.name.toLowerCase()
-                                      if (stageName.includes('reviewer 1') || stageName.includes('first_reviewer')) {
-                                        const resp = await submitFirstReviewerStage(Number(job.id))
-                                        if (!resp.success) {
-                                          console.error(resp.message || 'Submit failed')
-                                        }
-                                      } else if (stageName.includes('translator')) {
-                                        const resp = await submitTranslatorStage(Number(job.id))
-                                        if (!resp.success) {
-                                          console.error(resp.message || 'Submit failed')
-                                        }
-                                      } else if (stageName.includes('reviewer 2') || stageName.includes('reviewer2')) {
-                                        const resp = await submitReviewer2Stage(Number(job.id))
-                                        if (!resp.success) {
-                                          console.error(resp.message || 'Submit failed')
-                                        }
-                                      } else if (stageName.includes('arbitrator') || stageName.includes('adjudication')) {
-                                        const resp = await submitArbitratorStage(Number(job.id))
-                                        if (!resp.success) {
-                                          console.error(resp.message || 'Submit failed')
-                                        }
-                                      }
-                                    } catch (error) {
-                                      console.error('Submit error:', error)
-                                    }
-                                  })()
+                                  handleSubmitStageClick(stage)
                                 }
                               }}
                             >
@@ -836,6 +835,13 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                         {/* Download dropdown - show for all stages, enable only if completed */}
                         {(() => {
                           const isCompleted = (stage.status || '').toLowerCase() === 'completed'
+                          const isSkipped = (stage.status || '').toLowerCase() === 'skipped'
+                          
+                          // Don't show download button for skipped stages
+                          if (isSkipped) {
+                            return null
+                          }
+                          
                           const disabledClass = !isCompleted 
                             ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' 
                             : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
@@ -1380,6 +1386,18 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Submit Stage Confirmation Modal */}
+      <SubmitStageConfirmationModal
+        isOpen={submitModalOpen}
+        onClose={() => {
+          setSubmitModalOpen(false)
+          setStageToSubmit(null)
+        }}
+        onConfirm={handleSubmitStageConfirm}
+        stageName={stageToSubmit?.name || ''}
+        isSubmitting={isSubmittingStage}
+      />
 
       <StagePopup stage={selectedStage} isOpen={isPopupOpen} onClose={() => setIsPopupOpen(false)} />
     </div>

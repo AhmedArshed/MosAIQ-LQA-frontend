@@ -8,12 +8,15 @@ import {
   ChevronRight, 
   ArrowLeft,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  CheckCircle
 } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { apiRequest } from '@/services/api'
-import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiResultsResponse, editLqaResult, LqaEditPayload, getFirstReviewSegment, filterFileData, submitFirstReviewAction, FirstReviewActionPayload } from '@/services/jobService'
+import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiResultsResponse, editLqaResult, LqaEditPayload, getFirstReviewSegment, filterFileData, submitFirstReviewAction, FirstReviewActionPayload, submitFirstReviewerStage, getJobProjectInfo } from '@/services/jobService'
 import { toast } from 'sonner'
+import { useRouter } from 'next/navigation'
+import { SubmitStageConfirmationModal } from './components/SubmitStageConfirmationModal'
 
 // Keep FileDataResponse for fallback
 interface FileDataResponse {
@@ -160,6 +163,7 @@ interface FileDataResponse {
 
 
 export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
+  const router = useRouter()
   
   // Hydration fix: Track if component is mounted on client
   const [isMounted, setIsMounted] = useState(false)
@@ -202,6 +206,10 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
 
   // Accepted segments tracking
   const [acceptedSegments, setAcceptedSegments] = useState<Set<number>>(new Set())
+  
+  // Submit stage state
+  const [isSubmittingStage, setIsSubmittingStage] = useState(false)
+  const [submitModalOpen, setSubmitModalOpen] = useState(false)
   
   // Rejected segments tracking
   const [rejectedSegments, setRejectedSegments] = useState<Set<number>>(new Set())
@@ -725,6 +733,43 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
     setHasChanges(true)
   }
 
+  const handleSubmitStage = () => {
+    setSubmitModalOpen(true)
+  }
+
+  const handleSubmitStageConfirm = async () => {
+    setIsSubmittingStage(true)
+    try {
+      const result = await submitFirstReviewerStage(parseInt(jobId))
+      if (result.success) {
+        toast.success('First reviewer stage submitted successfully')
+        setSubmitModalOpen(false)
+        
+        // Get project info to redirect to correct job details page
+        try {
+          const projectInfo = await getJobProjectInfo(parseInt(jobId))
+          if (projectInfo.success && projectInfo.project_id) {
+            router.push(`/projects/${projectInfo.project_id}/${jobId}`)
+          } else {
+            // Fallback to projects page if project info not available
+            router.push('/projects')
+          }
+        } catch (projectError) {
+          console.error('Error getting project info:', projectError)
+          // Fallback to projects page
+          router.push('/projects')
+        }
+      } else {
+        toast.error(result.message || 'Failed to submit first reviewer stage')
+      }
+    } catch (error: any) {
+      console.error('Error submitting first reviewer stage:', error)
+      toast.error(error?.message || 'Failed to submit first reviewer stage')
+    } finally {
+      setIsSubmittingStage(false)
+    }
+  }
+
   const handleUndo = () => {
     if (currentSegment) {
       // Remove segment from all action sets
@@ -983,6 +1028,24 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
               
               <div className="flex items-center gap-2">
                 <Button
+                  onClick={handleSubmitStage}
+                  disabled={isSubmittingStage}
+                  size="sm"
+                  className="bg-white text-green-700 hover:bg-white/90"
+                >
+                  {isSubmittingStage ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-green-700 border-t-transparent rounded-full animate-spin mr-2" />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      Submit Stage
+                    </>
+                  )}
+                </Button>
+                <Button
                   variant="ghost"
                   size="sm"
                   onClick={handlePrev}
@@ -1122,6 +1185,14 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
             onRetry={() => currentSegment && fetchTbMatches(currentSegment.segmentId)}
           />
         )}
+
+        <SubmitStageConfirmationModal
+          isOpen={submitModalOpen}
+          onClose={() => setSubmitModalOpen(false)}
+          onConfirm={handleSubmitStageConfirm}
+          stageName="Reviewer 1"
+          isSubmitting={isSubmittingStage}
+        />
       </div>
     </TooltipProvider>
   )

@@ -17,6 +17,7 @@ import { ErrorsSection } from './components/ErrorsSection'
 import { ActionButtons } from './components/ActionButtons'
 import { ArbitratorCommentSection } from './components/ArbitratorCommentSection'
 import { ContextDialog, TbMatchesDialog } from './components/Dialogs'
+import { SubmitStageConfirmationModal } from './components/SubmitStageConfirmationModal'
 
 // Import types and utilities
 import { JobReviewerProps, Segment, ContextData } from './types'
@@ -28,6 +29,8 @@ import {
   getArbitratorResults, 
   getArbitratorSegment, 
   getFileData,
+  submitArbitratorStage,
+  getJobProjectInfo,
   getTbMatches,
   submitArbitratorAction,
   ArbitratorResult,
@@ -74,6 +77,10 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
   const [isLoadingMoreContext, setIsLoadingMoreContext] = useState(false)
   const [isLoadingTbMatches, setIsLoadingTbMatches] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
+  
+  // Submit stage state
+  const [isSubmittingStage, setIsSubmittingStage] = useState(false)
+  const [submitModalOpen, setSubmitModalOpen] = useState(false)
 
   // Arbitrator action tracking
   const [acceptedSegments, setAcceptedSegments] = useState<Set<number>>(new Set())
@@ -621,6 +628,43 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     }
   }
 
+  const handleSubmitStage = () => {
+    setSubmitModalOpen(true)
+  }
+
+  const handleSubmitStageConfirm = async () => {
+    setIsSubmittingStage(true)
+    try {
+      const result = await submitArbitratorStage(parseInt(jobId))
+      if (result.success) {
+        toast.success('Arbitrator stage submitted successfully')
+        setSubmitModalOpen(false)
+        
+        // Get project info to redirect to correct job details page
+        try {
+          const projectInfo = await getJobProjectInfo(parseInt(jobId))
+          if (projectInfo.success && projectInfo.project_id) {
+            router.push(`/projects/${projectInfo.project_id}/${jobId}`)
+          } else {
+            // Fallback to projects page if project info not available
+            router.push('/projects')
+          }
+        } catch (projectError) {
+          console.error('Error getting project info:', projectError)
+          // Fallback to projects page
+          router.push('/projects')
+        }
+      } else {
+        toast.error(result.message || 'Failed to submit arbitrator stage')
+      }
+    } catch (error: any) {
+      console.error('Error submitting arbitrator stage:', error)
+      toast.error(error?.message || 'Failed to submit arbitrator stage')
+    } finally {
+      setIsSubmittingStage(false)
+    }
+  }
+
   const handleUndo = () => {
     if (currentSegment) {
       // Remove segment from all action sets
@@ -716,6 +760,8 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
             currentSegment={currentSegment}
             currentSegmentIndex={currentSegmentIndex}
             totalSegments={arbitratorResults.length > 0 ? arbitratorResults.length : MOCK_SEGMENT_DATA.length}
+            onSubmitStage={handleSubmitStage}
+            isSubmitting={isSubmittingStage}
             onPrevious={() => {
               const newIndex = Math.max(0, currentSegmentIndex - 1)
               setCurrentSegmentIndex(newIndex)
@@ -906,6 +952,14 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
           onClose={() => setShowTbMatchesDrawer(false)}
           tbMatches={tbMatches}
           isLoading={isLoadingTbMatches}
+        />
+
+        <SubmitStageConfirmationModal
+          isOpen={submitModalOpen}
+          onClose={() => setSubmitModalOpen(false)}
+          onConfirm={handleSubmitStageConfirm}
+          stageName="Arbitrator"
+          isSubmitting={isSubmittingStage}
         />
 
       </div>

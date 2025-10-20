@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ArrowLeft, CheckCircle } from 'lucide-react'
 import { Segment } from '../types'
 
 interface HeaderProps {
@@ -11,6 +11,8 @@ interface HeaderProps {
   onPrevious: () => void
   onNext: () => void
   onClose: () => void
+  onSubmitStage?: () => void
+  isSubmitting?: boolean
 }
 
 export function Header({
@@ -20,7 +22,9 @@ export function Header({
   totalSegments,
   onPrevious,
   onNext,
-  onClose
+  onClose,
+  onSubmitStage,
+  isSubmitting = false
 }: HeaderProps) {
   return (
     <div className="bg-gradient-to-r from-green-600 to-green-700 text-white shadow-lg flex-shrink-0">
@@ -47,6 +51,26 @@ export function Header({
           </div>
           
           <div className="flex items-center gap-2">
+            {onSubmitStage && (
+              <Button
+                onClick={onSubmitStage}
+                disabled={isSubmitting}
+                size="sm"
+                className="bg-white text-green-700 hover:bg-white/90"
+              >
+                {isSubmitting ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-green-700 border-t-transparent rounded-full animate-spin mr-2" />
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="h-4 w-4 mr-2" />
+                    Submit Stage
+                  </>
+                )}
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"

@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { apiRequest } from '@/services/api'
-import { getTbMatches, TbMatch, TbMatchesResponse, getTranslatorResults, TranslatorResult, TranslatorResultsResponse, getTranslatorSegment, TranslatorSegmentResponse } from '@/services/jobService'
+import { getTbMatches, TbMatch, TbMatchesResponse, getTranslatorResults, TranslatorResult, TranslatorResultsResponse, getTranslatorSegment, TranslatorSegmentResponse, submitTranslatorStage, getJobProjectInfo } from '@/services/jobService'
 
 // Import components
 import { Header } from './components/Header'
@@ -21,6 +21,7 @@ import { ActionButtons } from './components/ActionButtons'
 import { TranslatorActionButtons } from './components/TranslatorActionButtons'
 import { ContextDialog, TbMatchesDialog } from './components/Dialogs'
 import { filterFileData } from '@/services/jobService'
+import { SubmitStageConfirmationModal } from './components/SubmitStageConfirmationModal'
 
 // Import types and utilities
 import { JobReviewerProps, Segment, ContextData } from './types'
@@ -78,6 +79,10 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
   const [segmentComments, setSegmentComments] = useState<{ [key: string]: string }>({})
   // Track which segments have submitted actions (for readonly state)
   const [submittedSegments, setSubmittedSegments] = useState<Set<string>>(new Set())
+  
+  // Submit stage state
+  const [isSubmittingStage, setIsSubmittingStage] = useState(false)
+  const [submitModalOpen, setSubmitModalOpen] = useState(false)
 
   // Transform API data to expected Segment format
   const transformToSegment = (apiData: TranslatorResult): Segment | null => {
@@ -405,6 +410,43 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
     }
   }
 
+  const handleSubmitStage = () => {
+    setSubmitModalOpen(true)
+  }
+
+  const handleSubmitStageConfirm = async () => {
+    setIsSubmittingStage(true)
+    try {
+      const result = await submitTranslatorStage(parseInt(jobId))
+      if (result.success) {
+        toast.success('Translator stage submitted successfully')
+        setSubmitModalOpen(false)
+        
+        // Get project info to redirect to correct job details page
+        try {
+          const projectInfo = await getJobProjectInfo(parseInt(jobId))
+          if (projectInfo.success && projectInfo.project_id) {
+            router.push(`/projects/${projectInfo.project_id}/${jobId}`)
+          } else {
+            // Fallback to projects page if project info not available
+            router.push('/projects')
+          }
+        } catch (projectError) {
+          console.error('Error getting project info:', projectError)
+          // Fallback to projects page
+          router.push('/projects')
+        }
+      } else {
+        toast.error(result.message || 'Failed to submit translator stage')
+      }
+    } catch (error: any) {
+      console.error('Error submitting translator stage:', error)
+      toast.error(error?.message || 'Failed to submit translator stage')
+    } finally {
+      setIsSubmittingStage(false)
+    }
+  }
+
   const handleUndo = () => {
     if (currentSegment) {
       // Remove segment from all action sets
@@ -580,6 +622,8 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
             currentSegment={currentSegment}
             currentSegmentIndex={currentSegmentIndex}
             totalSegments={translatorResults.length}
+            onSubmitStage={handleSubmitStage}
+            isSubmitting={isSubmittingStage}
             onPrevious={() => {
               const newIndex = Math.max(0, currentSegmentIndex - 1)
               setCurrentSegmentIndex(newIndex)
@@ -748,6 +792,14 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
             trg: match.target,
             score: match.score || 0.95
           }))}
+        />
+
+        <SubmitStageConfirmationModal
+          isOpen={submitModalOpen}
+          onClose={() => setSubmitModalOpen(false)}
+          onConfirm={handleSubmitStageConfirm}
+          stageName="Translator"
+          isSubmitting={isSubmittingStage}
         />
       </div>
     </TooltipProvider>

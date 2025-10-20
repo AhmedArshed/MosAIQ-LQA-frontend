@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { apiRequest } from '@/services/api'
 import { filterFileData } from '@/services/jobService'
-import { getTbMatches, TbMatch, TbMatchesResponse, getReviewer2Results, getReviewer2Segment, Reviewer2Result, Reviewer2ResultsResponse, Reviewer2SegmentResponse, submitReviewer2Action, Reviewer2ActionPayload } from '@/services/jobService'
+import { getTbMatches, TbMatch, TbMatchesResponse, getReviewer2Results, getReviewer2Segment, Reviewer2Result, Reviewer2ResultsResponse, Reviewer2SegmentResponse, submitReviewer2Action, Reviewer2ActionPayload, submitReviewer2Stage, getJobProjectInfo } from '@/services/jobService'
 
 // Import components
 import { Header } from './components/Header'
@@ -20,6 +20,7 @@ import { ErrorsSection } from './components/ErrorsSection'
 import { ActionButtons } from './components/ActionButtons'
 import { CommentSection } from './components/CommentSection'
 import { ContextDialog, TbMatchesDialog } from './components/Dialogs'
+import { SubmitStageConfirmationModal } from './components/SubmitStageConfirmationModal'
 
 // Import types and utilities
 import { JobReviewerProps, Segment, ContextData } from './types'
@@ -123,6 +124,10 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
   const [isLoadingTbMatches, setIsLoadingTbMatches] = useState(false)
   const [isLoadingSegment, setIsLoadingSegment] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
+  
+  // Submit stage state
+  const [isSubmittingStage, setIsSubmittingStage] = useState(false)
+  const [submitModalOpen, setSubmitModalOpen] = useState(false)
 
   // Transform API data to match Segment interface
   const transformToSegment = (apiData: Reviewer2Result): Segment | null => {
@@ -165,7 +170,6 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
   
   // Debug logging for action states
   console.log('Reviewer2 - Current segment:', currentSegment)
-  console.log('Reviewer2 - Current segment action:', currentSegment?.action)
   console.log('Reviewer2 - Action states:', {
     accepted: Array.from(acceptedSegments),
     rejected: Array.from(rejectedSegments),
@@ -704,6 +708,43 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }
 
+  const handleSubmitStage = () => {
+    setSubmitModalOpen(true)
+  }
+
+  const handleSubmitStageConfirm = async () => {
+    setIsSubmittingStage(true)
+    try {
+      const result = await submitReviewer2Stage(parseInt(jobId))
+      if (result.success) {
+        toast.success('Reviewer 2 stage submitted successfully')
+        setSubmitModalOpen(false)
+        
+        // Get project info to redirect to correct job details page
+        try {
+          const projectInfo = await getJobProjectInfo(parseInt(jobId))
+          if (projectInfo.success && projectInfo.project_id) {
+            router.push(`/projects/${projectInfo.project_id}/${jobId}`)
+          } else {
+            // Fallback to projects page if project info not available
+            router.push('/projects')
+          }
+        } catch (projectError) {
+          console.error('Error getting project info:', projectError)
+          // Fallback to projects page
+          router.push('/projects')
+        }
+      } else {
+        toast.error(result.message || 'Failed to submit reviewer 2 stage')
+      }
+    } catch (error: any) {
+      console.error('Error submitting reviewer 2 stage:', error)
+      toast.error(error?.message || 'Failed to submit reviewer 2 stage')
+    } finally {
+      setIsSubmittingStage(false)
+    }
+  }
+
   const handleUndo = () => {
     if (currentSegment) {
       const segmentId = currentSegment.segmentId
@@ -873,6 +914,8 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
             currentSegment={currentSegment}
             currentSegmentIndex={currentSegmentIndex}
             totalSegments={reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length}
+            onSubmitStage={handleSubmitStage}
+            isSubmitting={isSubmittingStage}
             onPrevious={() => {
               const prevIndex = Math.max(0, currentSegmentIndex - 1)
               const prevSeg = reviewer2Results[prevIndex]
@@ -998,6 +1041,14 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
             trg: match.target,
             score: 0.95
           }))}
+        />
+
+        <SubmitStageConfirmationModal
+          isOpen={submitModalOpen}
+          onClose={() => setSubmitModalOpen(false)}
+          onConfirm={handleSubmitStageConfirm}
+          stageName="Reviewer 2"
+          isSubmitting={isSubmittingStage}
         />
       </div>
     </TooltipProvider>
