@@ -361,6 +361,18 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
     }
   }, [currentSegmentIndex])
 
+  // Refetch current segment data when component mounts or segment index changes
+  // This ensures we always have the latest data when returning to the editor
+  useEffect(() => {
+    if (translatorResults.length > 0 && currentSegmentIndex >= 0) {
+      const currentSegmentData = translatorResults[currentSegmentIndex]
+      if (currentSegmentData && currentSegmentData.segment_order !== undefined) {
+        console.log('Refetching current segment data:', currentSegmentData.segment_order)
+        fetchTranslatorSegment(currentSegmentData.segment_order)
+      }
+    }
+  }, [currentSegmentIndex, translatorResults.length]) // Only depend on index and results length, not the full results array
+
   // Event handlers
   const handleAccept = () => {
     if (currentSegment) {
@@ -422,20 +434,8 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
         toast.success('Translator stage submitted successfully')
         setSubmitModalOpen(false)
         
-        // Get project info to redirect to correct job details page
-        try {
-          const projectInfo = await getJobProjectInfo(parseInt(jobId))
-          if (projectInfo.success && projectInfo.project_id) {
-            router.push(`/projects/${projectInfo.project_id}/${jobId}`)
-          } else {
-            // Fallback to projects page if project info not available
-            router.push('/projects')
-          }
-        } catch (projectError) {
-          console.error('Error getting project info:', projectError)
-          // Fallback to projects page
-          router.push('/projects')
-        }
+        // Close the editor tab instead of redirecting
+        window.close()
       } else {
         toast.error(result.message || 'Failed to submit translator stage')
       }

@@ -450,6 +450,18 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }, [currentSegmentIndex])
 
+  // Refetch current segment data when component mounts or segment index changes
+  // This ensures we always have the latest data when returning to the editor
+  useEffect(() => {
+    if (reviewer2Results.length > 0 && currentSegmentIndex >= 0) {
+      const currentSegmentData = reviewer2Results[currentSegmentIndex]
+      if (currentSegmentData && currentSegmentData.segment_order !== undefined) {
+        console.log('Refetching current segment data:', currentSegmentData.segment_order)
+        fetchSpecificSegment(currentSegmentData.segment_order)
+      }
+    }
+  }, [currentSegmentIndex, reviewer2Results.length]) // Only depend on index and results length, not the full results array
+
   // Event handlers
   const handleAccept = async () => {
     if (!currentSegment?.segmentId) return
@@ -720,20 +732,8 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
         toast.success('Reviewer 2 stage submitted successfully')
         setSubmitModalOpen(false)
         
-        // Get project info to redirect to correct job details page
-        try {
-          const projectInfo = await getJobProjectInfo(parseInt(jobId))
-          if (projectInfo.success && projectInfo.project_id) {
-            router.push(`/projects/${projectInfo.project_id}/${jobId}`)
-          } else {
-            // Fallback to projects page if project info not available
-            router.push('/projects')
-          }
-        } catch (projectError) {
-          console.error('Error getting project info:', projectError)
-          // Fallback to projects page
-          router.push('/projects')
-        }
+        // Close the editor tab instead of redirecting
+        window.close()
       } else {
         toast.error(result.message || 'Failed to submit reviewer 2 stage')
       }

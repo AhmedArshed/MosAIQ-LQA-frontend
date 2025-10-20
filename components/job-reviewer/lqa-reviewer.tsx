@@ -514,6 +514,18 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }, [currentSegmentIndex, currentSegment])
 
+  // Refetch current segment data when component mounts or segment index changes
+  // This ensures we always have the latest data when returning to the editor
+  useEffect(() => {
+    if (aiResults.length > 0 && currentSegmentIndex >= 0) {
+      const currentSegmentData = aiResults[currentSegmentIndex]
+      if (currentSegmentData && currentSegmentData.segment_order !== undefined) {
+        console.log('Refetching current segment data:', currentSegmentData.segment_order)
+        fetchSpecificFirstReviewSegment(currentSegmentData.segment_order)
+      }
+    }
+  }, [currentSegmentIndex, aiResults.length]) // Only depend on index and results length, not the full results array
+
   const handleAccept = async () => {
     if (!currentSegment || !jobId) return
     
@@ -530,7 +542,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
         // Mark segment as accepted
         setAcceptedSegments(prev => new Set(prev).add(currentSegment.segment_order))
         toast.success('Segment accepted successfully')
-        handleNext()
+        handleNext(false) // Don't show pagination toast to avoid duplicate toasts
       } else {
         toast.error(response.message || 'Failed to accept segment')
       }
@@ -556,7 +568,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
         // Mark segment as rejected
         setRejectedSegments(prev => new Set(prev).add(currentSegment.segment_order))
         toast.success('Segment rejected successfully')
-        handleNext()
+        handleNext(false) // Don't show pagination toast to avoid duplicate toasts
       } else {
         toast.error(response.message || 'Failed to reject segment')
       }
@@ -566,7 +578,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }
 
-  const handleNext = async () => {
+  const handleNext = async (showPaginationToast = true) => {
     // Check if we need to load more data (when user reaches 20th segment of current page)
     const currentPage = Math.floor(currentSegmentIndex / 20) + 1
     const positionInPage = (currentSegmentIndex % 20) + 1
@@ -577,7 +589,9 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
         await fetchAiResults(nextUrl)
         // Move to the first item of the newly loaded data
         setCurrentSegmentIndex(prev => prev + 1)
-        toast.success(`Loaded next 20 segments (${aiResults.length + 20} of ${totalCount} total)`) 
+        if (showPaginationToast) {
+          toast.success(`Loaded next 20 segments (${aiResults.length + 20} of ${totalCount} total)`) 
+        }
       } catch (err) {
         console.error('Error loading next page:', err)
         toast.error('Failed to load next page')
@@ -595,7 +609,9 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       try {
         await fetchAiResults(nextUrl)
         setCurrentSegmentIndex(prev => prev + 1)
-        toast.success(`Loaded next page (${aiResults.length + 20} of ${totalCount} total)`) 
+        if (showPaginationToast) {
+          toast.success(`Loaded next page (${aiResults.length + 20} of ${totalCount} total)`) 
+        }
       } catch (err) {
         console.error('Error loading next page:', err)
         toast.error('Failed to load next page')
@@ -662,7 +678,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
           duration: 3000,
         })
         
-        handleNext()
+        handleNext(false) // Don't show pagination toast to avoid duplicate toasts
       } else {
         // Show error toast
         toast.error('Failed to save changes', {
@@ -745,20 +761,8 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
         toast.success('First reviewer stage submitted successfully')
         setSubmitModalOpen(false)
         
-        // Get project info to redirect to correct job details page
-        try {
-          const projectInfo = await getJobProjectInfo(parseInt(jobId))
-          if (projectInfo.success && projectInfo.project_id) {
-            router.push(`/projects/${projectInfo.project_id}/${jobId}`)
-          } else {
-            // Fallback to projects page if project info not available
-            router.push('/projects')
-          }
-        } catch (projectError) {
-          console.error('Error getting project info:', projectError)
-          // Fallback to projects page
-          router.push('/projects')
-        }
+        // Close the editor tab instead of redirecting
+        window.close()
       } else {
         toast.error(result.message || 'Failed to submit first reviewer stage')
       }
