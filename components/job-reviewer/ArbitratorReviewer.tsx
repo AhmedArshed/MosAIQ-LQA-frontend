@@ -18,6 +18,7 @@ import { ActionButtons } from './components/ActionButtons'
 import { ArbitratorCommentSection } from './components/ArbitratorCommentSection'
 import { ContextDialog, TbMatchesDialog } from './components/Dialogs'
 import { SubmitStageConfirmationModal } from './components/SubmitStageConfirmationModal'
+import { useAppSelector } from '@/store/hooks'
 
 // Import types and utilities
 import { JobReviewerProps, Segment, ContextData } from './types'
@@ -44,6 +45,7 @@ import {
 
 export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   const router = useRouter()
+  const { user } = useAppSelector((state) => state.auth)
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0)
   const [isEditMode, setIsEditMode] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
@@ -640,6 +642,14 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     }
   }
 
+  // Check if any segment is pending (for linguist role)
+  const hasPendingSegments = arbitratorResults.some(segment => 
+    !segment.action || segment.action.toLowerCase() === 'pending'
+  )
+  
+  // For linguists, disable submit if any segment is pending
+  const isSubmitDisabled = user?.role === 'linguist' && hasPendingSegments
+
   const handleSubmitStage = () => {
     setSubmitModalOpen(true)
   }
@@ -762,6 +772,7 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
             totalSegments={arbitratorResults.length > 0 ? arbitratorResults.length : MOCK_SEGMENT_DATA.length}
             onSubmitStage={handleSubmitStage}
             isSubmitting={isSubmittingStage}
+            isSubmitDisabled={isSubmitDisabled}
             onPrevious={() => {
               const newIndex = Math.max(0, currentSegmentIndex - 1)
               setCurrentSegmentIndex(newIndex)

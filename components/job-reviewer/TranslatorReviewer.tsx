@@ -22,6 +22,7 @@ import { TranslatorActionButtons } from './components/TranslatorActionButtons'
 import { ContextDialog, TbMatchesDialog } from './components/Dialogs'
 import { filterFileData } from '@/services/jobService'
 import { SubmitStageConfirmationModal } from './components/SubmitStageConfirmationModal'
+import { useAppSelector } from '@/store/hooks'
 
 // Import types and utilities
 import { JobReviewerProps, Segment, ContextData } from './types'
@@ -41,6 +42,7 @@ interface FileDataResponse {
 
 export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrder }: JobReviewerProps & { initialSegmentOrder?: string }) {
   const router = useRouter()
+  const { user } = useAppSelector((state) => state.auth)
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0)
   const [isEditMode, setIsEditMode] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
@@ -422,6 +424,14 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
     }
   }
 
+  // Check if any segment is pending (for linguist role)
+  const hasPendingSegments = translatorResults.some(segment => 
+    !segment.action || segment.action.toLowerCase() === 'pending'
+  )
+  
+  // For linguists, disable submit if any segment is pending
+  const isSubmitDisabled = user?.role === 'linguist' && hasPendingSegments
+
   const handleSubmitStage = () => {
     setSubmitModalOpen(true)
   }
@@ -624,6 +634,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
             totalSegments={translatorResults.length}
             onSubmitStage={handleSubmitStage}
             isSubmitting={isSubmittingStage}
+            isSubmitDisabled={isSubmitDisabled}
             onPrevious={() => {
               const newIndex = Math.max(0, currentSegmentIndex - 1)
               setCurrentSegmentIndex(newIndex)

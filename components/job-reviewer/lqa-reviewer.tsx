@@ -17,6 +17,7 @@ import { getTbMatches, TbMatch, TbMatchesResponse, getAiResults, AiResult, AiRes
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import { SubmitStageConfirmationModal } from './components/SubmitStageConfirmationModal'
+import { useAppSelector } from '@/store/hooks'
 
 // Keep FileDataResponse for fallback
 interface FileDataResponse {
@@ -164,6 +165,7 @@ interface FileDataResponse {
 
 export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   const router = useRouter()
+  const { user } = useAppSelector((state) => state.auth)
   
   // Hydration fix: Track if component is mounted on client
   const [isMounted, setIsMounted] = useState(false)
@@ -749,6 +751,14 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
     setHasChanges(true)
   }
 
+  // Check if any segment is pending (for linguist role)
+  const hasPendingSegments = aiResults.some(segment => 
+    !segment.action || segment.action.toLowerCase() === 'pending'
+  )
+  
+  // For linguists, disable submit if any segment is pending
+  const isSubmitDisabled = user?.role === 'linguist' && hasPendingSegments
+
   const handleSubmitStage = () => {
     setSubmitModalOpen(true)
   }
@@ -1033,9 +1043,10 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
               <div className="flex items-center gap-2">
                 <Button
                   onClick={handleSubmitStage}
-                  disabled={isSubmittingStage}
+                  disabled={isSubmittingStage || isSubmitDisabled}
                   size="sm"
                   className="bg-white text-green-700 hover:bg-white/90"
+                  title={isSubmitDisabled ? "Cannot submit: Some segments are still pending" : ""}
                 >
                   {isSubmittingStage ? (
                     <>

@@ -13,6 +13,7 @@ interface HeaderProps {
   onClose: () => void
   onSubmitStage?: () => void
   isSubmitting?: boolean
+  isSubmitDisabled?: boolean
 }
 
 export function Header({
@@ -24,7 +25,8 @@ export function Header({
   onNext,
   onClose,
   onSubmitStage,
-  isSubmitting = false
+  isSubmitting = false,
+  isSubmitDisabled = false
 }: HeaderProps) {
   return (
     <div className="bg-gradient-to-r from-green-600 to-green-700 text-white shadow-lg flex-shrink-0">
@@ -54,9 +56,10 @@ export function Header({
             {onSubmitStage && (
               <Button
                 onClick={onSubmitStage}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isSubmitDisabled}
                 size="sm"
                 className="bg-white text-green-700 hover:bg-white/90"
+                title={isSubmitDisabled ? "Cannot submit: Some segments are still pending" : ""}
               >
                 {isSubmitting ? (
                   <>

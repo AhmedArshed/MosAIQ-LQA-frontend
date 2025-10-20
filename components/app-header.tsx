@@ -3,7 +3,7 @@
 
 
 // import {  Bell,  Menu, User, Settings, LogOut } from "lucide-react"
-import {    Menu, Plus, RefreshCw } from "lucide-react"
+import {    Menu, Plus } from "lucide-react"
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { Button } from "@/components/ui/button"
 import { logout } from '@/store/features/auth/authSlice'
@@ -20,9 +20,6 @@ interface AppHeaderProps {
   onNewClientClick?: () => void
   showNewUserButton?: boolean
   onNewUserClick?: () => void
-  showReloadButton?: boolean
-  onReloadClick?: () => void
-  isReloading?: boolean
 }
 
 export function AppHeader({ 
@@ -33,10 +30,7 @@ export function AppHeader({
   showNewClientButton = false,
   onNewClientClick,
   showNewUserButton = false,
-  onNewUserClick,
-  showReloadButton = false,
-  onReloadClick,
-  isReloading = false
+  onNewUserClick
 }: AppHeaderProps) {
   const router = useRouter()
   const dispatch = useAppDispatch()
@@ -111,17 +105,6 @@ export function AppHeader({
               </Button>
             )}
             
-            {showReloadButton && (
-              <Button 
-                size="sm" 
-                className="gap-2 bg-[#00ab7d] hover:bg-[#00ab7d]/90" 
-                onClick={onReloadClick}
-                disabled={isReloading}
-              >
-                <RefreshCw className={`h-4 w-4 ${isReloading ? 'animate-spin' : ''}`} />
-                Reload Queue
-              </Button>
-            )}
           </div>
         </header>
   )

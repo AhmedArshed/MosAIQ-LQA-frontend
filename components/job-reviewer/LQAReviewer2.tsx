@@ -21,6 +21,7 @@ import { ActionButtons } from './components/ActionButtons'
 import { CommentSection } from './components/CommentSection'
 import { ContextDialog, TbMatchesDialog } from './components/Dialogs'
 import { SubmitStageConfirmationModal } from './components/SubmitStageConfirmationModal'
+import { useAppSelector } from '@/store/hooks'
 
 // Import types and utilities
 import { JobReviewerProps, Segment, ContextData } from './types'
@@ -85,6 +86,7 @@ interface FileDataItem {
 
 export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
   const router = useRouter()
+  const { user } = useAppSelector((state) => state.auth)
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0)
   const [isEditMode, setIsEditMode] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
@@ -720,6 +722,14 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
     }
   }
 
+  // Check if any segment is pending (for linguist role)
+  const hasPendingSegments = reviewer2Results.some(segment => 
+    !segment.action || segment.action.toLowerCase() === 'pending'
+  )
+  
+  // For linguists, disable submit if any segment is pending
+  const isSubmitDisabled = user?.role === 'linguist' && hasPendingSegments
+
   const handleSubmitStage = () => {
     setSubmitModalOpen(true)
   }
@@ -916,6 +926,7 @@ export function LQAReviewer2({ jobId, jobName, fileName }: JobReviewerProps) {
             totalSegments={reviewer2Results.length > 0 ? reviewer2Results.length : MOCK_SEGMENT_DATA.length}
             onSubmitStage={handleSubmitStage}
             isSubmitting={isSubmittingStage}
+            isSubmitDisabled={isSubmitDisabled}
             onPrevious={() => {
               const prevIndex = Math.max(0, currentSegmentIndex - 1)
               const prevSeg = reviewer2Results[prevIndex]

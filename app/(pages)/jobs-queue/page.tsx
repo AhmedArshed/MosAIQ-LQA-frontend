@@ -208,7 +208,6 @@ export default function JobsQueuePage() {
   const fetchQueueStatus = async () => {
     try {
       setIsLoading(true)
-      window.dispatchEvent(new CustomEvent('reloadJobsQueueStart'))
       const response: QueueStatusResponse = await apiRequest('/jobs/ai-processing/queue/status/', 'GET')
       
       if (response.success) {
@@ -259,22 +258,19 @@ export default function JobsQueuePage() {
       toast.error('Failed to fetch queue status')
     } finally {
       setIsLoading(false)
-      window.dispatchEvent(new CustomEvent('reloadJobsQueueEnd'))
     }
   }
 
   useEffect(() => {
     fetchQueueStatus()
     
-    // Listen for reload event from header button
-    const handleReloadEvent = () => {
+    // Set up automatic polling every 2 seconds
+    const interval = setInterval(() => {
       fetchQueueStatus()
-    }
-    
-    window.addEventListener('reloadJobsQueue', handleReloadEvent)
+    }, 2000)
     
     return () => {
-      window.removeEventListener('reloadJobsQueue', handleReloadEvent)
+      clearInterval(interval)
     }
   }, [])
 

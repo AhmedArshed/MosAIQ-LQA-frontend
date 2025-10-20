@@ -13,7 +13,6 @@ interface ParentLayoutProps {
 
 const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [isReloading, setIsReloading] = useState(false)
   const { isAuthenticated, user } = useAppSelector((state) => state.auth)
   const pathname = usePathname()
   
@@ -28,19 +27,6 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
     setSidebarOpen(!sidebarOpen)
   }
 
-  // Listen for reload state changes from Jobs Queue page
-  useEffect(() => {
-    const handleReloadStart = () => setIsReloading(true)
-    const handleReloadEnd = () => setIsReloading(false)
-    
-    window.addEventListener('reloadJobsQueueStart', handleReloadStart)
-    window.addEventListener('reloadJobsQueueEnd', handleReloadEnd)
-    
-    return () => {
-      window.removeEventListener('reloadJobsQueueStart', handleReloadStart)
-      window.removeEventListener('reloadJobsQueueEnd', handleReloadEnd)
-    }
-  }, [])
 
   // If user is not authenticated, render children without sidebar/header
   if (!isAuthenticated) {
@@ -100,13 +86,6 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
             window.dispatchEvent(event)
           }}
           addButtonText={isClientUsersPage ? "Create User" : undefined}
-          showReloadButton={isJobsQueuePage}
-          onReloadClick={() => {
-            // This will be handled by the jobs queue page component
-            const event = new CustomEvent('reloadJobsQueue')
-            window.dispatchEvent(event)
-          }}
-          isReloading={isReloading}
         />
 
         {/* Page content */}

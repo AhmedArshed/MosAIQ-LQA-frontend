@@ -218,7 +218,9 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
       if (formData.termBase.selectedTermBase) {
         const selectedId = Number(formData.termBase.selectedTermBase)
         if (!Number.isNaN(selectedId)) {
-          await updateJobTermBaseConfig(jobId, { term_base_id: selectedId })
+          const termBasePayload = { term_base_id: selectedId }
+          console.log('Selected termbase payload being sent:', termBasePayload)
+          await updateJobTermBaseConfig(jobId, termBasePayload)
         }
       } else if (termBaseFileId) {
         const termBasePayload = {
@@ -229,6 +231,7 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
           fuzzy_score: formData.termBase.fuzzyScore,
           minimum_fuzzy_length: formData.termBase.minimumFuzzyLength,
         }
+        console.log('Termbase payload being sent:', termBasePayload)
         await updateJobTermBaseConfig(jobId, termBasePayload)
       }
 
@@ -263,8 +266,8 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
       })
 
       // Success - redirect to project page
-      const router = useRouter()
-      router.push(`/projects/${job?.project?.id}`)
+      // const router = useRouter()
+      // router.push(`/projects/${job?.project?.id}`)
       
     } catch (error) {
       let userFriendlyMessage = "An unexpected error occurred. Please try again."
