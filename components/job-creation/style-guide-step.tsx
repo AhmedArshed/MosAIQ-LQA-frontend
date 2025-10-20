@@ -10,8 +10,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Upload, FileText, X, Sparkles, Save } from "lucide-react"
-import { uploadDocument, createStyleGuide, uploadStyleGuide, updateStyleGuide, getStyleGuideStatus, getStyleGuide, StyleGuideUploadPayload } from "@/services/jobService"
+import { Upload, FileText, X, Sparkles, Save, Copy } from "lucide-react"
+import { uploadDocument, createStyleGuide, uploadStyleGuide, updateStyleGuide, getStyleGuideStatus, getStyleGuide, processStyleGuideWithAI, StyleGuideUploadPayload } from "@/services/jobService"
 import { useToast } from "@/hooks/use-toast"
 import { getProjectStyleGuideTemplates } from "@/services/projectService"
 
@@ -76,6 +76,9 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
   const [savingUploaded, setSavingUploaded] = useState(false)
   const [saveUploadedError, setSaveUploadedError] = useState<string | null>(null)
   const [saveUploadedSuccess, setSaveUploadedSuccess] = useState(false)
+  const [aiProcessing, setAiProcessing] = useState(false)
+  const [aiProcessed, setAiProcessed] = useState(false)
+  const [extractedText, setExtractedText] = useState<string | null>(null)
 
   useEffect(() => {
     async function fetchTemplates() {
@@ -166,40 +169,16 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
         uploadedStyleGuideId: newStyleGuideId
       });
 
-      // Poll status until completed or failed
+      // Upload completed - no automatic processing
       if (newStyleGuideId) {
-        console.log('[StyleGuide] Start polling status for ID:', newStyleGuideId)
-        try {
-          let attempts = 0
-          const maxAttempts = 60 // ~2 minutes with 2s interval
-          while (attempts < maxAttempts) {
-            console.log(`[StyleGuide] Poll attempt ${attempts + 1}/${maxAttempts} for ID:`, newStyleGuideId)
-            // eslint-disable-next-line no-await-in-loop
-            const statusRes = await getStyleGuideStatus(Number(newStyleGuideId))
-            const status = (statusRes?.status || (statusRes as any)?.data?.status || '').toString().toLowerCase()
-            console.log('[StyleGuide] Current status:', status)
-            if (status === 'completed') {
-              // eslint-disable-next-line no-await-in-loop
-              const sgRes = await getStyleGuide(Number(newStyleGuideId))
-              const contentBackup = (sgRes as any)?.data?.content_backup || (sgRes as any)?.content_backup || ''
-              console.log('[StyleGuide] Completed. Fetched content length:', String(contentBackup || '').length)
-              onChange({ ...data, uploadedStyleGuideId: newStyleGuideId, styleGuidePrompt: String(contentBackup || '') })
-              toast({ title: 'Style guide ready', description: 'Content extracted successfully.' })
-              break
-            }
-            if (status === 'failed') {
-              console.error('[StyleGuide] Processing failed for ID:', newStyleGuideId)
-              setUploadError('Style guide processing failed. Please try again.')
-              toast({ title: 'Processing failed', description: 'Please try uploading again.', variant: 'destructive' })
-              break
-            }
-            // eslint-disable-next-line no-await-in-loop
-            await new Promise(r => setTimeout(r, 2000))
-            attempts += 1
-          }
-        } catch (e) {
-          console.error('[StyleGuide] Error while polling status:', e)
+        console.log('[StyleGuide] Upload completed for ID:', newStyleGuideId)
+        // Store extracted text if available
+        const extracted = (uploadRes as any)?.extracted_text || (uploadRes as any)?.data?.extracted_text
+        if (extracted) {
+          setExtractedText(extracted)
         }
+        toast({ title: 'Style guide uploaded', description: 'Click "AI Summarize" to process the content.' })
+        setAiProcessed(false) // Reset AI processing state
       }
     } catch (err) {
       console.error('Style guide upload error:', err);
@@ -208,6 +187,72 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
     } finally {
       setUploading(false);
       setTimeout(() => setUploadProgress(0), 1000);
+    }
+  };
+
+  const handleCopyText = () => {
+    if (extractedText) {
+      onChange({ ...data, styleGuidePrompt: extractedText })
+      toast({ title: 'Text copied', description: 'Extracted text has been copied to the style guide input.' })
+    }
+  }
+
+  const handleAIProcess = async () => {
+    if (!data.uploadedStyleGuideId) return
+    
+    setAiProcessing(true)
+    setUploadError(null)
+    
+    try {
+      console.log('[StyleGuide] Starting AI processing for ID:', data.uploadedStyleGuideId)
+      
+      // Call the AI process API
+      await processStyleGuideWithAI(data.uploadedStyleGuideId)
+      
+      // Start polling for completion
+      let attempts = 0
+      const maxAttempts = 60 // ~2 minutes with 2s interval
+      while (attempts < maxAttempts) {
+        console.log(`[StyleGuide] Poll attempt ${attempts + 1}/${maxAttempts} for ID:`, data.uploadedStyleGuideId)
+        // eslint-disable-next-line no-await-in-loop
+        const statusRes = await getStyleGuideStatus(Number(data.uploadedStyleGuideId))
+        const status = (statusRes?.status || (statusRes as any)?.data?.status || '').toString().toLowerCase()
+        console.log('[StyleGuide] Current status:', status)
+        
+        if (status === 'completed') {
+          // eslint-disable-next-line no-await-in-loop
+          const sgRes = await getStyleGuide(Number(data.uploadedStyleGuideId))
+          const contentBackup = (sgRes as any)?.data?.content_backup || (sgRes as any)?.content_backup || ''
+          console.log('[StyleGuide] Completed. Fetched content length:', String(contentBackup || '').length)
+          onChange({ ...data, styleGuidePrompt: String(contentBackup || '') })
+          toast({ title: 'AI processing completed', description: 'Style guide content extracted successfully.' })
+          setAiProcessed(true)
+          break
+        }
+        
+        if (status === 'failed') {
+          console.error('[StyleGuide] AI processing failed for ID:', data.uploadedStyleGuideId)
+          setUploadError('AI processing failed. Please try again.')
+          toast({ title: 'AI processing failed', description: 'Please try processing again.', variant: 'destructive' })
+          break
+        }
+        
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise(r => setTimeout(r, 2000))
+        attempts += 1
+      }
+      
+      if (attempts >= maxAttempts) {
+        setUploadError('AI processing timed out. Please try again.')
+        toast({ title: 'Processing timeout', description: 'AI processing took too long. Please try again.', variant: 'destructive' })
+      }
+      
+    } catch (error: any) {
+      console.error('[StyleGuide] AI processing error:', error)
+      setUploadError('Failed to process style guide with AI. Please try again.')
+      toast({ title: 'AI processing error', description: 'Failed to process style guide. Please try again.', variant: 'destructive' })
+    } finally {
+      setAiProcessing(false)
     }
   };
 
@@ -508,25 +553,43 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
             </div>
           )}
 
-          {/* {data.files.length > 0 && (
-            <Button
-              onClick={handleSummarizeByAI}
-              disabled={data.isGenerating}
-              className="w-full bg-[#35b083] hover:bg-[#2d9970] h-8 rounded-md"
-            >
-              {data.isGenerating ? (
-                <>
-                  <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-3 h-3 mr-2" />
-                  Summarize by AI
-                </>
+          {/* Action Buttons - Show when files are uploaded */}
+          {data.files.length > 0 && data.uploadedStyleGuideId && (
+            <div className="flex gap-2">
+              {/* AI Summarize Button - Show when not yet processed */}
+              {!aiProcessed && (
+                <Button
+                  onClick={handleAIProcess}
+                  disabled={aiProcessing}
+                  className="flex-1 bg-[#35b083] hover:bg-[#2d9970] h-8 rounded-md"
+                >
+                  {aiProcessing ? (
+                    <>
+                      <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3 h-3 mr-2" />
+                      AI Summarize
+                    </>
+                  )}
+                </Button>
               )}
-            </Button>
-          )} */}
+              
+              {/* Copy Text Button - Show when extracted text is available */}
+              {extractedText && (
+                <Button
+                  onClick={handleCopyText}
+                  variant="outline"
+                  className="flex-1 h-8 rounded-md"
+                >
+                  <Copy className="w-3 h-3 mr-2" />
+                  Copy Text
+                </Button>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -552,7 +615,7 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
               className="mt-1 min-h-[120px] rounded-md resize-none"
             />
             <p className="text-xs text-gray-500 mt-1">
-              Provide detailed instructions about tone, style, terminology, and formatting requirements.
+              Provide detailed instructions about tone, style, terminology, and formatting requirements. Maximum 30,000 characters.
             </p>
           </div>
 
@@ -591,7 +654,7 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
                       </Button>
                       <Button
                         onClick={handleSaveTemplate}
-                        disabled={!templateName.trim()}
+                        disabled={!templateName.trim() || data.styleGuidePrompt.length > 30000}
                         className="bg-[#35b083] hover:bg-[#2d9970] h-8 rounded-md"
                       >
                         Save Style Guide
@@ -601,7 +664,17 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
                 </DialogContent>
               </Dialog>
 
-              <div className="text-xs text-gray-500 flex items-center">{data.styleGuidePrompt.length} characters</div>
+              <div className={`text-xs flex items-center ${
+                data.styleGuidePrompt.length > 30000 
+                  ? 'text-red-500' 
+                  : data.styleGuidePrompt.length > 25000 
+                    ? 'text-yellow-600' 
+                    : 'text-gray-500'
+              }`}>
+                {data.styleGuidePrompt.length} characters
+                {data.styleGuidePrompt.length > 30000 && ' (Limit exceeded)'}
+                {data.styleGuidePrompt.length > 25000 && data.styleGuidePrompt.length <= 30000 && ' (Approaching limit)'}
+              </div>
             </div>
           )}
         </CardContent>

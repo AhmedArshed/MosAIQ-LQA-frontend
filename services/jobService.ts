@@ -432,6 +432,14 @@ export async function getStyleGuideStatus(styleGuideId: number): Promise<{ statu
   return apiRequest(`/style-guide/status/${styleGuideId}/`, 'GET');
 }
 
+// Process style guide with AI
+export async function processStyleGuideWithAI(styleGuideId: number, forceReprocess: boolean = false): Promise<any> {
+  return apiRequest(`/style-guide/ai-process/`, 'POST', {
+    style_guide_id: styleGuideId,
+    force_reprocess: forceReprocess,
+  });
+}
+
 // Retrieve processed style guide details
 export async function getStyleGuide(styleGuideId: number): Promise<any> {
   return apiRequest(`/style-guide/${styleGuideId}/`, 'GET');
