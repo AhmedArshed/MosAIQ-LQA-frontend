@@ -50,7 +50,7 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
 
     const router = useRouter()
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<any>({
     // Step 1: Job Details
     jobName: job?.name || "",
     sourceLanguage: job?.source_language || "",
@@ -75,6 +75,7 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
       minimumFuzzyLength: 5,
       headers: [] as string[],
       selectedTemplate: "",
+      selectedTermBase: "",
       uploadedFileId: undefined as number | undefined,
     },
 
@@ -183,7 +184,7 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
       setIsSubmitting(true)
       setSubmitError(null)
 
-      const jobId = job.id
+      const jobId = job?.id as number
 
       // 1. Upload source file if present
       let sourceFileId: number | undefined
@@ -212,8 +213,14 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
         termBaseFileId = uploadRes?.data?.id || uploadRes?.id
       }
 
-      // 4. Update term base if file was uploaded
-      if (termBaseFileId) {
+      // 4. Update term base configuration
+      // Priority: if an existing termbase is selected, send its id; otherwise if a new file was uploaded, send file + headers
+      if (formData.termBase.selectedTermBase) {
+        const selectedId = Number(formData.termBase.selectedTermBase)
+        if (!Number.isNaN(selectedId)) {
+          await updateJobTermBaseConfig(jobId, { term_base_id: selectedId })
+        }
+      } else if (termBaseFileId) {
         const termBasePayload = {
           file: termBaseFileId,
           name: formData.termBase.file?.name || "term-base",
@@ -221,7 +228,6 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
           trg_header: formData.termBase.targetHeader,
           fuzzy_score: formData.termBase.fuzzyScore,
           minimum_fuzzy_length: formData.termBase.minimumFuzzyLength,
-          job: jobId,
         }
         await updateJobTermBaseConfig(jobId, termBasePayload)
       }
@@ -241,11 +247,24 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
           batch_size: formData.models.agent2.batchSize,
         },
       }
-      await createAiJob(jobId, aiJobPayload)
+      await createAiJob(jobId, {
+        agent1: {
+          provider: aiJobPayload.agent1.provider,
+          model: aiJobPayload.agent1.model,
+          temperature: aiJobPayload.agent1.temperature,
+          batchSize: aiJobPayload.agent1.batch_size,
+        },
+        agent2: {
+          provider: aiJobPayload.agent2.provider,
+          model: aiJobPayload.agent2.model,
+          temperature: aiJobPayload.agent2.temperature,
+          batchSize: aiJobPayload.agent2.batch_size,
+        },
+      })
 
       // Success - redirect to project page
       const router = useRouter()
-      router.push(`/projects/${job.project?.id}`)
+      router.push(`/projects/${job?.project?.id}`)
       
     } catch (error) {
       let userFriendlyMessage = "An unexpected error occurred. Please try again."

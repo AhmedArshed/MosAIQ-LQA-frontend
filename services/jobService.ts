@@ -170,14 +170,17 @@ export type SourceFileUpdatePayload = {
 
 
 export type CreateTermBasePayload = {
-  name : string;
-  file: number;
-  cutoff: number;
-  fuzzy_length: number;
-  src_header: string;
-  trg_header: string;
-  
-};
+  // When attaching a newly uploaded file as termbase
+  name?: string
+  file?: number
+  src_header?: string
+  trg_header?: string
+  // API expects these names in other parts of the app
+  fuzzy_score?: number
+  minimum_fuzzy_length?: number
+  // When selecting an existing saved termbase
+  term_base_id?: number
+}
 
 
 export type CreateStyleGuidePayload = {
