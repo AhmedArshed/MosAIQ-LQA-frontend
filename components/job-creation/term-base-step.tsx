@@ -24,6 +24,7 @@ interface TermBaseStepProps {
     fuzzyLength: number
     uploadedFileId?: string | number
     customName?: string
+    termBaseId?: number
   }
   onChange: (data: any) => void
   jobId: number
@@ -426,6 +427,51 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
     }
   }
 
+  const handleTargetHeaderChange = async (value: string) => {
+    // Update the target header in the form data
+    onChange({ ...data, targetHeader: value })
+    
+    // Call updateTermBase API with is_saved: false when target column is selected
+    if (value && data.uploadedFileId && data.sourceHeader) {
+      try {
+        const payload = {
+          term_base_id: Number(data.uploadedFileId),
+          src_header: data.sourceHeader,
+          trg_header: value,
+          is_saved: false
+        }
+        
+        console.log('Calling updateTermBase with is_saved: false, payload:', payload)
+        const response = await updateTermBase(payload)
+        console.log('updateTermBase API response:', response)
+        
+        // Extract term_base_id from response and store it in form data
+        const termBaseId = response?.data?.term_base_id || 
+                          response?.term_base_id || 
+                          response?.data?.id || 
+                          response?.id
+        
+        if (termBaseId) {
+          console.log('Captured term_base_id:', termBaseId)
+          onChange({ ...data, targetHeader: value, termBaseId: Number(termBaseId) })
+        }
+        
+        toast({
+          title: "Success",
+          description: "Term base configuration updated successfully",
+        })
+      } catch (err: any) {
+        console.error('Error calling updateTermBase API:', err)
+        const errorMessage = err?.message || "Failed to update term base configuration"
+        toast({
+          title: "Error",
+          description: errorMessage,
+          variant: "destructive"
+        })
+      }
+    }
+  }
+
   return (
     <div className="space-y-4">
       <TermBaseConfig 
@@ -460,7 +506,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
         targetHeader={data.targetHeader}
         uploading={uploading}
         onSourceHeaderChange={(value) => onChange({ ...data, sourceHeader: value })}
-        onTargetHeaderChange={(value) => onChange({ ...data, targetHeader: value })}
+        onTargetHeaderChange={handleTargetHeaderChange}
         onSaveTemplate={() => setShowSaveDialog(true)}
         saveError={saveError || undefined}
         saveSuccess={saveSuccess}
