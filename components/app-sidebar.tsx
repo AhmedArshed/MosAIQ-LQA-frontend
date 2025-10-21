@@ -3,7 +3,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
-import { Briefcase, Users, ArrowLeft, UserSquare2, LogOut, ListOrdered } from "lucide-react"
+import { Briefcase, Users, ArrowLeft, UserSquare2, LogOut, ListOrdered, ChevronDown } from "lucide-react"
 import clsx from 'clsx'
 import { usePathname } from 'next/navigation'
 import { useEffect } from "react"
@@ -13,6 +13,7 @@ import { logout as apiLogout } from '@/services/authService'
 import { toast } from 'sonner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 interface AppSidebarProps {
   currentPage?: "projects" | "jobs" | "job-creation" | "clients" | "vendors"
@@ -192,39 +193,34 @@ export function AppSidebar({
                   <div className="text-sm font-medium text-gray-900 truncate">
                     {user?.display_name || user?.email?.split('@')[0] || 'User'}
                   </div>
-                  <div className="mt-0">
-                    <span className="chip bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 px-2 py-0.5 rounded-full text-[10px] font-medium border border-emerald-200 capitalize">
-                      {user?.role || 'user'}
-                    </span>
+                  <div className="text-xs text-gray-500 truncate">
+                    {user?.email || 'user@example.com'}
                   </div>
                 </div>
               )}
             </div>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="w-8 h-8 p-0 text-red-600 hover:bg-red-50"
-                  title="Logout"
-                  aria-label="Logout"
+                  className="w-8 h-8 p-0 text-gray-600 hover:bg-gray-100"
+                  title="User Menu"
+                  aria-label="User Menu"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <ChevronDown className="w-4 h-4" />
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Logout?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to sign out? Make sure to save any work in progress before continuing.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleLogout} className="bg-red-600 hover:bg-red-700">Logout</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem 
+                  onClick={handleLogout}
+                  className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>
