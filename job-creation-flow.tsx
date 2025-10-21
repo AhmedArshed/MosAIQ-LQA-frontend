@@ -66,6 +66,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       headers: [],
       selectedTemplate: "",
       selectedTermBase: "",
+      termBaseId: undefined,
     },
 
     // Step 3: Style Guide
@@ -218,6 +219,9 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       console.log('Form data for job creation:', formData)
       console.log('Source column:', formData.sourceColumn)
       console.log('Target column:', formData.targetColumn)
+      console.log('Termbase data:', formData.termBase)
+      console.log('Termbase ID from uploaded file:', formData.termBase.termBaseId)
+      console.log('Selected termbase:', formData.termBase.selectedTermBase)
       
       // Create job with all collected data
       const payload = {
@@ -235,6 +239,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
         // Optional fields
         ...(formData.termBase.selectedTemplate && { term_base_id: Number(formData.termBase.selectedTemplate) }),
         ...(formData.termBase.selectedTermBase && { term_base_id: Number(formData.termBase.selectedTermBase) }),
+        ...(formData.termBase.termBaseId && { term_base_id: Number(formData.termBase.termBaseId) }),
         ...(formData.styleGuide.selectedTemplate && { style_guide_id: Number(formData.styleGuide.selectedTemplate) }),
         ...(formData.humanConfig.reviewer && { reviewer_id: Number(formData.humanConfig.reviewer) }),
         ...(formData.humanConfig.translator && { translator_id: Number(formData.humanConfig.translator) }),
@@ -242,6 +247,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       }
 
       console.log('Creating job with payload:', payload)
+      console.log('Termbase ID being sent:', payload.term_base_id)
 
       // Validate required fields
       const requiredFields = [
