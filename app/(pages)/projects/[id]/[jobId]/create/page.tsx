@@ -11,7 +11,7 @@ import { WorkflowStep } from "@/components/job-creation/humans-config-step"
 import { ChooseModelsStep } from "@/components/job-creation/choose-models-step"
 // import { AppSidebar } from "@/components/app-sidebar"
 import { StepNavigation } from "@/components/job-creation/step-navigation"
-import { updateJobSourceFile, updateJobTermBaseConfig, createAiJob, uploadDocument } from "@/services/jobService" // or correct path
+import { updateJobSourceFile, updateJobTermBaseConfig, createAiJob, uploadDocument, updateTermBaseTerms } from "@/services/jobService" // or correct path
 // import { Alert, AlertDescription } from "@/components/ui/alert"
 // import { X, AlertCircle, Loader2 } from "lucide-react"
 // import { getErrorMessage } from "@/lib/errorUtils"
@@ -77,6 +77,7 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
       selectedTemplate: "",
       selectedTermBase: "",
       uploadedFileId: undefined as number | undefined,
+      customName: "",
     },
 
     // Step 4: Style Guide
@@ -206,11 +207,30 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
         await updateJobSourceFile(sourceFilePayload)
       }
 
-      // 3. Upload term base file if active
-      let termBaseFileId: number | undefined
+      // 3. Upload term base file if active and call save glossary API
+      let termBaseId: number | undefined
       if (formData.termBase.isActive && formData.termBase.file) {
         const uploadRes = await uploadDocument(formData.termBase.file)
-        termBaseFileId = uploadRes?.data?.id || uploadRes?.id
+        const termBaseFileId = uploadRes?.data?.id || uploadRes?.id
+        
+        if (termBaseFileId && formData.termBase.sourceHeader && formData.termBase.targetHeader) {
+          // Call save glossary API with is_saved: false to get term_base_id
+          console.log('Calling updateTermBaseTerms with is_saved: false')
+          const saveGlossaryPayload = {
+            term_base_id: termBaseFileId,
+            name: formData.termBase.customName || formData.termBase.file?.name || "term-base", // ✅ Include name from input field
+            src_header: formData.termBase.sourceHeader,
+            trg_header: formData.termBase.targetHeader,
+            is_saved: false
+          }
+          console.log('Save glossary payload:', saveGlossaryPayload)
+          const saveResponse = await updateTermBaseTerms(saveGlossaryPayload)
+          console.log('Save glossary response:', saveResponse)
+          
+          // Extract term_base_id from response
+          termBaseId = saveResponse?.data?.term_base_id || saveResponse?.term_base_id || termBaseFileId
+          console.log('Extracted term_base_id for job creation:', termBaseId)
+        }
       }
 
       // 4. Update term base configuration
@@ -221,17 +241,12 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
           const termBasePayload = { term_base_id: selectedId }
           console.log('Selected termbase payload being sent:', termBasePayload)
           await updateJobTermBaseConfig(jobId, termBasePayload)
+          termBaseId = selectedId
         }
-      } else if (termBaseFileId) {
-        const termBasePayload = {
-          file: termBaseFileId,
-          name: formData.termBase.file?.name || "term-base",
-          src_header: formData.termBase.sourceHeader,
-          trg_header: formData.termBase.targetHeader,
-          fuzzy_score: formData.termBase.fuzzyScore,
-          minimum_fuzzy_length: formData.termBase.minimumFuzzyLength,
-        }
-        console.log('Termbase payload being sent:', termBasePayload)
+      } else if (termBaseId) {
+        // Use the term_base_id we got from the save glossary API
+        const termBasePayload = { term_base_id: termBaseId }
+        console.log('Using term_base_id from save glossary API:', termBasePayload)
         await updateJobTermBaseConfig(jobId, termBasePayload)
       }
 

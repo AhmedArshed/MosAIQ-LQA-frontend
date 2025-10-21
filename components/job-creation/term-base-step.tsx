@@ -1,6 +1,6 @@
 "use client"
 import { useState, useEffect } from "react"
-import { uploadTermBase, TermBaseUploadPayload, getTermBases, TermBase, updateTermBaseTerms } from "@/services/jobService"
+import { uploadTermBase, TermBaseUploadPayload, getTermBases, TermBase, updateTermBase } from "@/services/jobService"
 import { useToast } from "@/hooks/use-toast"
 import {
   TermBaseConfig,
@@ -195,8 +195,8 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
         file,
         client_id: typeof project.client === 'object' ? project.client.id : project.client,
         source_language_id: sourceLanguage.id,
-        target_language_id: targetLanguage.id,
-        custom_name: data.customName
+        target_language_id: targetLanguage.id
+        // custom_name will be set later when user saves the template
       }
       
       const uploadRes = await uploadTermBase(uploadPayload)
@@ -370,12 +370,13 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
     try {
       const payload = {
         term_base_id: Number(data.uploadedFileId),
+        name: templateName, // ✅ Use only the name from glossary input field
         src_header: data.sourceHeader,
         trg_header: data.targetHeader,
         is_saved: true
       }
       
-      await updateTermBaseTerms(payload)
+      await updateTermBase(payload)
       
       setTemplateSaveSuccess(true)
       setSavedTemplates([{ 

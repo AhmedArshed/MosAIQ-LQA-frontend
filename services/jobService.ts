@@ -385,12 +385,25 @@ export async function getTermBases(params: TermBaseListParams): Promise<TermBase
 
 export type TermBaseUpdateTermsPayload = {
   term_base_id: number
+  name?: string
   src_header: string
   trg_header: string
   is_saved: boolean
 }
 
 export async function updateTermBaseTerms(payload: TermBaseUpdateTermsPayload): Promise<any> {
+  return apiRequest('/term-base/update-terms/', 'PUT', payload)
+}
+
+export type TermBaseUpdatePayload = {
+  term_base_id: number
+  name?: string
+  src_header?: string
+  trg_header?: string
+  is_saved?: boolean
+}
+
+export async function updateTermBase(payload: TermBaseUpdatePayload): Promise<any> {
   return apiRequest('/term-base/update-terms/', 'PUT', payload)
 }
 
