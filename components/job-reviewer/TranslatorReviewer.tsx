@@ -753,7 +753,7 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
                         setHasChanges(true)
                       }}
                       onTrackChangesToggle={() => setTrackChanges(!trackChanges)}
-                      showTrackChanges={false} // Hide track changes for translator
+                      showTrackChanges={true}
                     />
                     
                     {/* Always visible comment textbox */}
