@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -120,7 +120,10 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
     return transformed
   }
 
-  const currentSegment = translatorResults.length > 0 ? transformToSegment(translatorResults[currentSegmentIndex]) : null
+  const rawSegment = translatorResults.length > 0 ? translatorResults[currentSegmentIndex] : undefined
+  const currentSegment = useMemo(() => {
+    return rawSegment ? transformToSegment(rawSegment) : null
+  }, [rawSegment])
   
   // Debug logging
   console.log('TranslatorReviewer Debug:', {
@@ -148,7 +151,27 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
       console.log('Translator results response:', response)
       if (response.success && response.data.results) {
         console.log('Setting translator results:', response.data.results)
-        setTranslatorResults(response.data.results)
+        const results = response.data.results
+        setTranslatorResults(results)
+
+        // Initialize submitted/accepted/rejected state from API actions so Undo is visible on reopen
+        const newSubmitted = new Set<string>()
+        const newAccepted = new Set<number>()
+        const newRejected = new Set<number>()
+        for (const r of results) {
+          const action = String((r as any)?.action || '').toLowerCase()
+          const segmentOrder = (r as any)?.segment_order
+          const segmentId = (segmentOrder?.toString?.() || (r as any)?.id?.toString?.() || '') as string
+          if (!segmentId) continue
+          if (action && action !== 'pending') {
+            newSubmitted.add(segmentId)
+            if (action === 'accept') newAccepted.add(Number(segmentOrder))
+            if (action === 'reject') newRejected.add(Number(segmentOrder))
+          }
+        }
+        if (newSubmitted.size > 0) setSubmittedSegments(newSubmitted)
+        if (newAccepted.size > 0) setAcceptedSegments(newAccepted)
+        if (newRejected.size > 0) setRejectedSegments(newRejected)
       } else {
         console.log('No translator results found or API failed')
       }
@@ -336,26 +359,22 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
 
   useEffect(() => {
     if (currentSegment) {
-      // Use transformed segment data
       setEditedTarget(currentSegment.editedTarget)
       setEditedRationale(currentSegment.rationale)
-      
+
       const segmentId = currentSegment.segmentId
-      
-      // If segment has submitted action, use comment from API (readonly)
+
       if (submittedSegments.has(segmentId)) {
-        // Use comment from API data if available
         const apiComment = currentSegment.comment || ""
         setComment(apiComment)
       } else {
-        // For non-submitted segments, use saved comment or empty
         setComment(segmentComments[segmentId] || "")
       }
-      
+
       setErrors([...currentSegment.errors])
       setTrackChanges(true)
     }
-  }, [currentSegmentIndex, submittedSegments])
+  }, [rawSegment, currentSegmentIndex, submittedSegments])
 
   // Fetch TB matches only when segment index changes (user navigation)
   useEffect(() => {
@@ -757,18 +776,8 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
                           }`}
                         />
                         {submittedSegments.has(currentSegment?.segmentId || '') && (
-                          <div className="mt-2 flex items-center gap-2">
-                            <div className="text-xs text-gray-500 italic">
-                              This comment was submitted with your action. Click "Undo" to edit it again.
-                            </div>
-                            <Button
-                              variant="outline"
-                              onClick={handleUndo}
-                              size="sm"
-                              className="text-orange-600 border-orange-300 hover:bg-orange-50"
-                            >
-                              Undo
-                            </Button>
+                          <div className="mt-2 text-xs text-gray-500 italic">
+                            This comment was submitted with your action. Click "Undo" to edit it again.
                           </div>
                         )}
                       </CardContent>

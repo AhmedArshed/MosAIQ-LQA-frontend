@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ChevronLeft, ChevronRight, ArrowLeft, CheckCircle } from 'lucide-react'
 import { Segment } from '../types'
 
@@ -54,25 +55,35 @@ export function Header({
           
           <div className="flex items-center gap-2">
             {onSubmitStage && (
-              <Button
-                onClick={onSubmitStage}
-                disabled={isSubmitting || isSubmitDisabled}
-                size="sm"
-                className="bg-white text-green-700 hover:bg-white/90"
-                title={isSubmitDisabled ? "Cannot submit: Some segments are still pending" : ""}
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-green-700 border-t-transparent rounded-full animate-spin mr-2" />
-                    Submitting...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                    Submit Stage
-                  </>
-                )}
-              </Button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      onClick={onSubmitStage}
+                      disabled={isSubmitting || isSubmitDisabled}
+                      size="sm"
+                      className="bg-white text-green-700 hover:bg-white/90"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-green-700 border-t-transparent rounded-full animate-spin mr-2" />
+                          Submitting...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="h-4 w-4 mr-2" />
+                          Submit Stage
+                        </>
+                      )}
+                    </Button>
+                  </TooltipTrigger>
+                  {isSubmitDisabled && !isSubmitting && (
+                    <TooltipContent side="bottom" className="bg-white text-gray-900 border border-gray-200">
+                      <p>Please submit all segments to enable submission.</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
             )}
             <Button
               variant="ghost"

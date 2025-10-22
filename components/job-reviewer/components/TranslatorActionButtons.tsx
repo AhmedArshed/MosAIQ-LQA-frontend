@@ -167,7 +167,7 @@ export function TranslatorActionButtons({
                 : 'text-red-700 bg-red-50 border-red-200 hover:bg-red-100 hover:border-red-300 hover:text-red-800'
             }`}
           >
-            {isLoading ? (
+            {isLoading && currentAction === 'reject' ? (
               <>
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-red-700"></div>
                 {currentAction === 'reject' ? 'Rejecting...' : 'Processing...'}
@@ -185,7 +185,7 @@ export function TranslatorActionButtons({
             size="lg"
             className="flex items-center gap-3 px-8 py-4 font-semibold transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 hover:border-green-300 hover:text-green-800"
           >
-            {isLoading ? (
+            {isLoading && currentAction === 'accept' ? (
               <>
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-700"></div>
                 {currentAction === 'accept' ? 'Accepting...' : 'Processing...'}
