@@ -9,7 +9,14 @@ import { Toaster } from 'sonner'
 export function StoreProviders({ children }: { children: React.ReactNode }) {
   return (
     <Provider store={store}>
-      <PersistGate loading={<div>Loading...</div>} persistor={persistor}>
+      <PersistGate loading={
+        <div className="flex items-center justify-center h-screen">
+          <div className="flex items-center gap-2">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#00ab7d]"></div>
+            <span className="text-gray-600">Initializing application...</span>
+          </div>
+        </div>
+      } persistor={persistor}>
         {children}
       </PersistGate>
     </Provider>

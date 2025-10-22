@@ -915,7 +915,10 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       <div className="h-screen w-screen bg-gray-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
-          <p className="text-gray-600">Loading reviewer...</p>
+          <div className="flex items-center gap-2">
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#00ab7d]"></div>
+            <span className="text-gray-600">Loading reviewer...</span>
+          </div>
             </div>
                         </div>
     )
@@ -927,7 +930,10 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       <div className="h-screen w-screen bg-gray-50 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
-          <p className="text-gray-600">Loading AI results...</p>
+          <div className="flex items-center gap-2">
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#00ab7d]"></div>
+            <span className="text-gray-600">Loading AI results...</span>
+          </div>
                             </div>
                             </div>
     )
@@ -968,7 +974,14 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
   }
 
   if (!currentSegment) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="flex items-center gap-2">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#00ab7d]"></div>
+          <span className="text-gray-600">Initializing reviewer...</span>
+        </div>
+      </div>
+    )
   }
 
   return (

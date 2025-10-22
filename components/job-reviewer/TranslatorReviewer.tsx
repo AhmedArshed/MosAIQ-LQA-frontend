@@ -590,7 +590,14 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
   }, [currentSegmentIndex, isEditMode, hasChanges])
 
   if (isLoading || !isMounted) {
-    return <div className="flex items-center justify-center h-screen">Loading...</div>
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="flex items-center gap-2">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#00ab7d]"></div>
+          <span className="text-gray-600">Initializing translator...</span>
+        </div>
+      </div>
+    )
   }
 
   if (!currentSegment) {

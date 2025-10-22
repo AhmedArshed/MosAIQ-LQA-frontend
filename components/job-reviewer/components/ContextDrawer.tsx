@@ -138,7 +138,10 @@ export function ContextDrawer({
             <h3 className="text-lg font-semibold text-gray-900">Full Context</h3>
             {isLoading && (
               <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                Loading...
+                <div className="flex items-center gap-2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600"></div>
+                  <span>Loading context data...</span>
+                </div>
               </span>
             )}
           </div>

@@ -250,7 +250,7 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
               disabled={loading || !!error}
             >
               <SelectTrigger className="h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]">
-                <SelectValue placeholder={loading ? "Loading..." : error ? error : "Select source language"} />
+                <SelectValue placeholder={loading ? "Loading languages..." : error ? error : "Select source language"} />
               </SelectTrigger>
               <SelectContent>
                 {sourceLanguages.map((lang) => (
@@ -276,7 +276,7 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
               disabled={loading || !!error}
             >
               <SelectTrigger className="h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]">
-                <SelectValue placeholder={loading ? "Loading..." : error ? error : "Select target language"} />
+                <SelectValue placeholder={loading ? "Loading languages..." : error ? error : "Select target language"} />
               </SelectTrigger>
               <SelectContent>
                 {targetLanguages.map((lang) => (

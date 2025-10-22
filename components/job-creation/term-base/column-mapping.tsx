@@ -97,7 +97,7 @@ export function ColumnMapping({
             disabled={!sourceHeader || !targetHeader || uploading || headers.length === 0}
           >
             <Save className="w-4 h-4 mr-2" />
-            {uploading ? "Uploading..." : headers.length === 0 ? "Loading..." : "Save as Glossary"}
+            {uploading ? "Uploading..." : headers.length === 0 ? "Loading columns..." : "Save as Glossary"}
           </Button>
           {saveError && (
             <div className="bg-red-50 border border-red-400 text-red-700 px-4 py-2 rounded mt-2 text-xs">

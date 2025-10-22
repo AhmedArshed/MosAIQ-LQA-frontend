@@ -1,75 +1,27 @@
 "use client"
 
-import { useState } from "react"
-import { AppSidebar } from "./components/app-sidebar"
+import { useState, useEffect } from "react"
 import { JobHeader } from "./components/job-detail/job-header"
 import { VendorAssignment } from "./components/job-detail/vendor-assignment"
-import { StagePopup } from "./components/stage-popup"
 import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Users, Calendar, FileText, Globe, Target, CheckCircle, Clock, XCircle, Activity, Bot, Eye, Undo2, Download, FileDown, FileSpreadsheet, AlertTriangle, Info } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import {
-  Activity,
-  Bot,
-  Users,
-  Eye,
-  Calendar,
-  FileText,
-  Globe,
-  Target,
-  AlertTriangle,
-  Info,
-  CheckCircle,
-  Clock,
-  XCircle,
-  Bell,
-  FileDown,
-  FileSpreadsheet,
-  Undo2,
-} from "lucide-react"
-import { Download } from "lucide-react"
-import { useEffect } from "react"
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { StagePopup } from "./components/stage-popup"
 import { getJobFileDetails, getJobsCurrentStatus, downloadJobFile, getProcessingStatistics, downloadScorecard, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage, getJobAssignment, updateJobAssignment, getJobProjectInfo, undoJobStage } from '@/services/jobService'
 import { getUsers } from '@/services/userService'
 import { useAppSelector } from '@/store/hooks'
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { toast } from "sonner"
 import { SubmitStageConfirmationModal } from "./components/job-reviewer/components/SubmitStageConfirmationModal"
+import { UndoConfirmationModal } from "./components/job-detail/UndoConfirmationModal"
+import { ReassignDialog } from "./components/job-detail/ReassignDialog"
+import { ErrorBreakdownDialog } from "./components/job-detail/ErrorBreakdownDialog"
+import { StageDetails } from "./components/job-detail/StageDetails"
+import { WorkflowProgress } from "./components/job-detail/WorkflowProgress"
 
-// Custom Status Icons
-const PendingIcon = () => (
-  <div className="w-4 h-4 bg-gray-200 rounded-full flex items-center justify-center">
-    <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-  </div>
-)
-
-const InProgressIcon = () => (
-  <div className="w-4 h-4 bg-blue-100 rounded-full flex items-center justify-center">
-    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-  </div>
-)
-
-const CompletedIcon = () => (
-  <div className="w-4 h-4 bg-green-100 rounded-full flex items-center justify-center">
-    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-  </div>
-)
-
-const StatusIcon = ({ status }: { status: string }) => {
-  const normalizedStatus = status.toLowerCase().replace(/_/g, '-')
-  
-  switch (normalizedStatus) {
-    case 'completed':
-      return <CompletedIcon />
-    case 'in-progress':
-      return <InProgressIcon />
-    default:
-      return <PendingIcon />
-  }
-}
 
 interface JobDetailPageProps {
   job: {
@@ -109,6 +61,34 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const [submitModalOpen, setSubmitModalOpen] = useState(false)
   const [stageToSubmit, setStageToSubmit] = useState<any>(null)
   const [isSubmittingStage, setIsSubmittingStage] = useState(false)
+  
+  // Undo stage loading state
+  const [isUndoingStage, setIsUndoingStage] = useState(false)
+
+  // Function to refresh job status without page reload
+  const refreshJobStatus = async () => {
+    try {
+      const res = await getJobsCurrentStatus([Number(job.id)])
+      if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+        const jobInfo = res.data[0]
+        const statusMap: Record<string, string> = {}
+        jobInfo.stages.forEach((s: any) => {
+          const key = (s.name || s.stage_name || '').toString().toLowerCase()
+          const normalized = (s.status || '').toLowerCase().replace(/_/g, '-')
+          if (key) statusMap[key] = normalized
+        })
+
+        setStagesState(prev => prev.map(s => {
+          const key = s.name.toLowerCase()
+          const status = statusMap[key] || s.status
+          const progress = status === 'completed' ? 100 : status === 'in-progress' ? 50 : 0
+          return { ...s, status, progress }
+        }))
+      }
+    } catch (error) {
+      // Error refreshing job status
+    }
+  }
 
   const jobDetails = {
     ...job,
@@ -124,7 +104,6 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
 
   const totalTasks = 50
 
-  // Sequential workflow data - AI and Reviewer1 complete, Translator needs assignment
   const workflowData = {
     aiProcessing: {
       totalSegments: 1250,
@@ -229,42 +208,25 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   const [stagesState, setStagesState] = useState(stages)
   const overallProgress = stagesState.reduce((acc, stage) => acc + stage.progress, 0) / stagesState.length
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "completed":
-        return <CheckCircle className="w-4 h-4 text-green-600" />
-      case "in-progress":
-        return <Clock className="w-4 h-4 text-blue-600" />
+  const StatusIcon = ({ status }: { status: string }) => {
+    const normalizedStatus = status.toLowerCase().replace(/_/g, '-')
+    
+    switch (normalizedStatus) {
+      case 'completed':
+        return <div className="w-4 h-4 bg-green-100 rounded-full flex items-center justify-center">
+          <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+        </div>
+      case 'in-progress':
+        return <div className="w-4 h-4 bg-blue-100 rounded-full flex items-center justify-center">
+          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+        </div>
       default:
-        return <XCircle className="w-4 h-4 text-gray-400" />
+        return <div className="w-4 h-4 bg-gray-200 rounded-full flex items-center justify-center">
+          <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+        </div>
     }
   }
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "completed":
-        return "bg-gray-100 text-gray-600"
-      case "in-progress":
-        return "bg-blue-100 text-blue-800"
-      default:
-        return "bg-gray-100 text-gray-600"
-    }
-  }
-
-  const getSeverityColor = (severity: string) => {
-    switch (severity) {
-      case "critical":
-        return "bg-red-100 text-red-800"
-      case "major":
-        return "bg-orange-100 text-orange-800"
-      case "minor":
-        return "bg-yellow-100 text-yellow-800"
-      case "suggestion":
-        return "bg-blue-100 text-blue-800"
-      default:
-        return "bg-gray-100 text-gray-600"
-    }
-  }
 
   const handleStageClick = (stage: any) => {
     // Always show stage details when clicked
@@ -316,20 +278,28 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
 
   const handleUndoConfirm = async () => {
     if (stageToUndo) {
+      setIsUndoingStage(true)
       try {
         const response = await undoJobStage(Number(job.id), stageToUndo.name)
         if (response.success) {
           toast.success(response.message || 'Stage submission undone successfully')
           setUndoModalOpen(false)
           setStageToUndo(null)
-          // Refresh the job data to show updated status
-          window.location.reload()
+          // Update the stage status locally and refresh from server
+          setStagesState(prev => prev.map(stage => 
+            stage.name === stageToUndo.name 
+              ? { ...stage, status: 'pending', progress: 0 }
+              : stage
+          ))
+          // Refresh job status from server to ensure accuracy
+          setTimeout(() => refreshJobStatus(), 1000)
         } else {
           toast.error(response.message || 'Failed to undo stage submission')
         }
       } catch (error) {
-        console.error('Undo error:', error)
         toast.error('Failed to undo stage submission')
+      } finally {
+        setIsUndoingStage(false)
       }
     }
   }
@@ -362,13 +332,18 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
           toast.success(`${stageToSubmit.name} stage submitted successfully`)
           setSubmitModalOpen(false)
           setStageToSubmit(null)
-          // Refresh the job data to show updated status
-          window.location.reload()
+          // Update the stage status locally and refresh from server
+          setStagesState(prev => prev.map(stage => 
+            stage.name === stageToSubmit.name 
+              ? { ...stage, status: 'completed', progress: 100 }
+              : stage
+          ))
+          // Refresh job status from server to ensure accuracy
+          setTimeout(() => refreshJobStatus(), 1000)
         } else {
           toast.error(response.message || 'Failed to submit stage')
         }
       } catch (error) {
-        console.error('Submit error:', error)
         toast.error('Failed to submit stage')
       } finally {
         setIsSubmittingStage(false)
@@ -1379,9 +1354,17 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
             </Button>
             <Button
               onClick={handleUndoConfirm}
-              className="px-4 bg-orange-600 hover:bg-orange-700 text-white"
+              disabled={isUndoingStage}
+              className="px-4 bg-orange-600 hover:bg-orange-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Undo
+              {isUndoingStage ? (
+                <div className="flex items-center gap-2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <span>Undoing...</span>
+                </div>
+              ) : (
+                'Undo'
+              )}
             </Button>
           </div>
         </DialogContent>

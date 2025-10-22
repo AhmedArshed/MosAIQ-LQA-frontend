@@ -42,7 +42,10 @@ export function ClientDate({ date, format = 'short', className }: ClientDateProp
     // Return a placeholder that matches the expected format during SSR
     return (
       <span className={className} suppressHydrationWarning>
-        Loading...
+        <div className="flex items-center gap-1">
+          <div className="animate-spin rounded-full h-3 w-3 border-b border-gray-400"></div>
+          <span>Loading date...</span>
+        </div>
       </span>
     )
   }
