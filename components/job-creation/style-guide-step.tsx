@@ -615,7 +615,7 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
               className="mt-1 min-h-[120px] rounded-md resize-none"
             />
             <p className="text-xs text-gray-500 mt-1">
-              Provide detailed instructions about tone, style, terminology, and formatting requirements. Maximum 30,000 characters.
+              Provide detailed instructions about tone, style, terminology, and formatting requirements. Maximum 20,000 characters.
             </p>
           </div>
 
@@ -654,7 +654,7 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
                       </Button>
                       <Button
                         onClick={handleSaveTemplate}
-                        disabled={!templateName.trim() || data.styleGuidePrompt.length > 30000}
+                        disabled={!templateName.trim() || data.styleGuidePrompt.length > 20000}
                         className="bg-[#35b083] hover:bg-[#2d9970] h-8 rounded-md"
                       >
                         Save Style Guide
@@ -665,15 +665,15 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
               </Dialog>
 
               <div className={`text-xs flex items-center ${
-                data.styleGuidePrompt.length > 30000 
+                data.styleGuidePrompt.length > 20000 
                   ? 'text-red-500' 
-                  : data.styleGuidePrompt.length > 25000 
+                  : data.styleGuidePrompt.length > 15000 
                     ? 'text-yellow-600' 
                     : 'text-gray-500'
               }`}>
                 {data.styleGuidePrompt.length} characters
-                {data.styleGuidePrompt.length > 30000 && ' (Limit exceeded)'}
-                {data.styleGuidePrompt.length > 25000 && data.styleGuidePrompt.length <= 30000 && ' (Approaching limit)'}
+                {data.styleGuidePrompt.length > 20000 && ' (Limit exceeded)'}
+                {data.styleGuidePrompt.length > 15000 && data.styleGuidePrompt.length <= 20000 && ' (Approaching limit)'}
               </div>
             </div>
           )}

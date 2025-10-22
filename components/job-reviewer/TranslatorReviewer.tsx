@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -756,8 +757,18 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
                           }`}
                         />
                         {submittedSegments.has(currentSegment?.segmentId || '') && (
-                          <div className="mt-2 text-xs text-gray-500 italic">
-                            This comment was submitted with your action. Click "Undo" to edit it again.
+                          <div className="mt-2 flex items-center gap-2">
+                            <div className="text-xs text-gray-500 italic">
+                              This comment was submitted with your action. Click "Undo" to edit it again.
+                            </div>
+                            <Button
+                              variant="outline"
+                              onClick={handleUndo}
+                              size="sm"
+                              className="text-orange-600 border-orange-300 hover:bg-orange-50"
+                            >
+                              Undo
+                            </Button>
                           </div>
                         )}
                       </CardContent>
