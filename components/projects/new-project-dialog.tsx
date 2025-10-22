@@ -167,7 +167,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                   onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder="Enter project name"
                   required
-                  className="h-7 text-xs border-[#00ab7d]/30 focus:border-[#00ab7d]"
+                  className="h-9 text-sm rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d]"
                 />
               </div>
               <div className="space-y-2">
@@ -179,7 +179,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, client: value }))}
                   required
                 >
-                  <SelectTrigger className="border-[#00ab7d]/30 focus:border-[#00ab7d] h-7 text-xs">
+                  <SelectTrigger className="border-[#00ab7d]/30 focus:border-[#00ab7d] h-9 text-sm rounded-md">
                     <SelectValue placeholder="Select client" />
                   </SelectTrigger>
                   <SelectContent>
@@ -208,7 +208,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, sourceLanguage: value }))}
                   required
                 >
-                  <SelectTrigger className="border-[#00ab7d]/30 focus:border-[#00ab7d]">
+                  <SelectTrigger className="border-[#00ab7d]/30 focus:border-[#00ab7d] h-9 text-sm rounded-md">
                     <SelectValue placeholder="Select source language" />
                   </SelectTrigger>
                   <SelectContent>
@@ -230,7 +230,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                 <Label htmlFor="target-languages" className="text-sm font-medium text-gray-700">Target Languages *</Label>
                 <MultiSelect
                   id="target-languages"
-                  className="min-w-0 w-full min-h-[36px] h-auto text-xs border-[#00ab7d]/30 focus:border-[#00ab7d]"
+                  className="min-w-0 w-full min-h-[36px] h-auto text-sm rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d]"
                   options={languages.map((lang) => ({
                     value: lang.id.toString(),
                     label: (

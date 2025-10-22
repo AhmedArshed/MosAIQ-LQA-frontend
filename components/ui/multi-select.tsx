@@ -56,8 +56,7 @@ export function MultiSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn("w-full justify-between items-start min-h-[44px] h-auto px-3 py-2", className)}
-          style={{ width: "var(--radix-popover-trigger-width)" }}
+          className={cn("w-full justify-between h-9 text-sm rounded-md px-3", className)}
         >
           <div className="flex flex-wrap gap-1 flex-1 max-h-32 overflow-y-auto pr-2">
             {selectedOptions.length > 0 ? (
