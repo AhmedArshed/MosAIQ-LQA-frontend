@@ -308,24 +308,11 @@ export function DataTable<TData, TValue>({
                     >
                       <div className="flex items-center justify-between">
                         {header.isPlaceholder ? null : (
-                          <div
-                            className={
-                              header.column.getCanSort()
-                                ? 'cursor-pointer select-none flex items-center gap-1 group'
-                                : ''
-                            }
-                            onClick={header.column.getToggleSortingHandler()}
-                          >
+                          <div>
                             {flexRender(
                               header.column.columnDef.header,
                               header.getContext()
                             )}
-                            <span className="text-gray-400 group-hover:text-gray-600">
-                              {{
-                                asc: ' ▲',
-                                desc: ' ▼',
-                              }[header.column.getIsSorted() as string] ?? ''}
-                            </span>
                           </div>
                         )}
                         {header.id === headerGroup.headers[headerGroup.headers.length - 1].id && (

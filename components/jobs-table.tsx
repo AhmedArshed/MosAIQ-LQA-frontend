@@ -573,14 +573,8 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         )}
                         <th className="px-4 py-2 text-left text-xs font-medium text-gray-900 tracking-wider">
                           <div className="flex items-center justify-between">
-                            <div
-                              className="cursor-pointer select-none flex items-center gap-1"
-                              onClick={() => handleOrderClick('name')}
-                            >
+                            <div>
                               Job Name
-                              {currentOrderBy === 'name' && (
-                                <span className="ml-1">▲</span>
-                              )}
                             </div>
                           </div>
                         </th>
