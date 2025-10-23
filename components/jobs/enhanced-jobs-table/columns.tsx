@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/progress-bar'
 import { StagePipeline } from '@/components/stage-pipeline'
 import { ActionButtons } from './action-buttons'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
  
 
 interface StageData {
@@ -37,12 +38,23 @@ export const jobColumns: ColumnDef<Job>[] = [
     cell: ({ row }) => {
       const job = row.original
       return (
-        <Link
-          href={`/jobs/${job.id}`}
-          className="text-[#35b083] text-sm hover:underline text-left"
-        >
-          {job.name}
-        </Link>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                href={`/jobs/${job.id}`}
+                className="text-[#35b083] text-sm hover:underline text-left truncate block max-w-[200px]"
+              >
+                {job.name}
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="top" align="start" className="max-w-[300px] z-50">
+              <div className="text-xs">
+                <div className="font-medium break-words">{job.name}</div>
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       )
     },
     filterFn: 'includesString',

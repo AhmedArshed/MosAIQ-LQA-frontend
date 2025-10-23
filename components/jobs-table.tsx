@@ -795,9 +795,20 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
                         </td>
                       )}
                       <td className="px-3 py-2">
-                        <Link href={`/jobs/${job.id}`} className="text-[#00ab7d] text-sm hover:underline text-left">
-                          {job.name}
-                        </Link>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Link href={`/jobs/${job.id}`} className="text-[#00ab7d] text-sm hover:underline text-left truncate block max-w-[200px]">
+                                {job.name}
+                              </Link>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" align="start" className="max-w-[300px] z-50">
+                              <div className="text-xs">
+                                <div className="font-medium break-words">{job.name}</div>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
                       </td>
                       
                       <td className="px-3 py-2">

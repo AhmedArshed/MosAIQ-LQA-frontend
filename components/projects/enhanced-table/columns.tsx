@@ -106,7 +106,7 @@ export const columns: ColumnDef<Project>[] = [
           href={`/clients/${project.client?.id || 'unknown'}`}
           className="text-[#35b083] text-sm hover:underline cursor-pointer"
         >
-          {project.client?.name || 'Unknown Client'}
+          {project.client_name}
         </Link>
       )
     },
