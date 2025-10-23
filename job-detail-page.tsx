@@ -868,7 +868,27 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                   const url = window.URL.createObjectURL(blob)
                                   const a = document.createElement('a')
                                   a.href = url
-                                  a.download = `${job.name || 'job'}_${type}.zip`
+                                  // Use appropriate file extension based on content type
+                                  const contentType = blob.type
+                                  let extension = '.txt' // default
+                                  if (contentType.includes('xlsx') || contentType.includes('excel')) {
+                                    extension = '.xlsx'
+                                  } else if (contentType.includes('xls')) {
+                                    extension = '.xls'
+                                  } else if (contentType.includes('csv')) {
+                                    extension = '.csv'
+                                  } else if (contentType.includes('json')) {
+                                    extension = '.json'
+                                  } else if (contentType.includes('xml')) {
+                                    extension = '.xml'
+                                  } else if (contentType.includes('pdf')) {
+                                    extension = '.pdf'
+                                  } else if (contentType.includes('docx')) {
+                                    extension = '.docx'
+                                  } else if (contentType.includes('doc')) {
+                                    extension = '.doc'
+                                  }
+                                  a.download = `${job.name || 'job'}_${type}${extension}`
                                   document.body.appendChild(a)
                                   a.click()
                                   a.remove()

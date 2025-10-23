@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {  } from "lucide-react"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Check, ChevronsUpDown } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { MultiSelect } from "@/components/ui/multi-select" // Adjust the import path as necessary
 import { getLanguages, Language } from '@/services/langService'
 // import { createProject } from '@/services/projectService' // Adjust the import path as necessary
@@ -27,6 +30,8 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
 
   const [languages, setLanguages] = useState<Language[]>([])
   const [clients, setClients] = useState<Client[]>([])
+  const [sourceLanguageOpen, setSourceLanguageOpen] = useState(false)
+  const [targetLanguageOpen, setTargetLanguageOpen] = useState(false)
 
   // Fetch languages when the dialog opens
     const fetchLanguages = async () => {
@@ -203,27 +208,54 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                 <Label htmlFor="source-language" className="text-sm font-medium text-gray-700">
                   Source Language *
                 </Label>
-                <Select
-                  value={formData.sourceLanguage}
-                  onValueChange={(value) => setFormData((prev) => ({ ...prev, sourceLanguage: value }))}
-                  required
-                >
-                  <SelectTrigger className="border-[#00ab7d]/30 focus:border-[#00ab7d] h-9 text-sm rounded-md">
-                    <SelectValue placeholder="Select source language" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {languages.map((option) => (
-                      <SelectItem key={option.id} value={option.id.toString()}>
-                        <div className="flex items-center gap-2">
-                          <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full font-mono">
-                            {option.code.toUpperCase()}
-                          </span>
-                          {option.name}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover open={sourceLanguageOpen} onOpenChange={setSourceLanguageOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={sourceLanguageOpen}
+                      className="w-full justify-between h-9 text-sm rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d]"
+                    >
+                      {formData.sourceLanguage
+                        ? languages.find((lang) => lang.id.toString() === formData.sourceLanguage)?.name || "Select source language"
+                        : "Select source language"}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                    <Command>
+                      <CommandInput placeholder="Search source language..." className="h-9" />
+                      <CommandList className="max-h-[300px] overflow-y-auto">
+                        <CommandEmpty>No language found.</CommandEmpty>
+                        <CommandGroup>
+                          {languages.map((lang) => (
+                            <CommandItem
+                              key={lang.id}
+                              value={lang.name}
+                              onSelect={() => {
+                                setFormData((prev) => ({ ...prev, sourceLanguage: lang.id.toString() }))
+                                setSourceLanguageOpen(false)
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.sourceLanguage === lang.id.toString() ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              <div className="flex items-center gap-2">
+                                <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full font-mono">
+                                  {lang.code.toUpperCase()}
+                                </span>
+                                {lang.name}
+                              </div>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <div className="space-y-2">
