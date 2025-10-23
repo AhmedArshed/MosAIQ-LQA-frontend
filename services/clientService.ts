@@ -91,8 +91,9 @@ export type UpdateClientUserPayload = Partial<{
 }>
 
 // Get all clients
-export async function getClients(): Promise<ClientResponse> {
-  return apiRequest('/clients/list/', 'GET')
+export async function getClients(searchQuery?: string): Promise<ClientResponse> {
+  const url = searchQuery ? `/clients/list/?search=${encodeURIComponent(searchQuery)}` : '/clients/list/'
+  return apiRequest(url, 'GET')
 }
 
 // Get client statistics

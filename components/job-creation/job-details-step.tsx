@@ -10,7 +10,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MultiSelect } from "@/components/ui/multi-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Upload, FileText, X, ChevronDown } from "lucide-react";
 import { getLanguages } from "@/services/langService";
@@ -306,26 +305,57 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
 
           <div className="space-y-2">
             <Label htmlFor="targetLanguage" className="text-sm font-medium text-gray-700">
-              Target Languages *
+              Target Language *
             </Label>
-            <MultiSelect
-              id="target-languages"
-              className="min-w-0 w-full min-h-[40px] h-auto text-sm rounded-lg border-gray-300 focus:border-[#35b083]"
-              options={targetLanguages.map((lang) => ({
-                value: lang.id.toString(),
-                label: (
-                  <div className="flex items-center gap-2">
-                    <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full font-mono">
-                      {lang.code.toUpperCase()}
-                    </span>
-                    {lang.name}
-                  </div>
-                ),
-              }))}
-              value={Array.isArray(data.targetLanguage) ? data.targetLanguage : data.targetLanguage ? [data.targetLanguage.toString()] : []}
-              onChange={(selected) => onChange({ ...data, targetLanguage: selected })}
-              placeholder={loading ? "Loading languages..." : error ? error : "Select target languages"}
-            />
+            <Popover open={targetLanguageOpen} onOpenChange={setTargetLanguageOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={targetLanguageOpen}
+                  disabled={loading || !!error}
+                  className="w-full justify-between h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]"
+                >
+                  {data.targetLanguage
+                    ? targetLanguages.find((lang) => String(lang.id) === String(data.targetLanguage))?.name || "Select target language"
+                    : loading ? "Loading languages..." : error ? error : "Select target language"}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                <Command>
+                  <CommandInput placeholder="Search target language..." className="h-9" />
+                  <CommandList className="max-h-[300px] overflow-y-auto">
+                    <CommandEmpty>No target language found.</CommandEmpty>
+                    <CommandGroup>
+                      {targetLanguages.map((lang) => (
+                        <CommandItem
+                          key={lang.id}
+                          value={lang.name}
+                          onSelect={() => {
+                            onChange({ ...data, targetLanguage: lang.id })
+                            setTargetLanguageOpen(false)
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              String(data.targetLanguage) === String(lang.id) ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          <div className="flex items-center gap-2">
+                            <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full font-mono">
+                              {lang.code.toUpperCase()}
+                            </span>
+                            {lang.name}
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 

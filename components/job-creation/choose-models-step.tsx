@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import { Bot, Settings } from "lucide-react"
+import { Bot } from "lucide-react"
 import { useEffect, useState } from "react"
 import { getAiProviders, getAiModels, createAiJob, JobAgentConfigPayload } from "@/services/jobService"
 
@@ -345,37 +345,6 @@ export function ChooseModelsStep({ data, onChange, jobId }: ChooseModelsStepProp
             </CardContent>
           </Card>
 
-          {/* Overall Configuration Summary */}
-          {data.agent1.provider && data.agent1.model && data.agent2.provider && data.agent2.model && (
-            <Card className="rounded-lg bg-green-50 border-green-200">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2 text-green-800">
-                  <Settings className="w-4 h-4" />
-                  Configuration Summary
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <div className="font-medium text-green-800 mb-2">Agent 1 (Initial LQA)</div>
-                    <div className="space-y-1 text-green-700">
-                      <div>
-                        {getProviderName(data.agent1.provider)} - {getModelName(data.agent1.provider, data.agent1.model)}
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-medium text-green-800 mb-2">Agent 2 (Reviewer)</div>
-                    <div className="space-y-1 text-green-700">
-                      <div>
-                        {getProviderName(data.agent2.provider)} - {getModelName(data.agent2.provider, data.agent2.model)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
         </>
       )}
 

@@ -147,25 +147,19 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
   const handleFileSelect = async (file: File) => {
     console.log('handleFileSelect called with file:', file.name, file.size);
     
-    // Immediately set the file so UI shows it
-    onChange({
-      ...data,
-      file,
-      headers: [],
-      sourceHeader: "",
-      targetHeader: "",
-    })
-    
     setUploading(true)
     setUploadError(null)
     setUploadProgress(0)
+    console.log('Termbase upload started, progress:', 0)
 
     try {
       // Simulate upload progress
       const progressInterval = setInterval(() => {
         setUploadProgress(prev => {
-          if (prev >= 90) return 90;
-          return prev + 10;
+          const newProgress = prev + 10;
+          console.log('Termbase upload progress:', newProgress);
+          if (newProgress >= 90) return 90;
+          return newProgress;
         });
       }, 200);
 
@@ -205,6 +199,7 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       
       clearInterval(progressInterval);
       setUploadProgress(100);
+      console.log('Termbase upload completed, progress:', 100);
       
       // Try different possible response structures for the file ID
       const uploadedFileId = uploadRes?.data?.id || 
@@ -386,20 +381,21 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
         description: templateDescription, 
         createdAt: new Date().toISOString().split("T")[0] 
       }, ...savedTemplates])
-      setTemplateName("")
-      setTemplateDescription("")
-      setShowSaveDialog(false)
       
       toast({
         title: "Success",
-        description: "Template saved successfully!",
+        description: "Glossary saved successfully!",
       })
+      
+      setTemplateName("")
+      setTemplateDescription("")
+      setShowSaveDialog(false)
     } catch (err) {
       console.error('Failed to save template:', err)
       setTemplateSaveError("Failed to save template. Please try again.")
       toast({
         title: "Error",
-        description: "Failed to save template. Please try again.",
+        description: "Failed to save glossary. Please try again.",
         variant: "destructive"
       })
     } finally {
@@ -420,8 +416,17 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       }
       // No API call here - will be handled in final submission
       setSaveSuccess(true)
+      toast({
+        title: "Success",
+        description: "Glossary configuration saved successfully!"
+      })
     } catch (err) {
       setSaveError("Failed to save term base config. Please try again.")
+      toast({
+        title: "Error",
+        description: "Failed to save glossary configuration. Please try again.",
+        variant: "destructive"
+      })
     } finally {
       setSaving(false)
     }

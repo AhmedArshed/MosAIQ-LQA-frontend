@@ -69,6 +69,7 @@ interface FileUploadStepProps {
 export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
   const [dragActive, setDragActive] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -106,8 +107,20 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
   const handleFileSelect = async (file: File) => {
     setUploading(true)
     setUploadError(null)
+    setUploadProgress(0)
 
     try {
+      // Simulate upload progress
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => {
+          if (prev >= 90) {
+            clearInterval(progressInterval);
+            return 90;
+          }
+          return prev + 10;
+        });
+      }, 200);
+
       // Read headers for column mapping
       let headers: string[] = []
       if (/\.(csv|tsv|xlsx)$/i.test(file.name)) {
@@ -122,6 +135,9 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
       if (!uploadedFileId) {
         throw new Error("Failed to get uploaded file ID")
       }
+
+      clearInterval(progressInterval);
+      setUploadProgress(100);
 
       // Update form data with uploaded file info
       onChange({
@@ -138,6 +154,7 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
     } catch (err) {
       console.error('File upload error:', err)
       setUploadError("Failed to upload file. Please try again.")
+      setUploadProgress(0);
     } finally {
       setUploading(false)
     }
@@ -204,7 +221,20 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
               </label>
             </p>
             <p className="text-xs text-gray-500">Supported formats: {acceptedFormats.join(", ")}</p>
-            {uploading && <div className="text-xs text-gray-500 mt-2">Uploading...</div>}
+            {uploading && (
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-gray-600">Uploading...</span>
+                  <span className="text-[#35b083] font-medium">{uploadProgress}%</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-[#35b083] h-2 rounded-full transition-all duration-300 ease-out"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="border rounded-lg p-3">
@@ -214,8 +244,14 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
                 <div>
                   <p className="text-sm font-medium text-gray-900">{data.file.name}</p>
                   <p className="text-xs text-gray-500">{(data.file.size / 1024 / 1024).toFixed(2)} MB</p>
-                  {data.uploadedFileId && (
-                    <p className="text-xs text-green-600">Uploaded (ID: {data.uploadedFileId})</p>
+                  {uploading && (
+                    <div className="flex items-center gap-1 mt-1">
+                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#35b083]"></div>
+                      <p className="text-xs text-blue-600">Uploading...</p>
+                    </div>
+                  )}
+                  {data.uploadedFileId && !uploading && (
+                    <p className="text-xs text-green-600">✓ Uploaded (ID: {data.uploadedFileId})</p>
                   )}
                 </div>
               </div>

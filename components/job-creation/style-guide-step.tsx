@@ -264,8 +264,17 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
     try {
       await updateStyleGuide(data.uploadedStyleGuideId, { is_saved: true })
       setSaveUploadedSuccess(true)
+      toast({
+        title: "Success",
+        description: "Style guide saved successfully!"
+      })
     } catch (err: any) {
       setSaveUploadedError(err?.message || 'Failed to save style guide. Please try again.')
+      toast({
+        title: "Error",
+        description: "Failed to save style guide. Please try again.",
+        variant: "destructive"
+      })
     } finally {
       setSavingUploaded(false)
     }

@@ -100,18 +100,14 @@ export const columns: ColumnDef<Project>[] = [
         })
       }
       
-      // Enhanced fallback logic for client name
-      const clientName = 
-        project.client?.user_info?.display_name || 
-        project.client?.display_name || 
-        project.client?.name || 
-        (project as any)?.client_name ||
-        'Unknown Client'
       
       return (
-        <span className="text-[#35b083] text-sm">
-          {clientName}
-        </span>
+        <Link
+          href={`/clients/${project.client?.id || 'unknown'}`}
+          className="text-[#35b083] text-sm hover:underline cursor-pointer"
+        >
+          {project.client?.name || 'Unknown Client'}
+        </Link>
       )
     },
     filterFn: (row, columnId, filterValue) => {

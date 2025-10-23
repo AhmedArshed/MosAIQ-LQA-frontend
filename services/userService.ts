@@ -28,8 +28,9 @@ export type GlobalUserCreateResponse = {
   date_joined: string
 }
 
-export async function getUsers(): Promise<UserListResponse> {
-  return apiRequest('/users/list/', 'GET')
+export async function getUsers(searchQuery?: string): Promise<UserListResponse> {
+  const url = searchQuery ? `/users/list/?search=${encodeURIComponent(searchQuery)}` : '/users/list/'
+  return apiRequest(url, 'GET')
 }
 
 export async function getUsersByClient(clientId: number): Promise<UserListResponse> {

@@ -160,11 +160,8 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
         const hasExistingTermBase = formData.termBase.selectedTermBase && formData.termBase.selectedTermBase !== ""
         return hasNewFile || hasExistingTermBase
       case 2:
-        // Valid if either a template is selected OR there's a style guide prompt
-        const hasTemplate = !!formData.styleGuide.selectedTemplate
-        const hasPrompt = formData.styleGuide.styleGuidePrompt.trim().length > 0
-        console.log('Style Guide validation:', { hasTemplate, hasPrompt, selectedTemplate: formData.styleGuide.selectedTemplate, promptLength: formData.styleGuide.styleGuidePrompt.trim().length })
-        return hasTemplate || hasPrompt
+        // Style Guide is optional - always allow proceeding
+        return true
       case 3:
         return true // All workflow fields are optional
       case 4:

@@ -4,9 +4,12 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Users } from "lucide-react"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Check, ChevronsUpDown, Users } from "lucide-react"
 import { getUsers } from "@/services/userService"
 import { User } from '@/types/user.types'
+import { cn } from "@/lib/utils"
 
 interface HumansConfigStepProps {
   data: {
@@ -21,25 +24,51 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  
+  // Search states for each user input
+  const [reviewerOpen, setReviewerOpen] = useState(false)
+  const [translatorOpen, setTranslatorOpen] = useState(false)
+  const [arbitratorOpen, setArbitratorOpen] = useState(false)
+  const [reviewerSearch, setReviewerSearch] = useState("")
+  const [translatorSearch, setTranslatorSearch] = useState("")
+  const [arbitratorSearch, setArbitratorSearch] = useState("")
+  const [isSearching, setIsSearching] = useState(false)
+  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null)
+
+  // Fetch users with search
+  const fetchUsers = async (searchQuery = "") => {
+    try {
+      setIsSearching(true)
+      const response = await getUsers(searchQuery)
+      console.log('Users API response:', response)
+      console.log('Users data:', response.data)
+      setUsers(response.data || [])
+    } catch (err) {
+      console.error('Failed to fetch users:', err)
+      setError('Failed to load users. Please try again.')
+    } finally {
+      setIsSearching(false)
+      setLoading(false)
+    }
+  }
+
+  // Search users with debounce
+  const searchUsers = async (searchQuery: string) => {
+    // Clear existing timeout
+    if (searchTimeout) {
+      clearTimeout(searchTimeout)
+    }
+    
+    // Set new timeout
+    const timeout = setTimeout(() => {
+      fetchUsers(searchQuery)
+    }, 300)
+    
+    setSearchTimeout(timeout)
+  }
 
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        setLoading(true)
-        setError(null)
-        const response = await getUsers()
-        console.log('Users API response:', response)
-        console.log('Users data:', response.data)
-        setUsers(response.data || [])
-      } catch (err) {
-        console.error('Failed to fetch users:', err)
-        setError('Failed to load users. Please try again.')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchUsers()
+    fetchUsers("")
   }, [])
 
   // Show all users (no role filtering)
@@ -95,79 +124,173 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
       <div className="space-y-6">
         <div>
           <Label className="text-sm font-medium text-gray-700">Select Reviewer</Label>
-          <Select 
-            value={data.reviewer?.toString() || ""} 
-            onValueChange={(value) => onChange({ ...data, reviewer: value })}
-          >
-            <SelectTrigger className="mt-2 h-10 rounded-md">
-              <SelectValue placeholder="Choose a reviewer" />
-            </SelectTrigger>
-            <SelectContent>
-              {fallbackReviewers.length > 0 ? (
-                fallbackReviewers.map((reviewer) => (
-                  <SelectItem key={reviewer.id} value={reviewer.id.toString()}>
-                    {reviewer.display_name || `${reviewer.first_name} ${reviewer.last_name}`}
-                  </SelectItem>
-                ))
-              ) : (
-                <div className="px-3 py-2 text-sm text-gray-500">
-                  No users available
-                </div>
-              )}
-            </SelectContent>
-          </Select>
-          
+          <Popover open={reviewerOpen} onOpenChange={setReviewerOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                aria-expanded={reviewerOpen}
+                className="mt-2 w-full justify-between h-10 rounded-md"
+              >
+                {data.reviewer
+                  ? users.find((user) => user.id.toString() === data.reviewer?.toString())?.display_name || 
+                    users.find((user) => user.id.toString() === data.reviewer?.toString())?.first_name + " " + 
+                    users.find((user) => user.id.toString() === data.reviewer?.toString())?.last_name
+                  : "Choose a reviewer"}
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+              <Command shouldFilter={false}>
+                <CommandInput
+                  placeholder="Search reviewers..."
+                  value={reviewerSearch}
+                  onValueChange={(value) => {
+                    setReviewerSearch(value)
+                    searchUsers(value)
+                  }}
+                  className="h-9"
+                />
+                <CommandList className="max-h-[300px] overflow-y-auto">
+                  <CommandEmpty>No reviewers found.</CommandEmpty>
+                  <CommandGroup>
+                    {users.map((user) => (
+                      <CommandItem
+                        key={user.id}
+                        value={user.display_name || `${user.first_name} ${user.last_name}`}
+                        onSelect={() => {
+                          onChange({ ...data, reviewer: user.id.toString() })
+                          setReviewerOpen(false)
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            data.reviewer?.toString() === user.id.toString() ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        {user.display_name || `${user.first_name} ${user.last_name}`}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
         </div>
 
         <div>
           <Label className="text-sm font-medium text-gray-700">Select Translator</Label>
-          <Select 
-            value={data.translator?.toString() || ""} 
-            onValueChange={(value) => onChange({ ...data, translator: value })}
-          >
-            <SelectTrigger className="mt-2 h-10 rounded-md">
-              <SelectValue placeholder="Choose a translator" />
-            </SelectTrigger>
-            <SelectContent>
-              {fallbackTranslators.length > 0 ? (
-                fallbackTranslators.map((translator) => (
-                  <SelectItem key={translator.id} value={translator.id.toString()}>
-                    {translator.display_name || `${translator.first_name} ${translator.last_name}`}
-                  </SelectItem>
-                ))
-              ) : (
-                <div className="px-3 py-2 text-sm text-gray-500">
-                  No users available
-                </div>
-              )}
-            </SelectContent>
-          </Select>
-          
+          <Popover open={translatorOpen} onOpenChange={setTranslatorOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                aria-expanded={translatorOpen}
+                className="mt-2 w-full justify-between h-10 rounded-md"
+              >
+                {data.translator
+                  ? users.find((user) => user.id.toString() === data.translator?.toString())?.display_name || 
+                    users.find((user) => user.id.toString() === data.translator?.toString())?.first_name + " " + 
+                    users.find((user) => user.id.toString() === data.translator?.toString())?.last_name
+                  : "Choose a translator"}
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+              <Command shouldFilter={false}>
+                <CommandInput
+                  placeholder="Search translators..."
+                  value={translatorSearch}
+                  onValueChange={(value) => {
+                    setTranslatorSearch(value)
+                    searchUsers(value)
+                  }}
+                  className="h-9"
+                />
+                <CommandList className="max-h-[300px] overflow-y-auto">
+                  <CommandEmpty>No translators found.</CommandEmpty>
+                  <CommandGroup>
+                    {users.map((user) => (
+                      <CommandItem
+                        key={user.id}
+                        value={user.display_name || `${user.first_name} ${user.last_name}`}
+                        onSelect={() => {
+                          onChange({ ...data, translator: user.id.toString() })
+                          setTranslatorOpen(false)
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            data.translator?.toString() === user.id.toString() ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        {user.display_name || `${user.first_name} ${user.last_name}`}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
         </div>
 
         <div>
           <Label className="text-sm font-medium text-gray-700">Select Arbitrator</Label>
-          <Select 
-            value={data.arbitrator?.toString() || ""} 
-            onValueChange={(value) => onChange({ ...data, arbitrator: value })}
-          >
-            <SelectTrigger className="mt-2 h-10 rounded-md">
-              <SelectValue placeholder="Choose an arbitrator" />
-            </SelectTrigger>
-            <SelectContent>
-              {users.length > 0 ? (
-                users.map((arbitrator) => (
-                  <SelectItem key={arbitrator.id} value={arbitrator.id.toString()}>
-                    {arbitrator.display_name || `${arbitrator.first_name} ${arbitrator.last_name}`}
-                  </SelectItem>
-                ))
-              ) : (
-                <div className="px-3 py-2 text-sm text-gray-500">
-                  No users available
-                </div>
-              )}
-            </SelectContent>
-          </Select>
+          <Popover open={arbitratorOpen} onOpenChange={setArbitratorOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                aria-expanded={arbitratorOpen}
+                className="mt-2 w-full justify-between h-10 rounded-md"
+              >
+                {data.arbitrator
+                  ? users.find((user) => user.id.toString() === data.arbitrator?.toString())?.display_name || 
+                    users.find((user) => user.id.toString() === data.arbitrator?.toString())?.first_name + " " + 
+                    users.find((user) => user.id.toString() === data.arbitrator?.toString())?.last_name
+                  : "Choose an arbitrator"}
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+              <Command shouldFilter={false}>
+                <CommandInput
+                  placeholder="Search arbitrators..."
+                  value={arbitratorSearch}
+                  onValueChange={(value) => {
+                    setArbitratorSearch(value)
+                    searchUsers(value)
+                  }}
+                  className="h-9"
+                />
+                <CommandList className="max-h-[300px] overflow-y-auto">
+                  <CommandEmpty>No arbitrators found.</CommandEmpty>
+                  <CommandGroup>
+                    {users.map((user) => (
+                      <CommandItem
+                        key={user.id}
+                        value={user.display_name || `${user.first_name} ${user.last_name}`}
+                        onSelect={() => {
+                          onChange({ ...data, arbitrator: user.id.toString() })
+                          setArbitratorOpen(false)
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            data.arbitrator?.toString() === user.id.toString() ? "opacity-100" : "opacity-0"
+                          )}
+                        />
+                        {user.display_name || `${user.first_name} ${user.last_name}`}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
           {users.length === 0 && (
             <p className="text-xs text-gray-500 mt-1">
               No users available. Please add users in the Users section.

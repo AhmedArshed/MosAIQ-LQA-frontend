@@ -315,6 +315,7 @@ function ProjectDetails() {
                       <span className="material-icons-round text-blue-600 text-sm">business</span>
                     </div>
                     <div>
+                      <div className="text-xs text-gray-500 mb-1">Client</div>
                       <div className="text-lg font-semibold text-gray-900">
                         {project.client?.user_info?.display_name || 
                          (project.client as any)?.display_name || 
@@ -324,7 +325,6 @@ function ProjectDetails() {
                            ? `${project.client.user_info.first_name} ${project.client.user_info.last_name}`
                            : project.client?.user_info?.email || 'Client #' + project.client?.id)}
                       </div>
-                      <div className="text-xs text-gray-500">Client</div>
                     </div>
                   </div>
                 </Card>
@@ -336,12 +336,12 @@ function ProjectDetails() {
                       <span className="material-icons-round text-green-600 text-sm">schedule</span>
                     </div>
                     <div>
+                      <div className="text-xs text-gray-500 mb-1">Created</div>
                       <ClientDate 
                         date={project.created_at} 
                         format="short"
                         className="text-lg font-semibold text-gray-900"
                       />
-                      <div className="text-xs text-gray-500">Created</div>
                     </div>
                   </div>
                 </Card>
@@ -353,7 +353,8 @@ function ProjectDetails() {
                       <span className="material-icons-round text-purple-600 text-sm">translate</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap gap-1 mb-1">
+                      <div className="text-xs text-gray-500 mb-1">Source Languages</div>
+                      <div className="flex flex-wrap gap-1">
                         {project.source_languages?.length > 0 ? (
                           project.source_languages.map((lang: any, index: number) => (
                             <Badge key={`src-${index}`} variant="outline" className="text-xs px-2 py-0.5 bg-blue-50 border-blue-200 text-blue-700">
@@ -364,7 +365,6 @@ function ProjectDetails() {
                           <span className="text-sm text-gray-500">None</span>
                         )}
                       </div>
-                      <div className="text-xs text-gray-500">Source Languages</div>
                     </div>
                   </div>
                 </Card>
@@ -376,7 +376,8 @@ function ProjectDetails() {
                       <span className="material-icons-round text-orange-600 text-sm">language</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap gap-1 mb-1">
+                      <div className="text-xs text-gray-500 mb-1">Target Languages</div>
+                      <div className="flex flex-wrap gap-1">
                         {project.target_languages?.length > 0 ? (
                           project.target_languages.map((lang: any, index: number) => (
                             <Badge key={`tgt-${index}`} variant="outline" className="text-xs px-2 py-0.5 bg-green-50 border-green-200 text-green-700">
@@ -387,7 +388,6 @@ function ProjectDetails() {
                           <span className="text-sm text-gray-500">None</span>
                         )}
                       </div>
-                      <div className="text-xs text-gray-500">Target Languages</div>
                     </div>
                   </div>
                 </Card>

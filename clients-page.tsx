@@ -148,20 +148,20 @@ export function ClientsPage({ onNavigate }: ClientsPageProps) {
           <div className="grid grid-cols-3 gap-3 mb-4">
             <Card className="p-2 rounded-lg">
               <CardContent className="p-0">
+                <div className="text-xs text-gray-600 mb-1">Total Clients</div>
                 <div className="text-lg font-bold text-gray-900">{clients.length}</div>
-                <div className="text-xs text-gray-600">Total Clients</div>
               </CardContent>
             </Card>
             <Card className="p-2 rounded-lg">
               <CardContent className="p-0">
+                <div className="text-xs text-gray-600 mb-1">Active Clients</div>
                 <div className="text-lg font-bold text-gray-900">{activeClients}</div>
-                <div className="text-xs text-gray-600">Active Clients</div>
               </CardContent>
             </Card>
             <Card className="p-2 rounded-lg">
               <CardContent className="p-0">
+                <div className="text-xs text-gray-600 mb-1">Total Projects</div>
                 <div className="text-lg font-bold text-gray-900">{totalProjects}</div>
-                <div className="text-xs text-gray-600">Total Projects</div>
               </CardContent>
             </Card>
           </div>

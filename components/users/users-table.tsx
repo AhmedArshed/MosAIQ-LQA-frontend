@@ -189,15 +189,17 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
   const hasSelectedRows = selectedRows.length > 0
 
   const handleEdit = (user: User) => {
-    setSelectedUser(user)
-    setEditModalOpen(true)
     onEdit(user)
+    // Clear selectedUser immediately to prevent resend modal from opening
+    setSelectedUser(null)
   }
 
   const handleDelete = (user: User) => {
     setSelectedUser(user)
     if (suppressInternalModals) {
       onDelete(user.id)
+      // Clear selectedUser immediately to prevent resend modal from opening
+      setSelectedUser(null)
     } else {
       setDeleteModalOpen(true)
     }
@@ -643,7 +645,10 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
           />
           <ConfirmationModal
             isOpen={deleteModalOpen}
-            onClose={() => setDeleteModalOpen(false)}
+            onClose={() => {
+              setDeleteModalOpen(false)
+              setSelectedUser(null) // Clear selectedUser when closing delete modal
+            }}
             onConfirm={() => {
               if (selectedUser) {
                 onDelete(selectedUser.id)

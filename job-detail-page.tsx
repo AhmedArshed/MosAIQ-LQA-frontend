@@ -78,6 +78,14 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
           if (key) statusMap[key] = normalized
         })
 
+        // Extract current_stage from API response
+        console.log('API Response jobInfo:', jobInfo)
+        console.log('current_stage from API:', jobInfo.current_stage)
+        if (jobInfo.current_stage) {
+          setCurrentStage(jobInfo.current_stage)
+          console.log('Set currentStage to:', jobInfo.current_stage)
+        }
+
         setStagesState(prev => prev.map(s => {
           const key = s.name.toLowerCase()
           const status = statusMap[key] || s.status
@@ -206,6 +214,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
   ]
 
   const [stagesState, setStagesState] = useState(stages)
+  const [currentStage, setCurrentStage] = useState<string>("")
   const overallProgress = stagesState.reduce((acc, stage) => acc + stage.progress, 0) / stagesState.length
 
   const StatusIcon = ({ status }: { status: string }) => {
@@ -259,8 +268,10 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       setActiveAssignmentStage("")
       setSelectedStage(null)
 
-      // Show success message
-      alert(`Email sent to ${assigneeData.name} successfully!`)
+      // Show success toast
+      toast.success(`User assigned successfully!`, {
+        description: `${assigneeData.name} has been assigned to ${activeAssignmentStage}.`
+      })
     }
   }
 
@@ -385,6 +396,14 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
             if (key) statusMap[key] = normalized
           })
 
+          // Extract current_stage from API response
+          console.log('Polling API Response jobInfo:', jobInfo)
+          console.log('Polling current_stage from API:', jobInfo.current_stage)
+          if (jobInfo.current_stage) {
+            setCurrentStage(jobInfo.current_stage)
+            console.log('Polling Set currentStage to:', jobInfo.current_stage)
+          }
+
           setStagesState(prev => prev.map(s => {
             const key = s.name.toLowerCase()
             const status = statusMap[key] || s.status
@@ -482,8 +501,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     <Users className="w-3.5 h-3.5 text-blue-600" />
                   </div>
                   <div>
+                    <div className="text-xs text-gray-500 mb-1">Created By</div>
                     <div className="text-lg font-semibold text-gray-900">{projectBreadcrumb?.created_by || (isMetaLoading ? '...' : '—')}</div>
-                    <div className="text-xs text-gray-500">Created By</div>
                   </div>
                 </div>
               </Card>
@@ -494,10 +513,10 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     <Globe className="w-3.5 h-3.5 text-purple-600" />
                   </div>
                   <div>
+                    <div className="text-xs text-gray-500 mb-1">Language Pair</div>
                     <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
                       {fileDetails ? `${(fileDetails.source_language || '').toUpperCase()} → ${(fileDetails.target_language || '').toUpperCase()}` : (isMetaLoading ? '...' : '—')}
                     </span>
-                    <div className="text-xs text-gray-500 mt-1">Language Pair</div>
                   </div>
                 </div>
               </Card>
@@ -508,8 +527,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     <Target className="w-3.5 h-3.5 text-orange-600" />
                   </div>
                   <div>
+                    <div className="text-xs text-gray-500 mb-1">Segments</div>
                     <div className="text-lg font-semibold text-gray-900">{fileDetails ? fileDetails.total_segments : (isMetaLoading ? '...' : '—')}</div>
-                    <div className="text-xs text-gray-500">Segments</div>
                   </div>
                 </div>
               </Card>
@@ -520,8 +539,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     <FileText className="w-3.5 h-3.5 text-green-600" />
                   </div>
                   <div>
+                    <div className="text-xs text-gray-500 mb-1">Words</div>
                     <div className="text-lg font-semibold text-gray-900">{fileDetails ? fileDetails.total_words : (isMetaLoading ? '...' : '—')}</div>
-                    <div className="text-xs text-gray-500">Words</div>
                   </div>
                 </div>
               </Card>
@@ -532,8 +551,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     <Calendar className="w-3.5 h-3.5 text-red-600" />
                   </div>
                   <div>
+                    <div className="text-xs text-gray-500 mb-1">Created At</div>
                     <div className="text-lg font-semibold text-gray-900">{fileDetails?.created_at ? new Date(fileDetails.created_at).toLocaleDateString() : (isMetaLoading ? '...' : '—')}</div>
-                    <div className="text-xs text-gray-500">Created At</div>
                   </div>
                 </div>
               </Card>
@@ -558,7 +577,14 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                   const isAssigned = assignments[stage.name]
                   const isActiveAssignment = activeAssignmentStage === stage.name
                   const isSelectedStage = selectedStage?.name === stage.name
-                  const isActive = isActiveAssignment || isSelectedStage
+                  const isCurrentStageFromAPI = currentStage === stage.name || 
+                    (currentStage && currentStage.toLowerCase() === stage.name.toLowerCase())
+                  const isActive = isActiveAssignment || isSelectedStage || isCurrentStageFromAPI
+                  
+                  // Debug logging
+                  if (stage.name === 'Reviewer 2' || stage.name === 'Translator' || stage.name === 'Reviewer 1') {
+                    console.log(`Stage: ${stage.name}, currentStage: ${currentStage}, isCurrentStageFromAPI: ${isCurrentStageFromAPI}, isActive: ${isActive}`)
+                  }
 
                   return (
                     <button
@@ -610,7 +636,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                       }}
                       className={`bg-white border border-gray-200 rounded-[12px] p-3 hover:shadow-sm transition-all text-left relative ${
                         isActive 
-                          ? "border-[#00ab7d] bg-[#00ab7d]/5 hover:border-[#00ab7d]" 
+                          ? "border-green-300 bg-green-50/30 hover:border-green-400" 
                           : "hover:border-gray-300"
                       }`}
                     >
@@ -662,7 +688,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           {/* Eye icon - show for current stage and completed stages */}
                           {(() => {
                           // Determine if this is the current stage (in-progress or the active assignment stage)
-                          const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
+                          const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name || currentStage === stage.name
                           const isCompleted = (stage.status || '').toLowerCase() === 'completed'
                           const isSkipped = (stage.status || '').toLowerCase() === 'skipped'
                           
@@ -772,7 +798,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           }
 
                           // Determine if this is the current stage (in-progress or the active assignment stage)
-                          const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name
+                          const isCurrentStage = (stage.status || '').toLowerCase() === 'in-progress' || activeAssignmentStage === stage.name || currentStage === stage.name
                           
                           // For PM/Admin: Enable if previous stage is completed (regardless of current stage status)
                           // For Client: Keep existing logic (disabled for client role)
@@ -1073,7 +1099,18 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                           }}))
                                         }
                                         setReassignExpanded(false)
+                                        toast.success(`User reassigned successfully!`, {
+                                          description: `User has been reassigned to ${reassignRole}.`
+                                        })
+                                      } else {
+                                        toast.error(`Failed to reassign user`, {
+                                          description: "Please try again."
+                                        })
                                       }
+                                    } catch (error) {
+                                      toast.error(`Failed to reassign user`, {
+                                        description: "Please try again."
+                                      })
                                     } finally {}
                                   }}
                                 >Assign</Button>
@@ -1089,16 +1126,16 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                   {selectedStage.name === "AI Processing" && (
                     <div className="grid grid-cols-3 gap-3">
                       <div className="bg-gray-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Total Segments</div>
                         <div className="text-sm font-bold text-gray-900">{isMetaLoading ? <Skeleton className="h-4 w-8 mx-auto" /> : (fileDetails?.total_segments ?? '—')}</div>
-                        <div className="text-xs text-gray-600">Total Segments</div>
                       </div>
                       <div className="bg-orange-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Flagged</div>
                         <div className="text-sm font-bold text-orange-600">{statsData ? (statsData?.flagged_errors ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Flagged</div>
                       </div>
                       <div className="bg-red-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Errors</div>
                         <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.error_statistics?.total_flagged_errors ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Errors</div>
                       </div>
                     </div>
                   )}
@@ -1106,20 +1143,20 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                   {selectedStage.name === "Reviewer 1" && selectedStage.status === 'completed' && (
                     <div className="grid grid-cols-4 gap-3">
                       <div className="bg-gray-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Total Reviewed</div>
                         <div className="text-sm font-bold text-gray-900">{statsData ? ((statsData?.action_distribution?.reject ?? 0) + (statsData?.action_distribution?.accept ?? 0) + (statsData?.action_distribution?.edit ?? 0)) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Total Reviewed</div>
                       </div>
                       <div className="bg-green-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Accepted</div>
                         <div className="text-sm font-bold text-green-600">{statsData ? (statsData?.action_distribution?.accept ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Accepted</div>
                       </div>
                       <div className="bg-red-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Rejected</div>
                         <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.action_distribution?.reject ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Rejected</div>
                       </div>
                       <div className="bg-blue-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Edited</div>
                         <div className="text-sm font-bold text-blue-600">{statsData ? (statsData?.action_distribution?.edit ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Edited</div>
                       </div>
                     </div>
                   )}
@@ -1127,16 +1164,16 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                   {selectedStage.name === "Translator" && selectedStage.status === 'completed' && (
                     <div className="grid grid-cols-3 gap-3">
                       <div className="bg-gray-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Total Reviewed</div>
                         <div className="text-sm font-bold text-gray-900">{statsData ? ((statsData?.action_distribution?.accept ?? 0) + (statsData?.action_distribution?.reject ?? 0)) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Total Reviewed</div>
                       </div>
                       <div className="bg-green-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Accepted</div>
                         <div className="text-sm font-bold text-green-600">{statsData ? (statsData?.action_distribution?.accept ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Accepted</div>
                       </div>
                       <div className="bg-red-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Rejected</div>
                         <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.action_distribution?.reject ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Rejected</div>
                       </div>
                     </div>
                   )}
@@ -1144,20 +1181,20 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                   {selectedStage.name === "Reviewer 2" && selectedStage.status === 'completed' && (
                     <div className="grid grid-cols-4 gap-3">
                       <div className="bg-gray-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Total Reviewed</div>
                         <div className="text-sm font-bold text-gray-900">{statsData ? ((statsData?.action_distribution?.reject ?? 0) + (statsData?.action_distribution?.accept ?? 0) + (statsData?.action_distribution?.edit ?? 0)) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Total Reviewed</div>
                       </div>
                       <div className="bg-green-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Accepted</div>
                         <div className="text-sm font-bold text-green-600">{statsData ? (statsData?.action_distribution?.accept ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Accepted</div>
                       </div>
                       <div className="bg-red-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Rejected</div>
                         <div className="text-sm font-bold text-red-600">{statsData ? (statsData?.action_distribution?.reject ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Rejected</div>
                       </div>
                       <div className="bg-blue-50 p-2 rounded text-center">
+                        <div className="text-xs text-gray-600 mb-1">Edited</div>
                         <div className="text-sm font-bold text-blue-600">{statsData ? (statsData?.action_distribution?.edit ?? 0) : <Skeleton className="h-4 w-6 mx-auto" />}</div>
-                        <div className="text-xs text-gray-600">Edited</div>
                       </div>
                     </div>
                   )}
@@ -1210,12 +1247,12 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
               <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
                   <div className="text-center p-3 bg-orange-50 rounded">
+                    <div className="text-xs text-gray-600 mb-1">Flagged Errors</div>
                     <div className="text-xl font-bold text-orange-600">{statsData?.flagged_errors ?? 0}</div>
-                    <div className="text-xs text-gray-600">Flagged Errors</div>
                   </div>
               <div className="text-center p-3 bg-red-50 rounded">
+                    <div className="text-xs text-gray-600 mb-1">Total Errors</div>
                     <div className="text-xl font-bold text-red-600">{statsData?.error_statistics?.total_flagged_errors ?? 0}</div>
-                <div className="text-xs text-gray-600">Total Errors</div>
               </div>
                 </div>
                 <div>
@@ -1245,8 +1282,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
               <div className="text-center p-3 bg-orange-50 rounded">
+                    <div className="text-xs text-gray-600 mb-1">Flagged</div>
                     <div className="text-xl font-bold text-orange-600">{statsData?.flagged_errors ?? 0}</div>
-                    <div className="text-xs text-gray-600">Flagged</div>
               </div>
                   <div className="text-center p-3 bg-gray-50 rounded">
                     <div className="text-xs text-gray-600">Action Distribution</div>
@@ -1338,7 +1375,18 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                           }}))
                         }
                       }
+                      toast.success(`User reassigned successfully!`, {
+                        description: `User has been reassigned to ${reassignRole}.`
+                      })
+                    } else {
+                      toast.error(`Failed to reassign user`, {
+                        description: "Please try again."
+                      })
                     }
+                  } catch (error) {
+                    toast.error(`Failed to reassign user`, {
+                      description: "Please try again."
+                    })
                   } finally {
                     setReassignOpen(false)
                   }

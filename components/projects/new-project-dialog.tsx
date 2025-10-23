@@ -33,8 +33,10 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
   const [clients, setClients] = useState<Client[]>([])
   const [sourceLanguageOpen, setSourceLanguageOpen] = useState(false)
   const [targetLanguageOpen, setTargetLanguageOpen] = useState(false)
+  const [clientOpen, setClientOpen] = useState(false)
   const [sourceLanguageSearch, setSourceLanguageSearch] = useState("")
   const [targetLanguageSearch, setTargetLanguageSearch] = useState("")
+  const [clientSearch, setClientSearch] = useState("")
   const [isSearching, setIsSearching] = useState(false)
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null)
 
@@ -81,16 +83,35 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
     setSearchTimeout(timeout)
   }
 
+  const searchClients = async (searchQuery: string) => {
+    setClientSearch(searchQuery)
+    
+    // Clear existing timeout
+    if (searchTimeout) {
+      clearTimeout(searchTimeout)
+    }
+    
+    // Set new timeout
+    const timeout = setTimeout(() => {
+      fetchClients(searchQuery)
+    }, 300)
+    
+    setSearchTimeout(timeout)
+  }
 
-  // Fetch Clients when the dialog opens
-  const fetchClients = async () => {
+
+  // Fetch Clients with search
+  const fetchClients = async (searchQuery = "") => {
     try {
-      const clientData = await getClients() // Replace with actual token or auth method
-      // console.debug(clientData)
-
-      setClients(clientData?.data)
+      setIsSearching(true)
+      const clientData = await getClients(searchQuery)
+      if (clientData?.data) {
+        setClients(clientData?.data)
+      }
     } catch (error) {
       console.error("Error fetching clients:", error)
+    } finally {
+      setIsSearching(false)
     }
   }
 
@@ -100,7 +121,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
     // Lazy-load only when modal opens
     if (languages.length === 0) fetchLanguages("", 'source')
     if (targetLanguages.length === 0) fetchLanguages("", 'target')
-    if (clients.length === 0) fetchClients()
+    if (clients.length === 0) fetchClients("")
   }, [open])
 
 
@@ -217,22 +238,54 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                 <Label htmlFor="client" className="text-sm font-medium text-gray-700">
                   Client *
                 </Label>
-                <Select
-                  value={formData.client}
-                  onValueChange={(value) => setFormData((prev) => ({ ...prev, client: value }))}
-                  required
-                >
-                  <SelectTrigger className="border-[#00ab7d]/30 focus:border-[#00ab7d] h-9 text-sm rounded-md">
-                    <SelectValue placeholder="Select client" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {clients.map((client) => (
-                      <SelectItem key={client.id} value={client.id.toString()}>
-                        {client.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover open={clientOpen} onOpenChange={setClientOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={clientOpen}
+                      className="w-full justify-between border-[#00ab7d]/30 focus:border-[#00ab7d] h-9 text-sm rounded-md"
+                    >
+                      {formData.client
+                        ? clients.find((client) => client.id.toString() === formData.client)?.name
+                        : "Select client..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                    <Command shouldFilter={false}>
+                      <CommandInput
+                        placeholder="Search clients..."
+                        value={clientSearch}
+                        onValueChange={searchClients}
+                        className="h-9"
+                      />
+                      <CommandList className="max-h-[300px] overflow-y-auto">
+                        <CommandEmpty>No clients found.</CommandEmpty>
+                        <CommandGroup>
+                          {clients.map((client) => (
+                            <CommandItem
+                              key={client.id}
+                              value={client.name}
+                              onSelect={() => {
+                                setFormData((prev) => ({ ...prev, client: client.id.toString() }))
+                                setClientOpen(false)
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  formData.client === client.id.toString() ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                              {client.name}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
           </div>
