@@ -268,7 +268,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                         value={sourceLanguageSearch}
                         onValueChange={(value) => searchLanguages(value, 'source')}
                       />
-                      <CommandList className="max-h-[350px] overflow-y-auto">
+                      <CommandList className="max-h-[300px] overflow-y-auto">
                         <CommandEmpty>
                           {isSearching ? "Searching..." : "No language found."}
                         </CommandEmpty>
