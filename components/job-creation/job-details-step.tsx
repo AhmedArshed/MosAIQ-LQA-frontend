@@ -5,7 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Upload, FileText, X, ChevronDown } from "lucide-react";
 import { getLanguages } from "@/services/langService";
@@ -17,6 +22,7 @@ import * as XLSX from "xlsx";
 interface Language {
   id: string | number;
   name: string;
+  code: string;
 }
 
 interface JobDetailsStepProps {
@@ -77,6 +83,8 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
   const [targetLanguages, setTargetLanguages] = useState<Language[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sourceLanguageOpen, setSourceLanguageOpen] = useState(false);
+  const [targetLanguageOpen, setTargetLanguageOpen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -244,52 +252,80 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
             <Label htmlFor="sourceLanguage" className="text-sm font-medium text-gray-700">
               Source Language *
             </Label>
-            <Select
-              value={String(data.sourceLanguage)}
-              onValueChange={(value) => onChange({ ...data, sourceLanguage: value })}
-              disabled={loading || !!error}
-            >
-              <SelectTrigger className="h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]">
-                <SelectValue placeholder={loading ? "Loading languages..." : error ? error : "Select source language"} />
-              </SelectTrigger>
-              <SelectContent>
-                {sourceLanguages.map((lang) => (
-                  <SelectItem 
-                    key={lang.id} 
-                    value={String(lang.id)}
-                    disabled={String(lang.id) === String(data.targetLanguage)}
-                  >
-                    {lang.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover open={sourceLanguageOpen} onOpenChange={setSourceLanguageOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={sourceLanguageOpen}
+                  disabled={loading || !!error}
+                  className="w-full justify-between h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]"
+                >
+                  {data.sourceLanguage
+                    ? sourceLanguages.find((lang) => String(lang.id) === String(data.sourceLanguage))?.name || "Select source language"
+                    : loading ? "Loading languages..." : error ? error : "Select source language"}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                <Command>
+                  <CommandInput placeholder="Search source language..." className="h-9" />
+                  <CommandList className="max-h-[300px] overflow-y-auto">
+                    <CommandEmpty>No language found.</CommandEmpty>
+                    <CommandGroup>
+                      {sourceLanguages.map((lang) => (
+                        <CommandItem
+                          key={lang.id}
+                          value={lang.name}
+                          disabled={String(lang.id) === String(data.targetLanguage)}
+                          onSelect={() => {
+                            onChange({ ...data, sourceLanguage: String(lang.id) })
+                            setSourceLanguageOpen(false)
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              String(data.sourceLanguage) === String(lang.id) ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          <div className="flex items-center gap-2">
+                            <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full font-mono">
+                              {lang.code.toUpperCase()}
+                            </span>
+                            {lang.name}
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="targetLanguage" className="text-sm font-medium text-gray-700">
-              Target Language *
+              Target Languages *
             </Label>
-            <Select
-              value={String(data.targetLanguage)}
-              onValueChange={(value) => onChange({ ...data, targetLanguage: value })}
-              disabled={loading || !!error}
-            >
-              <SelectTrigger className="h-10 rounded-lg border-gray-300 focus:border-[#35b083] focus:ring-[#35b083]">
-                <SelectValue placeholder={loading ? "Loading languages..." : error ? error : "Select target language"} />
-              </SelectTrigger>
-              <SelectContent>
-                {targetLanguages.map((lang) => (
-                  <SelectItem 
-                    key={lang.id} 
-                    value={String(lang.id)}
-                    disabled={String(lang.id) === String(data.sourceLanguage)}
-                  >
+            <MultiSelect
+              id="target-languages"
+              className="min-w-0 w-full min-h-[40px] h-auto text-sm rounded-lg border-gray-300 focus:border-[#35b083]"
+              options={targetLanguages.map((lang) => ({
+                value: lang.id.toString(),
+                label: (
+                  <div className="flex items-center gap-2">
+                    <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full font-mono">
+                      {lang.code.toUpperCase()}
+                    </span>
                     {lang.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  </div>
+                ),
+              }))}
+              value={Array.isArray(data.targetLanguage) ? data.targetLanguage : data.targetLanguage ? [data.targetLanguage.toString()] : []}
+              onChange={(selected) => onChange({ ...data, targetLanguage: selected })}
+              placeholder={loading ? "Loading languages..." : error ? error : "Select target languages"}
+            />
           </div>
         </div>
 

@@ -29,20 +29,57 @@ interface NewProjectDialogProps {
 export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: NewProjectDialogProps) {
 
   const [languages, setLanguages] = useState<Language[]>([])
+  const [targetLanguages, setTargetLanguages] = useState<Language[]>([])
   const [clients, setClients] = useState<Client[]>([])
   const [sourceLanguageOpen, setSourceLanguageOpen] = useState(false)
   const [targetLanguageOpen, setTargetLanguageOpen] = useState(false)
+  const [sourceLanguageSearch, setSourceLanguageSearch] = useState("")
+  const [targetLanguageSearch, setTargetLanguageSearch] = useState("")
+  const [isSearching, setIsSearching] = useState(false)
+  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null)
 
-  // Fetch languages when the dialog opens
-    const fetchLanguages = async () => {
-      try {
-        const langData = await getLanguages() // Replace with actual token or auth method
-        // console.debug(langData)
-        setLanguages(langData?.data)
-      } catch (error) {
-        console.error("Error fetching languages:", error)
+  // Fetch languages with search
+  const fetchLanguages = async (searchQuery = "", type: 'source' | 'target' = 'source') => {
+    try {
+      setIsSearching(true)
+      const langData = await getLanguages(searchQuery)
+      if (type === 'source') {
+        setLanguages(langData?.data || [])
+      } else {
+        setTargetLanguages(langData?.data || [])
       }
+    } catch (error) {
+      console.error("Error fetching languages:", error)
+      if (type === 'source') {
+        setLanguages([])
+      } else {
+        setTargetLanguages([])
+      }
+    } finally {
+      setIsSearching(false)
     }
+  }
+
+  // Search languages with debounce
+  const searchLanguages = async (searchQuery: string, type: 'source' | 'target') => {
+    if (type === 'source') {
+      setSourceLanguageSearch(searchQuery)
+    } else {
+      setTargetLanguageSearch(searchQuery)
+    }
+    
+    // Clear existing timeout
+    if (searchTimeout) {
+      clearTimeout(searchTimeout)
+    }
+    
+    // Set new timeout
+    const timeout = setTimeout(() => {
+      fetchLanguages(searchQuery, type)
+    }, 300)
+    
+    setSearchTimeout(timeout)
+  }
 
 
   // Fetch Clients when the dialog opens
@@ -61,7 +98,8 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
   useEffect(() => {
     if (!open) return
     // Lazy-load only when modal opens
-    if (languages.length === 0) fetchLanguages()
+    if (languages.length === 0) fetchLanguages("", 'source')
+    if (targetLanguages.length === 0) fetchLanguages("", 'target')
     if (clients.length === 0) fetchClients()
   }, [open])
 
@@ -223,10 +261,17 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
-                    <Command>
-                      <CommandInput placeholder="Search source language..." className="h-9" />
-                      <CommandList className="max-h-[300px] overflow-y-auto">
-                        <CommandEmpty>No language found.</CommandEmpty>
+                    <Command shouldFilter={false}>
+                      <CommandInput 
+                        placeholder="Search source language..." 
+                        className="h-9" 
+                        value={sourceLanguageSearch}
+                        onValueChange={(value) => searchLanguages(value, 'source')}
+                      />
+                      <CommandList className="max-h-[350px] overflow-y-auto">
+                        <CommandEmpty>
+                          {isSearching ? "Searching..." : "No language found."}
+                        </CommandEmpty>
                         <CommandGroup>
                           {languages.map((lang) => (
                             <CommandItem
@@ -244,7 +289,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                                 )}
                               />
                               <div className="flex items-center gap-2">
-                                <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full font-mono">
+                                <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full font-mono">
                                   {lang.code.toUpperCase()}
                                 </span>
                                 {lang.name}
@@ -263,11 +308,11 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                 <MultiSelect
                   id="target-languages"
                   className="min-w-0 w-full min-h-[36px] h-auto text-sm rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d]"
-                  options={languages.map((lang) => ({
+                  options={targetLanguages.map((lang) => ({
                     value: lang.id.toString(),
                     label: (
                       <div className="flex items-center gap-2">
-                        <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full font-mono">
+                        <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full font-mono">
                           {lang.code.toUpperCase()}
                         </span>
                         {lang.name}
@@ -277,6 +322,8 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                   value={formData.targetLanguages}
                   onChange={(selected) => setFormData((prev) => ({ ...prev, targetLanguages: selected }))}
                   placeholder="Select target languages"
+                  onSearch={(value) => searchLanguages(value, 'target')}
+                  searchValue={targetLanguageSearch}
                 />
               </div>
             </div>

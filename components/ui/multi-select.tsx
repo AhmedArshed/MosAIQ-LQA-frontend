@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge"
 
 interface Option {
   value: string
-  label: string
+  label: string | React.ReactNode
 }
 
 interface MultiSelectProps {
@@ -20,6 +20,8 @@ interface MultiSelectProps {
   placeholder?: string
   className?: string
   id?: string
+  onSearch?: (searchQuery: string) => void
+  searchValue?: string
 }
 
 export function MultiSelect({
@@ -29,6 +31,8 @@ export function MultiSelect({
   placeholder = "Select options...",
   className,
   id,
+  onSearch,
+  searchValue = "",
 }: MultiSelectProps) {
   const [open, setOpen] = React.useState(false)
 
@@ -92,9 +96,14 @@ export function MultiSelect({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 60 }}>
-        <Command>
-          <CommandInput placeholder="Search languages..." className="h-9" />
-          <CommandList>
+        <Command shouldFilter={false}>
+          <CommandInput 
+            placeholder="Search languages..." 
+            className="h-9" 
+            value={searchValue}
+            onValueChange={onSearch}
+          />
+          <CommandList className="max-h-[300px] overflow-y-auto">
             <CommandEmpty>No languages found.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (

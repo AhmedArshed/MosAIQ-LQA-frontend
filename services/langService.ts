@@ -17,6 +17,12 @@ export type LanguageResponse = {
   data: Language[]
 }
 
-export async function getLanguages(): Promise<LanguageResponse> {
-  return apiRequest('/languages/list/', 'GET')
+export async function getLanguages(search?: string): Promise<LanguageResponse> {
+  const params = new URLSearchParams()
+  if (search) {
+    params.append('search', search)
+  }
+  const queryString = params.toString()
+  const url = queryString ? `/languages/list/?${queryString}` : '/languages/list/'
+  return apiRequest(url, 'GET')
 }

@@ -46,7 +46,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
     // Step 1: Job Details (now includes file upload)
     jobName: "",
     sourceLanguage: "",
-    targetLanguage: "",
+    targetLanguage: [],
     file: null,
     sourceColumn: "",
     targetColumn: "",
@@ -223,64 +223,69 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       console.log('Termbase ID from uploaded file:', formData.termBase.termBaseId)
       console.log('Selected termbase:', formData.termBase.selectedTermBase)
       
-      // Create job with all collected data
-      const payload = {
-        job_name: formData.jobName,
-        source_language_id: Number(formData.sourceLanguage),
-        target_language_id: Number(formData.targetLanguage),
-        source_column: formData.sourceColumn,
-        target_column: formData.targetColumn,
-        file_upload_id: formData.uploadedFileId || 0,
-        ai1_provider_id: Number(formData.models.agent1.provider),
-        ai1_model_id: Number(formData.models.agent1.model),
-        ai2_provider_id: Number(formData.models.agent2.provider),
-        ai2_model_id: Number(formData.models.agent2.model),
-        project_id: project.id,
-        // Optional fields
-        ...(formData.termBase.selectedTemplate && { term_base_id: Number(formData.termBase.selectedTemplate) }),
-        ...(formData.termBase.selectedTermBase && { term_base_id: Number(formData.termBase.selectedTermBase) }),
-        ...(formData.termBase.termBaseId && { term_base_id: Number(formData.termBase.termBaseId) }),
-        ...(formData.styleGuide.selectedTemplate && { style_guide_id: Number(formData.styleGuide.selectedTemplate) }),
-        ...(formData.humanConfig.reviewer && { reviewer_id: Number(formData.humanConfig.reviewer) }),
-        ...(formData.humanConfig.translator && { translator_id: Number(formData.humanConfig.translator) }),
-        ...(formData.humanConfig.arbitrator && { arbitrator_id: Number(formData.humanConfig.arbitrator) }),
-      }
-
-      console.log('Creating job with payload:', payload)
-      console.log('Termbase ID being sent:', payload.term_base_id)
-
-      // Validate required fields
-      const requiredFields = [
-        'job_name', 'source_language_id', 'target_language_id', 
-        'source_column', 'target_column', 'file_upload_id', 
-        'ai1_provider_id', 'ai1_model_id', 'ai2_provider_id', 'ai2_model_id',
-        'project_id'
-      ]
+      // Create jobs for each target language
+      const targetLanguages = Array.isArray(formData.targetLanguage) ? formData.targetLanguage : [formData.targetLanguage];
       
-      const missingFields = requiredFields.filter(field => !payload[field as keyof typeof payload])
-      if (missingFields.length > 0) {
-        console.log('Missing fields in payload:', missingFields)
-        console.log('Current payload:', payload)
-        throw new Error(`Missing required fields: ${missingFields.join(', ')}`)
-      }
+      for (const targetLangId of targetLanguages) {
+        const payload = {
+          job_name: formData.jobName,
+          source_language_id: Number(formData.sourceLanguage),
+          target_language_id: Number(targetLangId),
+          source_column: formData.sourceColumn,
+          target_column: formData.targetColumn,
+          file_upload_id: formData.uploadedFileId || 0,
+          ai1_provider_id: Number(formData.models.agent1.provider),
+          ai1_model_id: Number(formData.models.agent1.model),
+          ai2_provider_id: Number(formData.models.agent2.provider),
+          ai2_model_id: Number(formData.models.agent2.model),
+          project_id: project.id,
+          // Optional fields
+          ...(formData.termBase.selectedTemplate && { term_base_id: Number(formData.termBase.selectedTemplate) }),
+          ...(formData.termBase.selectedTermBase && { term_base_id: Number(formData.termBase.selectedTermBase) }),
+          ...(formData.termBase.termBaseId && { term_base_id: Number(formData.termBase.termBaseId) }),
+          ...(formData.styleGuide.selectedTemplate && { style_guide_id: Number(formData.styleGuide.selectedTemplate) }),
+          ...(formData.humanConfig.reviewer && { reviewer_id: Number(formData.humanConfig.reviewer) }),
+          ...(formData.humanConfig.translator && { translator_id: Number(formData.humanConfig.translator) }),
+          ...(formData.humanConfig.arbitrator && { arbitrator_id: Number(formData.humanConfig.arbitrator) }),
+        }
 
-      // Additional validation for file upload
-      if (!formData.uploadedFileId) {
-        throw new Error('File upload ID is required. Please ensure a file has been uploaded.')
-      }
+        console.log('Creating job with payload:', payload)
+        console.log('Termbase ID being sent:', payload.term_base_id)
 
-      console.log('About to call createJob API...')
-      const response = await createJob(payload)
-      console.log('Job creation response:', response)
+        // Validate required fields
+        const requiredFields = [
+          'job_name', 'source_language_id', 'target_language_id', 
+          'source_column', 'target_column', 'file_upload_id', 
+          'ai1_provider_id', 'ai1_model_id', 'ai2_provider_id', 'ai2_model_id',
+          'project_id'
+        ]
+        
+        const missingFields = requiredFields.filter(field => !payload[field as keyof typeof payload])
+        if (missingFields.length > 0) {
+          console.log('Missing fields in payload:', missingFields)
+          console.log('Current payload:', payload)
+          throw new Error(`Missing required fields: ${missingFields.join(', ')}`)
+        }
+
+        // Additional validation for file upload
+        if (!formData.uploadedFileId) {
+          throw new Error('File upload ID is required. Please ensure a file has been uploaded.')
+        }
+
+        console.log('About to call createJob API...')
+        const response = await createJob(payload)
+        console.log('Job creation response:', response)
+      }
 
       // Show success toast
-      toast.success(`Job "${formData.jobName}" created successfully!`)
+      const jobCount = targetLanguages.length;
+      const jobText = jobCount === 1 ? 'Job' : 'Jobs';
+      toast.success(`${jobCount} ${jobText} "${formData.jobName}" created successfully!`)
 
       // Call the parent onSubmit with the created job data
-      const jobId = response?.data?.id || response?.id
       onSubmit({
         ...formData,
-        jobId: jobId,
+        jobCount: jobCount,
       })
 
     } catch (error) {
