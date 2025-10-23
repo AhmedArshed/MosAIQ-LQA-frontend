@@ -7,7 +7,6 @@ import { X, GripVertical } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { ConfirmationModal } from "@/components/users/enhanced-users-table/confirmation-modal"
-import { Skeleton } from "@/components/ui/skeleton"
 import { apiRequest } from "@/services/api"
 import { toast } from "sonner"
 import {
@@ -263,16 +262,21 @@ export default function JobsQueuePage() {
 
   useEffect(() => {
     fetchQueueStatus()
+  }, [])
+
+  // Dynamic polling based on job status
+  useEffect(() => {
+    const hasJobs = queueJobs.length > 0
+    const intervalTime = hasJobs ? 5000 : 15000 // 5 seconds if jobs exist, 15 seconds if no jobs
     
-    // Set up automatic polling every 2 seconds
     const interval = setInterval(() => {
       fetchQueueStatus()
-    }, 2000)
+    }, intervalTime)
     
     return () => {
       clearInterval(interval)
     }
-  }, [])
+  }, [queueJobs.length])
 
   const handleCancel = (jobId: number) => {
     const job = queueJobs.find(j => j.id === jobId)
@@ -356,20 +360,7 @@ export default function JobsQueuePage() {
                 </div>
               </CardHeader>
               <CardContent className="p-4">
-                {isLoading ? (
-                  <div className="space-y-3">
-                    <div className="p-4 bg-white border border-gray-200 rounded-lg">
-                      <div className="flex items-center gap-4">
-                        <Skeleton className="w-8 h-8 rounded-full" />
-                        <div className="flex-1 space-y-2">
-                          <Skeleton className="h-4 w-48" />
-                          <Skeleton className="h-3 w-32" />
-                          <Skeleton className="h-2 w-full" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : runningJobs.length === 0 ? (
+                {runningJobs.length === 0 ? (
                   <div className="text-center py-8 text-gray-500 text-sm">
                     No running jobs
                   </div>
@@ -400,23 +391,7 @@ export default function JobsQueuePage() {
                 </div>
               </CardHeader>
               <CardContent className="p-4">
-                {isLoading ? (
-                  <div className="space-y-3">
-                    {[1, 2].map((i) => (
-                      <div key={i} className="p-4 bg-white border border-gray-200 rounded-lg">
-                        <div className="flex items-center gap-4">
-                          <Skeleton className="w-5 h-5" />
-                          <Skeleton className="w-8 h-8 rounded-full" />
-                          <div className="flex-1 space-y-2">
-                            <Skeleton className="h-4 w-48" />
-                            <Skeleton className="h-3 w-32" />
-                            <Skeleton className="h-2 w-full" />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : pendingJobs.length === 0 ? (
+                {pendingJobs.length === 0 ? (
                   <div className="text-center py-8 text-gray-500 text-sm">
                     No jobs in queue
                   </div>
