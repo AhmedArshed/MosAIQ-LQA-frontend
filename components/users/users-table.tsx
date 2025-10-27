@@ -501,7 +501,7 @@ export function UsersTable({ users, onEdit, onDelete, isLoading = false, showRol
                     </div>
                   </td>
                   <td className="px-3 py-2">
-                    <span className="text-[#35b083] text-sm font-medium">
+                    <span className="text-gray-900 text-sm font-medium">
                       {user.display_name || `${user.first_name} ${user.last_name}`.trim()}
                     </span>
                   </td>

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Upload, FileText, X, Sparkles, Save, Copy } from "lucide-react"
-import { uploadDocument, createStyleGuide, uploadStyleGuide, updateStyleGuide, getStyleGuideStatus, getStyleGuide, processStyleGuideWithAI, StyleGuideUploadPayload } from "@/services/jobService"
+import { uploadDocument, createStyleGuide, uploadStyleGuide, updateStyleGuide, getStyleGuideStatus, getStyleGuide, getStyleGuideText, processStyleGuideWithAI, StyleGuideUploadPayload } from "@/services/jobService"
 import { useToast } from "@/hooks/use-toast"
 import { getProjectStyleGuideTemplates } from "@/services/projectService"
 
@@ -376,20 +376,44 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
     const glossary = savedTemplates.find((t) => t.id === glossaryId)
     if (glossary) {
       console.log('Glossary found:', glossary)
-      console.log('Setting styleGuidePrompt to:', glossary.prompt)
       
-      // Update the form data with the selected template
-      onChange({
-        ...data,
-        selectedTemplate: glossaryId,
-        styleGuidePrompt: glossary.prompt,
-      })
-      
-      // Show success message immediately
-      toast({
-        title: "Template selected",
-        description: `"${glossary.name}" template has been applied. You can edit the instructions below.`,
-      })
+      try {
+        // Fetch the style guide content from the API
+        console.log('Fetching style guide content for ID:', glossaryId)
+        const response = await getStyleGuideText(Number(glossaryId))
+        console.log('Style guide API response:', response)
+        
+        // Extract content from the API response
+        const contentBackup = response?.data?.content_backup || response?.content_backup || ''
+        console.log('Extracted content length:', String(contentBackup || '').length)
+        
+        // Update the form data with the selected template and fetched content
+        onChange({
+          ...data,
+          selectedTemplate: glossaryId,
+          styleGuidePrompt: contentBackup || glossary.prompt, // Use API content or fallback to template prompt
+        })
+        
+        // Show success message
+        toast({
+          title: "Style guide loaded",
+          description: `"${glossary.name}" content has been loaded. You can edit the instructions below.`,
+        })
+      } catch (error: any) {
+        console.error('Error fetching style guide content:', error)
+        
+        // Fallback to template prompt if API fails
+        onChange({
+          ...data,
+          selectedTemplate: glossaryId,
+          styleGuidePrompt: glossary.prompt,
+        })
+        
+        toast({
+          title: "Style guide loaded",
+          description: `"${glossary.name}" template has been applied. You can edit the instructions below.`,
+        })
+      }
       
       // Optionally try to create style guide for the job (non-blocking)
       if (!jobId) {

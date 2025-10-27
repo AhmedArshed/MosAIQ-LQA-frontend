@@ -83,6 +83,7 @@ export type ClientUsersListResponse = {
 export type CreateClientUserPayload = {
   email: string
   full_name?: string | null
+  client: number
 }
 
 export type UpdateClientUserPayload = Partial<{

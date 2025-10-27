@@ -9,6 +9,10 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { MultiSelect } from "@/components/ui/multi-select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { Check, ChevronsUpDown } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { getLanguages, Language } from '@/services/langService'
 import { updateProject, getProjectDetails, UpdateProjectPayload } from '@/services/projectService'
 import { toast } from 'sonner'
@@ -24,6 +28,10 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
   const [languages, setLanguages] = useState<Language[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [sourceLanguageOpen, setSourceLanguageOpen] = useState(false)
+  const [sourceLanguageSearch, setSourceLanguageSearch] = useState("")
+  const [isSearching, setIsSearching] = useState(false)
+  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null)
   const [formData, setFormData] = useState({
     name: "",
     sourceLanguage: "",
@@ -31,13 +39,27 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
   })
 
   // Fetch languages when modal opens
-  const fetchLanguages = async () => {
+  const fetchLanguages = async (searchQuery = "") => {
     try {
-      const langData = await getLanguages()
+      setIsSearching(true)
+      const langData = await getLanguages(searchQuery)
       setLanguages(langData?.data || [])
     } catch (error) {
       console.error("Error fetching languages:", error)
+    } finally {
+      setIsSearching(false)
     }
+  }
+
+  // Search languages with debounce
+  const searchLanguages = async (searchQuery: string) => {
+    if (searchTimeout) {
+      clearTimeout(searchTimeout)
+    }
+    const timeout = setTimeout(() => {
+      fetchLanguages(searchQuery)
+    }, 300)
+    setSearchTimeout(timeout)
   }
 
   // Fetch project details when modal opens
@@ -49,9 +71,15 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
       const response = await getProjectDetails(Number(data.id))
       if (response.success && response.data) {
         const project = response.data
+        const sourceLangId = project.source_languages?.[0]?.id?.toString() || ""
+        console.log('Setting form data:', {
+          name: project.project_name,
+          sourceLanguage: sourceLangId,
+          targetLanguages: project.target_languages?.map(lang => lang.id.toString()) || []
+        })
         setFormData({
           name: project.project_name || "",
-          sourceLanguage: project.source_languages?.[0]?.id?.toString() || "",
+          sourceLanguage: sourceLangId,
           targetLanguages: project.target_languages?.map(lang => lang.id.toString()) || [],
         })
       } else {
@@ -66,8 +94,15 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
 
   useEffect(() => {
     if (!isOpen) return
-    fetchLanguages()
-    fetchProjectDetails()
+    
+    const loadData = async () => {
+      // First fetch languages
+      await fetchLanguages("")
+      // Then fetch project details
+      await fetchProjectDetails()
+    }
+    
+    loadData()
   }, [isOpen, data?.id])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -183,27 +218,73 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
                   <Label htmlFor="source-language" className="text-sm font-medium text-gray-700">
                     Source Language *
                   </Label>
-                  <Select
-                    value={formData.sourceLanguage}
-                    onValueChange={(value) => setFormData((prev) => ({ ...prev, sourceLanguage: value }))}
-                    required
-                  >
-                    <SelectTrigger className="border-[#00ab7d]/30 focus:border-[#00ab7d]">
-                      <SelectValue placeholder="Select source language" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {languages.map((option) => (
-                        <SelectItem key={option.id} value={option.id.toString()}>
-                          <div className="flex items-center gap-2">
-                            <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full font-mono">
-                              {option.code.toUpperCase()}
-                            </span>
-                            {option.name}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={sourceLanguageOpen} onOpenChange={setSourceLanguageOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={sourceLanguageOpen}
+                        className="w-full justify-between h-9 text-sm rounded-md border-[#00ab7d]/30 focus:border-[#00ab7d]"
+                      >
+                        {formData.sourceLanguage
+                          ? (() => {
+                              const selectedLang = languages.find((lang) => lang.id.toString() === formData.sourceLanguage)
+                              console.log('Displaying source language:', {
+                                formDataSourceLanguage: formData.sourceLanguage,
+                                languagesCount: languages.length,
+                                selectedLang: selectedLang,
+                                selectedLangName: selectedLang?.name
+                              })
+                              return selectedLang?.name || `Loading... (ID: ${formData.sourceLanguage})`
+                            })()
+                          : "Select source language"}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                      <Command shouldFilter={false}>
+                        <CommandInput 
+                          placeholder="Search source language..." 
+                          className="h-9" 
+                          value={sourceLanguageSearch}
+                          onValueChange={(value) => {
+                            setSourceLanguageSearch(value)
+                            searchLanguages(value)
+                          }}
+                        />
+                        <CommandList className="max-h-[300px] overflow-y-auto">
+                          <CommandEmpty>
+                            {isSearching ? "Searching..." : "No language found."}
+                          </CommandEmpty>
+                          <CommandGroup>
+                            {languages.map((lang) => (
+                              <CommandItem
+                                key={lang.id}
+                                value={lang.name}
+                                onSelect={() => {
+                                  setFormData((prev) => ({ ...prev, sourceLanguage: lang.id.toString() }))
+                                  setSourceLanguageOpen(false)
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    formData.sourceLanguage === lang.id.toString() ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <div className="flex items-center gap-2">
+                                  <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full font-mono">
+                                    {lang.code.toUpperCase()}
+                                  </span>
+                                  {lang.name}
+                                </div>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="space-y-2">

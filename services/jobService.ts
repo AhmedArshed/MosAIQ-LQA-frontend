@@ -461,6 +461,11 @@ export async function getStyleGuide(styleGuideId: number): Promise<any> {
   return apiRequest(`/style-guide/${styleGuideId}/`, 'GET');
 }
 
+// Get style guide text content
+export async function getStyleGuideText(styleGuideId: number): Promise<any> {
+  return apiRequest(`/style-guide/${styleGuideId}/text/`, 'GET');
+}
+
 export async function getAiProviders(): Promise<AiProvidersResponse> {
   return apiRequest('/ai-providers/list/', 'GET');
 }

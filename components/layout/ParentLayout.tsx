@@ -67,6 +67,7 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
         <AppHeader 
           onToggleSidebar={toggleSidebar} 
           title={title}
+          sidebarOpen={sidebarOpen}
           showNewProjectButton={isProjectsPage && user?.role !== 'client'}
           onNewProjectClick={() => {
             // This will be handled by the projects page component
@@ -85,7 +86,6 @@ const ParentLayout: React.FC<ParentLayoutProps> = ({ children, title }) => {
             const event = new CustomEvent('newUserClick')
             window.dispatchEvent(event)
           }}
-          addButtonText={isClientUsersPage ? "Create User" : undefined}
         />
 
         {/* Page content */}

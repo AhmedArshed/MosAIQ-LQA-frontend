@@ -120,6 +120,7 @@ export default function ClientDashboard() {
       await createClientUser(parseInt(clientId), {
         email: newUserEmail,
         full_name: newUserFullName,
+        client: parseInt(clientId),
       })
       setAddUserOpen(false)
       setNewUserEmail("")

@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button"
 import { Briefcase, Users, ArrowLeft, UserSquare2, LogOut, ListOrdered, ChevronDown } from "lucide-react"
 import clsx from 'clsx'
 import { usePathname } from 'next/navigation'
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { logout } from '@/store/features/auth/authSlice'
 import { logout as apiLogout } from '@/services/authService'
+import { apiRequest } from '@/services/api'
 import { toast } from 'sonner'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
@@ -65,12 +66,40 @@ export function AppSidebar({
   const user = useAppSelector((s) => s.auth.user)
   const accessToken = useAppSelector((s) => s.auth.token)
   const refreshToken = useAppSelector((s) => s.auth.refreshToken)
+  const [jobQueueCount, setJobQueueCount] = useState(0)
 
   // Filter navigation items based on user role
   const filteredNavItems = navItems.filter(item => {
     if (!item.roles) return true
     return item.roles.includes(user?.role as any)
   })
+
+  // Fetch job queue count
+  const fetchJobQueueCount = async () => {
+    try {
+      const response: any = await apiRequest('/jobs/ai-processing/queue/status/', 'GET')
+      if (response.success) {
+        const totalJobs = (response.queue_status?.total_pending || 0) + (response.queue_status?.total_processing || 0)
+        setJobQueueCount(totalJobs)
+      }
+    } catch (error) {
+      console.error('Error fetching job queue count:', error)
+    }
+  }
+
+  // Fetch job queue count on mount and set up polling
+  useEffect(() => {
+    if (user?.role === 'admin' || user?.role === 'manager') {
+      fetchJobQueueCount()
+      
+      // Poll every 30 seconds for updates
+      const interval = setInterval(() => {
+        fetchJobQueueCount()
+      }, 30000)
+      
+      return () => clearInterval(interval)
+    }
+  }, [user?.role])
 
   const handleLogout = async () => {
     try {
@@ -151,7 +180,16 @@ export function AppSidebar({
                     )}
                   >
                     <Icon className="w-5 h-5" />
-                    {!isCollapsed && <span className="ml-3">{label}</span>}
+                    {!isCollapsed && (
+                      <div className="flex items-center justify-between w-full ml-3">
+                        <span>{label}</span>
+                        {label === 'Jobs Queue' && (
+                          <span className="bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 text-center text-[10px]">
+                            {jobQueueCount}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </Link>
                 )
 
