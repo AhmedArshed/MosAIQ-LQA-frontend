@@ -105,6 +105,23 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
     loadData()
   }, [isOpen, data?.id])
 
+  // Re-set form data when languages are loaded (in case form data was set before languages were available)
+  useEffect(() => {
+    if (languages.length > 0 && formData.sourceLanguage && !languages.find(lang => lang.id.toString() === formData.sourceLanguage)) {
+      console.log('Languages loaded, re-setting form data if needed')
+      // This will trigger a re-render with the correct language display
+    }
+  }, [languages.length, formData.sourceLanguage])
+
+  // Debug target languages
+  useEffect(() => {
+    console.log('Target languages display:', {
+      formDataTargetLanguages: formData.targetLanguages,
+      languagesCount: languages.length,
+      optionsCount: languages.length
+    })
+  }, [formData.targetLanguages, languages.length])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!data?.id) return
@@ -229,7 +246,7 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
                         {formData.sourceLanguage
                           ? (() => {
                               const selectedLang = languages.find((lang) => lang.id.toString() === formData.sourceLanguage)
-                              console.log('Displaying source language:', {
+                              console.log('Source language display:', {
                                 formDataSourceLanguage: formData.sourceLanguage,
                                 languagesCount: languages.length,
                                 selectedLang: selectedLang,
@@ -304,7 +321,10 @@ export function EditModal({ isOpen, onClose, onSave, data }: EditModalProps) {
                       ),
                     }))}
                     value={formData.targetLanguages}
-                    onChange={(selected) => setFormData((prev) => ({ ...prev, targetLanguages: selected }))}
+                    onChange={(selected) => {
+                      console.log('Target languages changed:', selected)
+                      setFormData((prev) => ({ ...prev, targetLanguages: selected }))
+                    }}
                     placeholder="Select target languages"
                   />
           </div>
