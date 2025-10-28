@@ -40,53 +40,54 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-      <div className="min-h-screen flex flex-col md:flex-row">
-        {/* Left side - Decorative (match setup/login) */}
-        <div className="hidden md:flex md:w-1/2 relative p-12 text-white items-center justify-center overflow-hidden">
-          {/* Background Image */}
-          <div 
-            className="absolute inset-0 bg-contain bg-center bg-no-repeat"
-            style={{ backgroundImage: 'url(/logo.png)' }}
-          />
-          {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-85" />
+      <div className="relative min-h-screen flex flex-col md:flex-row bg-white">
+        {/* Full-screen subtle gradient */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-50 via-green-50 to-transparent opacity-60" />
+        {/* Left side - Intro (white, dark text) */}
+        <div className="hidden md:flex md:w-1/2 relative z-10 p-12 text-gray-900 items-center justify-center overflow-hidden bg-transparent">
           {/* Content */}
-          <div className="max-w-xl relative z-10">
-            <h2 className="text-4xl font-bold mb-6">{sent ? 'Check your email' : 'Forgot your password?'}</h2>
-            <p className="text-lg mb-8 text-green-50">
+          <div className="max-w-xl text-center">
+            <div className="mb-5 flex justify-center">
+              <img src="/logo.png" alt="MosAIQ" width={120} height={120} className="w-[120px] h-[120px] object-contain" />
+            </div>
+            <h2 className="text-4xl font-bold mb-4">{sent ? 'Check your email' : 'Forgot your password?'}</h2>
+            <p className="text-base mb-8 text-gray-700">
               {sent
                 ? 'We have sent a password reset link to your email address. Follow the instructions to reset your password.'
                 : 'Enter your email and we’ll send you a secure link to reset your password.'}
             </p>
             <div className="grid grid-cols-2 gap-6">
-              <div className="bg-white/10 backdrop-blur-lg rounded-xl p-4">
-                <span className="material-icons-round text-3xl mb-2">mail</span>
-                <h3 className="font-semibold mb-1">Quick Help</h3>
-                <p className="text-sm text-green-50">We’ll guide you to regain access safely</p>
+              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-lg">
+                <span className="material-icons-round text-3xl mb-2 text-gray-800">mail</span>
+                <h3 className="font-semibold mb-1 text-gray-900">Quick Help</h3>
+                <p className="text-sm text-gray-600">We’ll guide you to regain access safely</p>
               </div>
-              <div className="bg-white/10 backdrop-blur-lg rounded-xl p-4">
-                <span className="material-icons-round text-3xl mb-2">lock_reset</span>
-                <h3 className="font-semibold mb-1">Secure</h3>
-                <p className="text-sm text-green-50">Reset links expire to keep your account safe</p>
+              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-lg">
+                <span className="material-icons-round text-3xl mb-2 text-gray-800">lock_reset</span>
+                <h3 className="font-semibold mb-1 text-gray-900">Secure</h3>
+                <p className="text-sm text-gray-600">Reset links expire to keep your account safe</p>
               </div>
             </div>
           </div>
         </div>
 
         {/* Right side - Form */}
-        <div className="flex-1 flex items-center justify-center p-8 bg-gray-50">
+        <div className="relative z-10 flex-1 flex items-center justify-center p-8 bg-transparent">
           <div className="w-full max-w-md">
-            <div className="bg-white shadow-2xl rounded-2xl p-8 space-y-8">
+            <div className="bg-white shadow-lg rounded-2xl p-8 space-y-8">
               {/* Mobile header */}
               <div className="md:hidden text-center mb-8">
-                <h2 className="text-3xl font-bold text-green-600 mb-2">{sent ? 'Check your email' : 'Forgot Password'}</h2>
-                <p className="text-gray-500">{sent ? 'We sent a reset link to your email' : 'We’ll email you a reset link'}</p>
+                <div className="mb-4 flex justify-center">
+                  <img src="/logo.png" alt="MosAIQ" width={120} height={120} className="w-[120px] h-[120px] object-contain" />
+                </div>
+                <h2 className="text-3xl font-bold text-gray-900 mb-2">{sent ? 'Check your email' : 'Forgot Password'}</h2>
+                <p className="text-gray-600">{sent ? 'We sent a reset link to your email' : 'We’ll email you a reset link'}</p>
               </div>
 
               {/* Desktop header */}
               <div className="hidden md:block text-center mb-8">
-                <h1 className="text-3xl font-bold text-green-600 mb-2">{sent ? 'Check your email' : 'Forgot Password'}</h1>
-                <p className="text-gray-500">{sent ? 'Follow the link we sent to reset your password' : 'Enter your email to receive a reset link'}</p>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">{sent ? 'Check your email' : 'Forgot Password'}</h1>
+                <p className="text-gray-600">{sent ? 'Follow the link we sent to reset your password' : 'Enter your email to receive a reset link'}</p>
               </div>
 
               {/* On-screen success message */}

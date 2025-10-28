@@ -117,50 +117,52 @@ export default function LoginPage() {
 
   return (
     <>
-      <div className="min-h-screen flex flex-col md:flex-row">
-        {/* Left side - Decorative */}
-        <div className="hidden md:flex md:w-1/2 relative p-12 text-white items-center justify-center overflow-hidden">
-          {/* Background Image */}
-          <div 
-            className="absolute inset-0 bg-contain bg-center bg-no-repeat"
-            style={{ backgroundImage: 'url(/logo.png)' }}
-          />
-          {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-green-600 opacity-85" />
+      <div className="relative min-h-screen flex flex-col md:flex-row bg-white">
+        {/* Subtle green gradient over whole screen */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-50 via-green-50 to-transparent opacity-60" />
+        {/* Left side - Intro (white background) */}
+        <div className="hidden md:flex md:w-1/2 relative z-10 p-12 text-gray-900 items-center justify-center overflow-hidden bg-transparent">
           {/* Content */}
-          <div className="max-w-xl relative z-10">
-              <h2 className="text-4xl font-bold mb-6">Welcome to MosAIQ LQA</h2>
-              <p className="text-lg mb-8 text-green-50">
+          <div className="max-w-xl relative z-10 text-center">
+              {/* Logo just above welcome text */}
+              <div className="mb-5 flex justify-center">
+                <img src="/logo.png" alt="MosAIQ" width={120} height={120} className="w-[120px] h-[120px] object-contain" />
+              </div>
+              <h2 className="text-4xl font-bold mb-4">Welcome to MosAIQ LQA</h2>
+              <p className="text-base mb-8 text-gray-700">
                 Your comprehensive platform for Language Quality Assurance. Streamline your workflow and ensure perfect translations every time.
               </p>
               <div className="grid grid-cols-2 gap-6">
-                <div className="bg-white/10 backdrop-blur-lg rounded-xl p-4">
-                  <span className="material-icons-round text-3xl mb-2">gps_fixed</span>
-                  <h3 className="font-semibold mb-1">Precision</h3>
-                  <p className="text-sm text-green-50">Achieve the highest quality standards in language translation</p>
+                <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-lg">
+                  <span className="material-icons-round text-3xl mb-2 text-gray-800">gps_fixed</span>
+                  <h3 className="font-semibold mb-1 text-gray-900">Precision</h3>
+                  <p className="text-sm text-gray-600">Achieve the highest quality standards in language translation</p>
                 </div>
-                <div className="bg-white/10 backdrop-blur-lg rounded-xl p-4">
-                  <span className="material-icons-round text-3xl mb-2">bolt</span>
-                  <h3 className="font-semibold mb-1">Efficiency</h3>
-                  <p className="text-sm text-green-50">Streamline your workflow with our intelligent tools</p>
+                <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-lg">
+                  <span className="material-icons-round text-3xl mb-2 text-gray-800">bolt</span>
+                  <h3 className="font-semibold mb-1 text-gray-900">Efficiency</h3>
+                  <p className="text-sm text-gray-600">Streamline your workflow with our intelligent tools</p>
                 </div>
               </div>
             </div>
         </div>
 
         {/* Right side - Login form */}
-        <div className="flex-1 flex items-center justify-center p-8 bg-gray-50">
+        <div className="relative z-10 flex-1 flex items-center justify-center p-8 bg-transparent">
           <div className="w-full max-w-md">
-            <div className="bg-white shadow-2xl rounded-2xl p-8 space-y-8">
+            <div className="bg-white shadow-lg rounded-2xl p-8 space-y-8">
               {/* Logo and welcome text for mobile */}
               <div className="md:hidden text-center mb-8">
-                <h2 className="text-3xl font-bold text-green-600 mb-2">Welcome Back</h2>
-                <p className="text-gray-500">Sign in to continue your work</p>
+                <div className="mb-4 flex justify-center">
+                  <img src="/logo.png" alt="MosAIQ" width={120} height={120} className="w-[120px] h-[120px] object-contain" />
+                </div>
+                <h2 className="text-3xl font-bold text-gray-900 mb-2">Welcome Back</h2>
+                <p className="text-gray-600">Sign in to continue your work</p>
               </div>
 
               {/* Logo for desktop */}
               <div className="hidden md:block text-center mb-8">
-                <h1 className="text-3xl font-bold text-green-600 mb-2">Sign In</h1>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">Sign In</h1>
               </div>
 
               {/* Microsoft SSO section */}

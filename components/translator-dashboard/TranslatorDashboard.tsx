@@ -263,16 +263,27 @@ export default function TranslatorDashboard() {
         <header className="page-header fixed top-4 left-0 right-0 z-50 flex justify-center">
           <div className="w-[70%] mx-4 bg-white rounded-lg px-6 py-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 min-w-0">
                 <button 
                   onClick={closeJobDetails}
                   className="back-button flex items-center justify-center w-8 h-8 rounded-lg hover:bg-gray-100 transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4 text-gray-600" />
                 </button>
-                <div>
-                  <h1 className="text-xl font-semibold text-gray-900">{selectedJob.job_name}</h1>
-                  <p className="text-sm text-gray-500">{selectedJob.project_name}</p>
+                <div className="min-w-0">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <h1 className="text-xl font-semibold text-gray-900 truncate max-w-[420px] block">{selectedJob.job_name}</h1>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" align="start" className="max-w-[360px] z-50">
+                        <div className="text-xs">
+                          <div className="font-medium break-words">{selectedJob.job_name}</div>
+                        </div>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                  <p className="text-sm text-gray-500 truncate max-w-[420px]">{selectedJob.project_name}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
