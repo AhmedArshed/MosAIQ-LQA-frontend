@@ -30,6 +30,13 @@ function Dashboard() {
   const [isActive, setIsActive] = useState<boolean | undefined>(undefined)
   const [ordering, setOrdering] = useState<string | undefined>(undefined)
   const [clientId, setClientId] = useState<number | undefined>(undefined)
+  
+  // New filter states for backend API
+  const [createdBy, setCreatedBy] = useState<string | undefined>(undefined)
+  const [clientName, setClientName] = useState<string | undefined>(undefined)
+  const [createdAtFrom, setCreatedAtFrom] = useState<string | undefined>(undefined)
+  const [createdAtTo, setCreatedAtTo] = useState<string | undefined>(undefined)
+  const [languages, setLanguages] = useState<string | undefined>(undefined)
 
   // Debounce effect for search
   useEffect(() => {
@@ -57,6 +64,11 @@ function Dashboard() {
     isError,
   } = useProjectList({
     search: debouncedSearch || undefined,
+    created_by: createdBy,
+    client_name: clientName,
+    created_at_from: createdAtFrom,
+    created_at_to: createdAtTo,
+    languages: languages,
     status: status || undefined,
     is_active: isActive,
     ordering: ordering || undefined,
@@ -79,42 +91,66 @@ function Dashboard() {
     setPageSize(newPageSize)
   }
 
+  const handleFiltersChange = (filters: { id: string; value: any }[]) => {
+    // Reset to first page when filters change
+    setPage(1)
+    
+    // Map filter IDs to state setters
+    filters.forEach(filter => {
+      switch (filter.id) {
+        case 'search':
+          setSearchQuery(filter.value || '')
+          break
+        case 'created_by':
+          setCreatedBy(filter.value || undefined)
+          break
+        case 'client_name':
+          setClientName(filter.value || undefined)
+          break
+        case 'created_at_from':
+          setCreatedAtFrom(filter.value ? filter.value[0]?.toISOString().split('T')[0] : undefined)
+          break
+        case 'created_at_to':
+          setCreatedAtTo(filter.value ? filter.value[1]?.toISOString().split('T')[0] : undefined)
+          break
+        case 'languages':
+          setLanguages(filter.value || undefined)
+          break
+        case 'status':
+          setStatus(filter.value || undefined)
+          break
+        case 'is_active':
+          setIsActive(filter.value === 'all' ? undefined : filter.value === 'active')
+          break
+        case 'ordering':
+          setOrdering(filter.value || undefined)
+          break
+        case 'client':
+          setClientId(filter.value ? Number(filter.value) : undefined)
+          break
+      }
+    })
+  }
+
   return (
     <>
       <main className="flex-1 bg-white">
         {/* Enhanced Table */}
         {isLoading ? (
           <TableSkeleton rows={8} columns={5} />
-        ) : projects.length === 0 ? (
-        <Card className="p-12 text-center">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
-              <span className="material-icons-round text-2xl text-gray-400">folder_open</span>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No projects found</h3>
-              <p className="text-gray-500 mb-4">Get started by creating your first project.</p>
-              <Button 
-                onClick={() => setOpen(true)}
-                className="gap-2 bg-[#00ab7d] hover:bg-[#00ab7d]/90"
-              >
-                <Plus className="h-4 w-4" />
-                Create Project
-              </Button>
-            </div>
-          </div>
-        </Card>
-      ) : (
-        <DataTable
-          columns={filteredColumns}
-          data={projects}
-          onPaginationChange={handlePaginationChange}
-          totalItems={totalCount}
-          currentPage={page}
-          pageSize={pageSize}
-          hideCheckboxes={currentUser?.role === 'client'}
-        />
-      )}
+        ) : (
+          <DataTable
+            columns={filteredColumns}
+            data={projects}
+            onPaginationChange={handlePaginationChange}
+            onFiltersChange={handleFiltersChange}
+            totalItems={totalCount}
+            currentPage={page}
+            pageSize={pageSize}
+            manualFiltering={true}
+            hideCheckboxes={currentUser?.role === 'client'}
+          />
+        )}
       </main>
       
       <NewProjectDialog 

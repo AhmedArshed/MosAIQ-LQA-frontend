@@ -41,6 +41,7 @@ export const columns: ColumnDef<Project>[] = [
   {
     accessorKey: 'project_name',
     header: 'Project Name',
+    id: 'search', // Maps to backend 'search' parameter
     cell: ({ row }) => {
       const project = row.original
       return (
@@ -57,6 +58,7 @@ export const columns: ColumnDef<Project>[] = [
   {
     accessorKey: 'created_by',
     header: 'Created By',
+    id: 'created_by', // Maps to backend 'created_by' parameter
     cell: ({ row }) => {
       const project = row.original
       const createdBy = project.created_by || (project as any).createdBy || (project as any).user?.display_name || (project as any).user?.full_name || 'N/A'
@@ -86,6 +88,7 @@ export const columns: ColumnDef<Project>[] = [
   {
     accessorKey: 'client.name',
     header: 'Client',
+    id: 'client_name', // Maps to backend 'client_name' parameter
     cell: ({ row }) => {
       const project = row.original
       
@@ -132,6 +135,7 @@ export const columns: ColumnDef<Project>[] = [
   {
     accessorKey: 'created_at',
     header: 'Created On',
+    id: 'created_at_from', // Maps to backend date range parameters
     cell: ({ row }) => {
       const project = row.original
       return (
@@ -149,6 +153,7 @@ export const columns: ColumnDef<Project>[] = [
   {
     accessorKey: 'source_languages',
     header: 'Languages',
+    id: 'languages', // Maps to backend 'languages' parameter
     cell: ({ row }) => {
       const project = row.original
       const src = project.source_languages?.[0]?.code

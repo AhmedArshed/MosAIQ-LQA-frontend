@@ -7,6 +7,7 @@ import { Eye, ArrowLeft, LogOut, ChevronDown, User, FileText, CheckCircle2, Cloc
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { getMyJobs, getMyCompletedJobs, getTranslatorResults, getTranslatorFilters, TranslatorResult, MyJob, MyJobsResponse, acceptJobAssignment, submitFirstReviewerStage, submitTranslatorStage, submitReviewer2Stage, submitArbitratorStage } from '@/services/jobService'
 import { DataTable } from '@/components/projects/enhanced-table/data-table'
 import { completedJobColumns, CompletedJobRow } from './completed-jobs-columns'
@@ -588,9 +589,20 @@ export default function TranslatorDashboard() {
                   </p>
 
                   {/* Job Title */}
-                  <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                    {job.job_name}
-                  </h3>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <h3 className="text-lg font-semibold text-gray-900 mb-3 truncate block max-w-[200px]">
+                          {job.job_name}
+                        </h3>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" align="start" className="max-w-[300px] z-50">
+                        <div className="text-xs">
+                          <div className="font-medium break-words">{job.job_name}</div>
+                        </div>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
 
                   {/* Language Direction */}
                   <div className="flex items-center gap-2 mb-3">

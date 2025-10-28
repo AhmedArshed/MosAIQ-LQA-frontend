@@ -5,6 +5,11 @@ import { getProjects  } from '@/services/projectService';
 
 export type UseProjectListParams = {
   search?: string;
+  created_by?: string;
+  client_name?: string;
+  created_at_from?: string; // YYYY-MM-DD format
+  created_at_to?: string; // YYYY-MM-DD format
+  languages?: string;
   status?: string;
   is_active?: boolean;
   ordering?: string;

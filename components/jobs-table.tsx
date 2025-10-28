@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react"
 import { apiRequest } from "@/services/api"
 import { deleteJob } from "@/services/jobService"
+import { useQueryClient } from '@tanstack/react-query'
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -111,6 +112,7 @@ interface JobsTableProps {
 }
 
 export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChange, searchValue, onSearchChange, orderBy, orderDirection, onOrderChange, isLoading = false, hideActions = false }: JobsTableProps) {
+  const queryClient = useQueryClient()
   const [selectedStage, setSelectedStage] = useState<StageData | null>(null);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -166,8 +168,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
         toast.success(response.message || "Job deleted successfully");
         setDeleteModalOpen(false);
         setSelectedJob(null);
-        // Refresh the page to update the job list
-        window.location.reload();
+        // Invalidate job list queries to refresh the data
+        queryClient.invalidateQueries({ queryKey: ['jobList'] });
+        queryClient.invalidateQueries({ queryKey: ['projectJobList'] });
       } else {
         toast.error(response.message || "Failed to delete job");
       }
@@ -221,8 +224,9 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
 
       setBulkDeleteModalOpen(false);
       setRowSelection({});
-      // Refresh the page to update the job list
-      window.location.reload();
+      // Invalidate job list queries to refresh the data
+      queryClient.invalidateQueries({ queryKey: ['jobList'] });
+      queryClient.invalidateQueries({ queryKey: ['projectJobList'] });
     } catch (error) {
       console.error('Error deleting jobs:', error);
       toast.error("An unexpected error occurred while deleting jobs");

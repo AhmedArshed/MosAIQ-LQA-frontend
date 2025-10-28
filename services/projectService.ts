@@ -120,6 +120,11 @@ import { CreateProjectPayload } from "@/interfaces/projects"
 
 export type GetProjectsParams = {
   search?: string;
+  created_by?: string;
+  client_name?: string;
+  created_at_from?: string; // YYYY-MM-DD format
+  created_at_to?: string; // YYYY-MM-DD format
+  languages?: string;
   status?: string;
   is_active?: boolean;
   ordering?: string;

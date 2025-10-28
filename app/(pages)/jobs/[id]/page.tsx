@@ -96,20 +96,7 @@ const JobDetailPageWrapper = () => {
   if (loading) {
     return (
       <div className="flex-1 flex flex-col bg-white">
-        {/* Fixed Header Skeleton */}
-        <div className="fixed top-16 left-0 right-0 z-40 bg-white border-b border-gray-200 px-6 py-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Skeleton className="h-8 w-16" />
-              <div className="h-6 w-px bg-gray-200"></div>
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-3 w-3" />
-                <Skeleton className="h-4 w-24" />
-              </div>
-            </div>
-          </div>
-        </div>
+        
         
         <main className="flex-1 p-4 pt-20 overflow-auto">
           <div className="max-w-7xl mx-auto space-y-4">

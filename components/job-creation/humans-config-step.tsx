@@ -21,10 +21,13 @@ interface HumansConfigStepProps {
 }
 
 export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
-  const [users, setUsers] = useState<User[]>([])
+  // Separate user lists for each input
+  const [reviewerUsers, setReviewerUsers] = useState<User[]>([])
+  const [translatorUsers, setTranslatorUsers] = useState<User[]>([])
+  const [arbitratorUsers, setArbitratorUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  
+
   // Search states for each user input
   const [reviewerOpen, setReviewerOpen] = useState(false)
   const [translatorOpen, setTranslatorOpen] = useState(false)
@@ -33,51 +36,75 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
   const [translatorSearch, setTranslatorSearch] = useState("")
   const [arbitratorSearch, setArbitratorSearch] = useState("")
   const [isSearching, setIsSearching] = useState(false)
-  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null)
+  
+  // Separate search timeouts for each input
+  const [reviewerSearchTimeout, setReviewerSearchTimeout] = useState<NodeJS.Timeout | null>(null)
+  const [translatorSearchTimeout, setTranslatorSearchTimeout] = useState<NodeJS.Timeout | null>(null)
+  const [arbitratorSearchTimeout, setArbitratorSearchTimeout] = useState<NodeJS.Timeout | null>(null)
 
-  // Fetch users with search
-  const fetchUsers = async (searchQuery = "") => {
+  // Fetch users with search for specific input type
+  const fetchUsers = async (searchQuery = "", userType: 'reviewer' | 'translator' | 'arbitrator') => {
     try {
       setIsSearching(true)
       const response = await getUsers(searchQuery)
-      console.log('Users API response:', response)
-      console.log('Users data:', response.data)
-      setUsers(response.data || [])
-    } catch (err) {
-      console.error('Failed to fetch users:', err)
-      setError('Failed to load users. Please try again.')
-    } finally {
+      console.log(`${userType} Users API response:`, response)
+      console.log(`${userType} Users data:`, response.data)
+      
+      // Update the specific user list based on type
+      switch (userType) {
+        case 'reviewer':
+          setReviewerUsers(response.data || [])
+          break
+        case 'translator':
+          setTranslatorUsers(response.data || [])
+          break
+        case 'arbitrator':
+          setArbitratorUsers(response.data || [])
+          break
+      }
+      } catch (err) {
+      console.error(`Failed to fetch ${userType} users:`, err)
+        setError('Failed to load users. Please try again.')
+      } finally {
       setIsSearching(false)
-      setLoading(false)
+        setLoading(false)
+      }
     }
-  }
 
-  // Search users with debounce
-  const searchUsers = async (searchQuery: string) => {
-    // Clear existing timeout
-    if (searchTimeout) {
-      clearTimeout(searchTimeout)
+  // Search users with debounce for specific input type
+  const searchUsers = async (searchQuery: string, userType: 'reviewer' | 'translator' | 'arbitrator') => {
+    // Clear existing timeout for this specific input
+    const timeoutState = userType === 'reviewer' ? reviewerSearchTimeout : 
+                        userType === 'translator' ? translatorSearchTimeout : arbitratorSearchTimeout
+    const setTimeoutState = userType === 'reviewer' ? setReviewerSearchTimeout : 
+                           userType === 'translator' ? setTranslatorSearchTimeout : setArbitratorSearchTimeout
+    
+    if (timeoutState) {
+      clearTimeout(timeoutState)
     }
     
     // Set new timeout
     const timeout = setTimeout(() => {
-      fetchUsers(searchQuery)
+      fetchUsers(searchQuery, userType)
     }, 300)
     
-    setSearchTimeout(timeout)
+    setTimeoutState(timeout)
   }
 
   useEffect(() => {
-    fetchUsers("")
+    // Fetch initial users for all inputs
+    fetchUsers("", 'reviewer')
+    fetchUsers("", 'translator')
+    fetchUsers("", 'arbitrator')
   }, [])
 
-  // Show all users (no role filtering)
-  const fallbackTranslators = users
-  const fallbackReviewers = users
+  // Show all users (no role filtering) - keeping for backward compatibility
+  const fallbackTranslators = translatorUsers
+  const fallbackReviewers = reviewerUsers
   
-  console.log('All users:', users)
-  console.log('Fallback translators:', fallbackTranslators)
-  console.log('Fallback reviewers:', fallbackReviewers)
+  console.log('Reviewer users:', reviewerUsers)
+  console.log('Translator users:', translatorUsers)
+  console.log('Arbitrator users:', arbitratorUsers)
 
   if (loading) {
     return (
@@ -133,9 +160,9 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                 className="mt-2 w-full justify-between h-10 rounded-md"
               >
                 {data.reviewer
-                  ? users.find((user) => user.id.toString() === data.reviewer?.toString())?.display_name || 
-                    users.find((user) => user.id.toString() === data.reviewer?.toString())?.first_name + " " + 
-                    users.find((user) => user.id.toString() === data.reviewer?.toString())?.last_name
+                  ? reviewerUsers.find((user) => user.id.toString() === data.reviewer?.toString())?.display_name || 
+                    reviewerUsers.find((user) => user.id.toString() === data.reviewer?.toString())?.first_name + " " + 
+                    reviewerUsers.find((user) => user.id.toString() === data.reviewer?.toString())?.last_name
                   : "Choose a reviewer"}
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
@@ -147,14 +174,14 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                   value={reviewerSearch}
                   onValueChange={(value) => {
                     setReviewerSearch(value)
-                    searchUsers(value)
+                    searchUsers(value, 'reviewer')
                   }}
                   className="h-9"
                 />
                 <CommandList className="max-h-[300px] overflow-y-auto">
                   <CommandEmpty>No reviewers found.</CommandEmpty>
                   <CommandGroup>
-                    {users.map((user) => (
+                    {reviewerUsers.map((user) => (
                       <CommandItem
                         key={user.id}
                         value={user.display_name || `${user.first_name} ${user.last_name}`}
@@ -190,9 +217,9 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                 className="mt-2 w-full justify-between h-10 rounded-md"
               >
                 {data.translator
-                  ? users.find((user) => user.id.toString() === data.translator?.toString())?.display_name || 
-                    users.find((user) => user.id.toString() === data.translator?.toString())?.first_name + " " + 
-                    users.find((user) => user.id.toString() === data.translator?.toString())?.last_name
+                  ? translatorUsers.find((user) => user.id.toString() === data.translator?.toString())?.display_name || 
+                    translatorUsers.find((user) => user.id.toString() === data.translator?.toString())?.first_name + " " + 
+                    translatorUsers.find((user) => user.id.toString() === data.translator?.toString())?.last_name
                   : "Choose a translator"}
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
@@ -204,14 +231,14 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                   value={translatorSearch}
                   onValueChange={(value) => {
                     setTranslatorSearch(value)
-                    searchUsers(value)
+                    searchUsers(value, 'translator')
                   }}
                   className="h-9"
                 />
                 <CommandList className="max-h-[300px] overflow-y-auto">
                   <CommandEmpty>No translators found.</CommandEmpty>
                   <CommandGroup>
-                    {users.map((user) => (
+                    {translatorUsers.map((user) => (
                       <CommandItem
                         key={user.id}
                         value={user.display_name || `${user.first_name} ${user.last_name}`}
@@ -247,9 +274,9 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                 className="mt-2 w-full justify-between h-10 rounded-md"
               >
                 {data.arbitrator
-                  ? users.find((user) => user.id.toString() === data.arbitrator?.toString())?.display_name || 
-                    users.find((user) => user.id.toString() === data.arbitrator?.toString())?.first_name + " " + 
-                    users.find((user) => user.id.toString() === data.arbitrator?.toString())?.last_name
+                  ? arbitratorUsers.find((user) => user.id.toString() === data.arbitrator?.toString())?.display_name || 
+                    arbitratorUsers.find((user) => user.id.toString() === data.arbitrator?.toString())?.first_name + " " + 
+                    arbitratorUsers.find((user) => user.id.toString() === data.arbitrator?.toString())?.last_name
                   : "Choose an arbitrator"}
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
@@ -261,14 +288,14 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                   value={arbitratorSearch}
                   onValueChange={(value) => {
                     setArbitratorSearch(value)
-                    searchUsers(value)
+                    searchUsers(value, 'arbitrator')
                   }}
                   className="h-9"
                 />
                 <CommandList className="max-h-[300px] overflow-y-auto">
                   <CommandEmpty>No arbitrators found.</CommandEmpty>
                   <CommandGroup>
-                    {users.map((user) => (
+                    {arbitratorUsers.map((user) => (
                       <CommandItem
                         key={user.id}
                         value={user.display_name || `${user.first_name} ${user.last_name}`}
@@ -291,7 +318,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
               </Command>
             </PopoverContent>
           </Popover>
-          {users.length === 0 && (
+          {arbitratorUsers.length === 0 && (
             <p className="text-xs text-gray-500 mt-1">
               No users available. Please add users in the Users section.
             </p>

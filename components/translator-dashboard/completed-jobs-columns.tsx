@@ -1,6 +1,7 @@
 "use client"
 
 import { ColumnDef } from '@tanstack/react-table'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 export type CompletedJobRow = {
   id: number
@@ -26,6 +27,25 @@ export const completedJobColumns: ColumnDef<CompletedJobRow, any>[] = [
     accessorKey: 'job_name',
     header: 'Job Name',
     filterFn: 'includesString',
+    cell: ({ row }) => {
+      const job = row.original
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="text-sm font-medium text-gray-900 truncate block max-w-[200px]">
+                {job.job_name}
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="top" align="start" className="max-w-[300px] z-50">
+              <div className="text-xs">
+                <div className="font-medium break-words">{job.job_name}</div>
+              </div>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )
+    }
   },
   {
     id: 'stage',

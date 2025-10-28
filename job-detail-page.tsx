@@ -513,10 +513,10 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     <Globe className="w-3.5 h-3.5 text-purple-600" />
                   </div>
                   <div>
-                    <div className="text-xs text-gray-500 mb-1">Language Pair</div>
                     <span className="chip bg-gradient-to-r from-purple-50 to-pink-50 text-purple-700 px-2 py-1 rounded-full text-xs font-medium border border-purple-200">
                       {fileDetails ? `${(fileDetails.source_language || '').toUpperCase()} → ${(fileDetails.target_language || '').toUpperCase()}` : (isMetaLoading ? '...' : '—')}
                     </span>
+                    <div className="text-xs text-gray-500 mt-1">Language Pair</div>
                   </div>
                 </div>
               </Card>
@@ -527,8 +527,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     <Target className="w-3.5 h-3.5 text-orange-600" />
                   </div>
                   <div>
-                    <div className="text-xs text-gray-500 mb-1">Segments</div>
                     <div className="text-lg font-semibold text-gray-900">{fileDetails ? fileDetails.total_segments : (isMetaLoading ? '...' : '—')}</div>
+                    <div className="text-xs text-gray-500">Segments</div>
                   </div>
                 </div>
               </Card>
@@ -539,8 +539,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     <FileText className="w-3.5 h-3.5 text-green-600" />
                   </div>
                   <div>
-                    <div className="text-xs text-gray-500 mb-1">Words</div>
                     <div className="text-lg font-semibold text-gray-900">{fileDetails ? fileDetails.total_words : (isMetaLoading ? '...' : '—')}</div>
+                    <div className="text-xs text-gray-500">Words</div>
                   </div>
                 </div>
               </Card>
@@ -551,8 +551,8 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                     <Calendar className="w-3.5 h-3.5 text-red-600" />
                   </div>
                   <div>
-                    <div className="text-xs text-gray-500 mb-1">Created At</div>
                     <div className="text-lg font-semibold text-gray-900">{fileDetails?.created_at ? new Date(fileDetails.created_at).toLocaleDateString() : (isMetaLoading ? '...' : '—')}</div>
+                    <div className="text-xs text-gray-500">Created At</div>
                   </div>
                 </div>
               </Card>
@@ -894,8 +894,27 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
                                   const url = window.URL.createObjectURL(blob)
                                   const a = document.createElement('a')
                                   a.href = url
-                                  // Force Excel format for all file downloads
-                                  a.download = `${job.name || 'job'}_${type}.xlsx`
+                                  // Use appropriate file extension based on content type
+                                  const contentType = blob.type
+                                  let extension = '.txt' // default
+                                  if (contentType.includes('xlsx') || contentType.includes('excel')) {
+                                    extension = '.xlsx'
+                                  } else if (contentType.includes('xls')) {
+                                    extension = '.xls'
+                                  } else if (contentType.includes('csv')) {
+                                    extension = '.csv'
+                                  } else if (contentType.includes('json')) {
+                                    extension = '.json'
+                                  } else if (contentType.includes('xml')) {
+                                    extension = '.xml'
+                                  } else if (contentType.includes('pdf')) {
+                                    extension = '.pdf'
+                                  } else if (contentType.includes('docx')) {
+                                    extension = '.docx'
+                                  } else if (contentType.includes('doc')) {
+                                    extension = '.doc'
+                                  }
+                                  a.download = `${job.name || 'job'}_${type}${extension}`
                                   document.body.appendChild(a)
                                   a.click()
                                   a.remove()

@@ -22,6 +22,7 @@ import { EditModal } from './edit-modal'
 import { ActionButtons } from './action-buttons'
 import { deleteProject } from '@/services/projectService'
 import { toast } from 'sonner'
+import { useQueryClient } from '@tanstack/react-query'
 
 
 interface DataTableProps<TData, TValue> {
@@ -57,6 +58,7 @@ export function DataTable<TData, TValue>({
   hideCheckboxes = false,
   borderless = false,
 }: DataTableProps<TData, TValue>) {
+  const queryClient = useQueryClient()
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [showFilters, setShowFilters] = useState(defaultShowFilters)
@@ -111,8 +113,16 @@ export function DataTable<TData, TValue>({
     const columnId = column.id as string
 
     switch (columnId) {
-      case 'created_at':
+      case 'search':
+        return <TextFilter column={column} table={table} />
+      case 'created_by':
+        return <TextFilter column={column} table={table} />
+      case 'client_name':
+        return <TextFilter column={column} table={table} />
+      case 'created_at_from':
         return <DateRangeFilter column={column} table={table} />
+      case 'languages':
+        return <LanguageFilter column={column} table={table} />
       case 'segment_order':
         return <NumberFilter column={column} table={table} />
       case 'status':
@@ -139,10 +149,12 @@ export function DataTable<TData, TValue>({
   }
 
   const handleEditSave = (updatedProject: any) => {
-    // Close modal and refresh the page to show updated data
+    // Close modal and invalidate queries to refresh data
     setEditModalOpen(false)
     setSelectedProject(null)
-    if (typeof window !== 'undefined') window.location.reload()
+    // Invalidate project list queries to refresh the data
+    queryClient.invalidateQueries({ queryKey: ['projectList'] })
+    toast.success('Project updated successfully')
   }
 
   const handleDelete = async (project: any) => {
@@ -158,8 +170,8 @@ export function DataTable<TData, TValue>({
         toast.success(res.message || 'Project deleted successfully')
         setDeleteModalOpen(false)
         setSelectedProject(null)
-        // Refresh list - naive reload; can be replaced with refetch callback
-        if (typeof window !== 'undefined') window.location.reload()
+        // Invalidate project list queries to refresh the data
+        queryClient.invalidateQueries({ queryKey: ['projectList'] })
       } else {
         toast.error(res.message || 'Failed to delete project')
       }
@@ -177,9 +189,12 @@ export function DataTable<TData, TValue>({
       const results = await Promise.all(ids.map(id => deleteProject(id)))
       const success = results.filter(r => r.success).length
       const fail = results.length - success
-      if (success > 0) toast.success(`${success} project(s) deleted${fail ? `, ${fail} failed` : ''}`)
+      if (success > 0) {
+        toast.success(`${success} project(s) deleted${fail ? `, ${fail} failed` : ''}`)
+        // Invalidate project list queries to refresh the data
+        queryClient.invalidateQueries({ queryKey: ['projectList'] })
+      }
       if (fail && !success) toast.error('Failed to delete selected projects')
-      if (success) if (typeof window !== 'undefined') window.location.reload()
     } catch (e: any) {
       toast.error(e?.message || 'Failed to delete selected projects')
     }
@@ -376,7 +391,7 @@ export function DataTable<TData, TValue>({
                   colSpan={table.getAllLeafColumns().length + (selectable ? 1 : 0)}
                   className="px-4 py-8 text-sm text-gray-500 text-center"
                 >
-                  No results found
+                  No projects
                 </td>
               </tr>
             ) : table.getRowModel().rows.map((row) => (
