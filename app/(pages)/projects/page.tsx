@@ -97,36 +97,39 @@ function Dashboard() {
     
     // Map filter IDs to state setters
     filters.forEach(filter => {
+      const value = filter.value
+      const isEmpty = value === '' || value === null || value === undefined
+      
       switch (filter.id) {
         case 'search':
-          setSearchQuery(filter.value || '')
+          setSearchQuery(isEmpty ? '' : value)
           break
         case 'created_by':
-          setCreatedBy(filter.value || undefined)
+          setCreatedBy(isEmpty ? undefined : value)
           break
         case 'client_name':
-          setClientName(filter.value || undefined)
+          setClientName(isEmpty ? undefined : value)
           break
         case 'created_at_from':
-          setCreatedAtFrom(filter.value ? filter.value[0]?.toISOString().split('T')[0] : undefined)
+          setCreatedAtFrom(isEmpty ? undefined : (value ? value[0]?.toISOString().split('T')[0] : undefined))
           break
         case 'created_at_to':
-          setCreatedAtTo(filter.value ? filter.value[1]?.toISOString().split('T')[0] : undefined)
+          setCreatedAtTo(isEmpty ? undefined : (value ? value[1]?.toISOString().split('T')[0] : undefined))
           break
         case 'languages':
-          setLanguages(filter.value || undefined)
+          setLanguages(isEmpty ? undefined : value)
           break
         case 'status':
-          setStatus(filter.value || undefined)
+          setStatus(isEmpty ? undefined : value)
           break
         case 'is_active':
-          setIsActive(filter.value === 'all' ? undefined : filter.value === 'active')
+          setIsActive(value === 'all' ? undefined : (value === 'active' ? true : (value === 'inactive' ? false : undefined)))
           break
         case 'ordering':
-          setOrdering(filter.value || undefined)
+          setOrdering(isEmpty ? undefined : value)
           break
         case 'client':
-          setClientId(filter.value ? Number(filter.value) : undefined)
+          setClientId(isEmpty ? undefined : Number(value))
           break
       }
     })

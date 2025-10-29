@@ -605,9 +605,6 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
         await fetchAiResults(nextUrl)
         // Move to the first item of the newly loaded data
         setCurrentSegmentIndex(prev => prev + 1)
-        if (showPaginationToast) {
-          toast.success(`Loaded next 20 segments (${aiResults.length + 20} of ${totalCount} total)`) 
-        }
       } catch (err) {
         console.error('Error loading next page:', err)
         toast.error('Failed to load next page')
@@ -621,9 +618,6 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       try {
         await fetchAiResults(nextUrl)
         setCurrentSegmentIndex(prev => prev + 1)
-        if (showPaginationToast) {
-          toast.success(`Loaded next page (${aiResults.length + 20} of ${totalCount} total)`) 
-        }
       } catch (err) {
         console.error('Error loading next page:', err)
         toast.error('Failed to load next page')
