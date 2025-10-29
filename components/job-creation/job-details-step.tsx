@@ -227,6 +227,11 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
   };
 
   const removeFile = () => {
+    // Reset all upload-related state
+    setUploading(false)
+    setUploadProgress(0)
+    setUploadError(null)
+    
     onChange({
       ...data,
       file: null,
@@ -266,10 +271,10 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 9999 }}>
                 <Command>
                   <CommandInput placeholder="Search source language..." className="h-9" />
-                  <CommandList className="max-h-[300px] overflow-y-auto">
+                  <CommandList className="max-h-[300px] overflow-y-auto" style={{ maxHeight: '300px' }}>
                     <CommandEmpty>No language found.</CommandEmpty>
                     <CommandGroup>
                       {sourceLanguages.map((lang) => (
@@ -322,10 +327,10 @@ export function JobDetailsStep({ data, onChange, projectId }: JobDetailsStepProp
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 9999 }}>
                 <Command>
                   <CommandInput placeholder="Search target language..." className="h-9" />
-                  <CommandList className="max-h-[300px] overflow-y-auto">
+                  <CommandList className="max-h-[300px] overflow-y-auto" style={{ maxHeight: '300px' }}>
                     <CommandEmpty>No target language found.</CommandEmpty>
                     <CommandGroup>
                       {targetLanguages.map((lang) => (

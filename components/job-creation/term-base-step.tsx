@@ -243,7 +243,17 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
   }
 
   const removeFile = () => {
+    // Reset all upload-related state
     setUploadedFileId(undefined)
+    setUploading(false)
+    setUploadProgress(0)
+    setUploadError(null)
+    setSaveSuccess(false)
+    setSaveError(null)
+    setTemplateSaveSuccess(false)
+    setTemplateSaveError(null)
+    
+    // Reset all form data related to the file
     onChange({
       ...data,
       file: null,
@@ -251,7 +261,9 @@ export function TermBaseStep({ data, onChange, jobId, projectId, project }: Term
       sourceHeader: "",
       targetHeader: "",
       uploadedFileId: undefined,
-      selectedTermBase: "", // Clear existing termbase selection when removing file
+      selectedTermBase: "",
+      customName: "",
+      termBaseId: undefined,
     })
   }
 

@@ -312,21 +312,20 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
     }
   }, [isMounted, jobId])
 
-  // Fetch TB matches when segment changes
-  useEffect(() => {
-    if (currentSegment?.segmentId) {
-      fetchTbMatches()
-    }
-  }, [currentSegmentIndex, currentSegment?.segmentId])
-
-  // Refetch current segment data when component mounts or segment index changes
-  // This ensures we always have the latest data when returning to the editor
+  // Consolidated effect for segment changes - handles both data refresh and TB matches
   useEffect(() => {
     if (arbitratorResults.length > 0 && currentSegmentIndex >= 0) {
       const currentSegmentData = arbitratorResults[currentSegmentIndex]
       if (currentSegmentData && currentSegmentData.segment_order !== undefined) {
         console.log('Refetching current segment data:', currentSegmentData.segment_order)
+        
+        // First fetch the specific segment data
         fetchArbitratorSegment(currentSegmentData.segment_order)
+        
+        // Then fetch TB matches for the current segment
+        if (currentSegmentData.segment_order) {
+          fetchTbMatches()
+        }
       }
     }
   }, [currentSegmentIndex, arbitratorResults.length]) // Only depend on index and results length, not the full results array
@@ -407,7 +406,7 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
       } else {
         fetchContextData(1, false, false) // Fetch all data
       }
-    }, 300) // Debounce filter input
+    }, 2000) // 2 second debounce
     return () => clearTimeout(handler)
   }, [sourceFilter, targetFilter, jobId])
 
@@ -776,19 +775,11 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
             onPrevious={() => {
               const newIndex = Math.max(0, currentSegmentIndex - 1)
               setCurrentSegmentIndex(newIndex)
-              const segment = arbitratorResults[newIndex]
-              if (segment && segment.segment_order !== undefined && segment.segment_order !== null) {
-                fetchArbitratorSegment(segment.segment_order)
-              }
             }}
             onNext={() => {
               const totalSegments = arbitratorResults.length > 0 ? arbitratorResults.length : MOCK_SEGMENT_DATA.length
               const newIndex = Math.min(totalSegments - 1, currentSegmentIndex + 1)
               setCurrentSegmentIndex(newIndex)
-              const segment = arbitratorResults[newIndex]
-              if (segment && segment.segment_order !== undefined && segment.segment_order !== null) {
-                fetchArbitratorSegment(segment.segment_order)
-              }
             }}
             onClose={() => window.close()}
           />
@@ -892,6 +883,7 @@ export function ArbitratorReviewer({ jobId, jobName, fileName }: JobReviewerProp
                   onUndo={handleUndo}
                 isEditMode={isEditMode}
                 hasChanges={hasChanges}
+                saveDisabledExtra={isEditMode && errors.some(e => !e.category || !e.severity)}
                   isSaving={isSubmittingAction}
                   useCallbacksOnly={true}
                   rejectLabel="Reject Error"

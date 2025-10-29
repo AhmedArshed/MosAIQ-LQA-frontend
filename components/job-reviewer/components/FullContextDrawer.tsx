@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { PanelLeftClose, Search } from 'lucide-react'
 import { DrawerProps, ContextData } from '../types'
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 interface FullContextDrawerProps extends DrawerProps {
   filteredData: ContextData[]
@@ -38,6 +38,43 @@ export function FullContextDrawer({
 }: FullContextDrawerProps) {
   const tableRef = useRef<HTMLDivElement>(null)
   const scrollPositionRef = useRef<{ scrollTop: number; scrollHeight: number } | null>(null)
+
+  // Local input state with debouncing (2s after user stops typing)
+  const [localSourceFilter, setLocalSourceFilter] = useState(sourceFilter)
+  const [localTargetFilter, setLocalTargetFilter] = useState(targetFilter)
+  const sourceDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const targetDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Keep local state in sync when external props change (e.g., cleared elsewhere)
+  useEffect(() => {
+    setLocalSourceFilter(sourceFilter)
+  }, [sourceFilter])
+
+  useEffect(() => {
+    setLocalTargetFilter(targetFilter)
+  }, [targetFilter])
+
+  // Debounce source filter changes (2000ms)
+  useEffect(() => {
+    if (sourceDebounceRef.current) clearTimeout(sourceDebounceRef.current)
+    sourceDebounceRef.current = setTimeout(() => {
+      onSourceFilterChange(localSourceFilter)
+    }, 2000)
+    return () => {
+      if (sourceDebounceRef.current) clearTimeout(sourceDebounceRef.current)
+    }
+  }, [localSourceFilter, onSourceFilterChange])
+
+  // Debounce target filter changes (2000ms)
+  useEffect(() => {
+    if (targetDebounceRef.current) clearTimeout(targetDebounceRef.current)
+    targetDebounceRef.current = setTimeout(() => {
+      onTargetFilterChange(localTargetFilter)
+    }, 2000)
+    return () => {
+      if (targetDebounceRef.current) clearTimeout(targetDebounceRef.current)
+    }
+  }, [localTargetFilter, onTargetFilterChange])
 
   // Auto-scroll to active row when currentSegmentId changes
   useEffect(() => {
@@ -127,8 +164,8 @@ export function FullContextDrawer({
                       <input
                         type="text"
                         placeholder="Filter source..."
-                        value={sourceFilter}
-                        onChange={(e) => onSourceFilterChange(e.target.value)}
+                        value={localSourceFilter}
+                        onChange={(e) => setLocalSourceFilter(e.target.value)}
                         className="w-full pl-7 pr-2 py-1 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400 placeholder:font-light"
                       />
                     </div>
@@ -139,8 +176,8 @@ export function FullContextDrawer({
                       <input
                         type="text"
                         placeholder="Filter target..."
-                        value={targetFilter}
-                        onChange={(e) => onTargetFilterChange(e.target.value)}
+                        value={localTargetFilter}
+                        onChange={(e) => setLocalTargetFilter(e.target.value)}
                         className="w-full pl-7 pr-2 py-1 border border-gray-300 rounded text-xs focus:ring-1 focus:ring-blue-500 focus:border-transparent placeholder:text-gray-400 placeholder:font-light"
                       />
                     </div>

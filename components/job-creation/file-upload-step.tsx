@@ -162,6 +162,11 @@ export function FileUploadStep({ data, onChange, jobId }: FileUploadStepProps) {
 
 
   const removeFile = () => {
+    // Reset all upload-related state
+    setUploading(false)
+    setUploadProgress(0)
+    setUploadError(null)
+    
     onChange({
       ...data,
       file: null,

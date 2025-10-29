@@ -81,9 +81,15 @@ export function AppSidebar({
       if (response.success) {
         const totalJobs = (response.queue_status?.total_pending || 0) + (response.queue_status?.total_processing || 0)
         setJobQueueCount(totalJobs)
+      } else {
+        // Gracefully handle non-success without noisy errors
+        setJobQueueCount(0)
       }
     } catch (error) {
-      console.error('Error fetching job queue count:', error)
+      // Avoid noisy empty-object errors; log a concise, readable message
+      const msg = (error as any)?.message || 'Unknown error'
+      console.warn('Error fetching job queue count:', msg)
+      setJobQueueCount(0)
     }
   }
 

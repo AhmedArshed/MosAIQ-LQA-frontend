@@ -21,6 +21,7 @@ import { useParams } from 'next/navigation'
 import { useTitle } from '@/contexts/TitleContext'
 import { getJobDetails } from '@/services/jobService' // Adjust the import path as necessary
 import  { JobDetailsResponse , JobProject, Job } from "@/services/jobService"
+import { toast } from 'sonner'
 
 
 interface JobCreationFlowProps {
@@ -226,6 +227,9 @@ function JobCreationFlow({ job }: JobCreationFlowProps) {
           console.log('Save glossary payload:', saveGlossaryPayload)
           const saveResponse = await updateTermBaseTerms(saveGlossaryPayload)
           console.log('Save glossary response:', saveResponse)
+          
+          // Show success toast for glossary save
+          toast.success("Glossary saved successfully!")
           
           // Extract term_base_id from response
           termBaseId = saveResponse?.data?.term_base_id || saveResponse?.term_base_id || termBaseFileId

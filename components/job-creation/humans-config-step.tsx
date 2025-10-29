@@ -151,7 +151,21 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
       <div className="space-y-6">
         <div>
           <Label className="text-sm font-medium text-gray-700">Select Reviewer</Label>
-          <Popover open={reviewerOpen} onOpenChange={setReviewerOpen}>
+          <Popover open={reviewerOpen} onOpenChange={(open) => {
+            setReviewerOpen(open)
+            if (open) {
+              // Reset other searches and close other popovers
+              if (translatorSearchTimeout) clearTimeout(translatorSearchTimeout)
+              if (arbitratorSearchTimeout) clearTimeout(arbitratorSearchTimeout)
+              setTranslatorSearch("")
+              setArbitratorSearch("")
+              setTranslatorOpen(false)
+              setArbitratorOpen(false)
+              // Restore full lists for others
+              fetchUsers("", 'translator')
+              fetchUsers("", 'arbitrator')
+            }
+          }}>
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
@@ -167,7 +181,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 9999 }}>
               <Command shouldFilter={false}>
                 <CommandInput
                   placeholder="Search reviewers..."
@@ -178,7 +192,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                   }}
                   className="h-9"
                 />
-                <CommandList className="max-h-[300px] overflow-y-auto">
+                <CommandList className="max-h-[300px] overflow-y-auto" style={{ maxHeight: '300px' }}>
                   <CommandEmpty>No reviewers found.</CommandEmpty>
                   <CommandGroup>
                     {reviewerUsers.map((user) => (
@@ -208,7 +222,21 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
 
         <div>
           <Label className="text-sm font-medium text-gray-700">Select Translator</Label>
-          <Popover open={translatorOpen} onOpenChange={setTranslatorOpen}>
+          <Popover open={translatorOpen} onOpenChange={(open) => {
+            setTranslatorOpen(open)
+            if (open) {
+              // Reset other searches and close other popovers
+              if (reviewerSearchTimeout) clearTimeout(reviewerSearchTimeout)
+              if (arbitratorSearchTimeout) clearTimeout(arbitratorSearchTimeout)
+              setReviewerSearch("")
+              setArbitratorSearch("")
+              setReviewerOpen(false)
+              setArbitratorOpen(false)
+              // Restore full lists for others
+              fetchUsers("", 'reviewer')
+              fetchUsers("", 'arbitrator')
+            }
+          }}>
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
@@ -224,7 +252,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 9999 }}>
               <Command shouldFilter={false}>
                 <CommandInput
                   placeholder="Search translators..."
@@ -235,7 +263,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                   }}
                   className="h-9"
                 />
-                <CommandList className="max-h-[300px] overflow-y-auto">
+                <CommandList className="max-h-[300px] overflow-y-auto" style={{ maxHeight: '300px' }}>
                   <CommandEmpty>No translators found.</CommandEmpty>
                   <CommandGroup>
                     {translatorUsers.map((user) => (
@@ -265,7 +293,21 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
 
         <div>
           <Label className="text-sm font-medium text-gray-700">Select Arbitrator</Label>
-          <Popover open={arbitratorOpen} onOpenChange={setArbitratorOpen}>
+          <Popover open={arbitratorOpen} onOpenChange={(open) => {
+            setArbitratorOpen(open)
+            if (open) {
+              // Reset other searches and close other popovers
+              if (reviewerSearchTimeout) clearTimeout(reviewerSearchTimeout)
+              if (translatorSearchTimeout) clearTimeout(translatorSearchTimeout)
+              setReviewerSearch("")
+              setTranslatorSearch("")
+              setReviewerOpen(false)
+              setTranslatorOpen(false)
+              // Restore full lists for others
+              fetchUsers("", 'reviewer')
+              fetchUsers("", 'translator')
+            }
+          }}>
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
@@ -281,7 +323,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+            <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 9999 }}>
               <Command shouldFilter={false}>
                 <CommandInput
                   placeholder="Search arbitrators..."
@@ -292,7 +334,7 @@ export function WorkflowStep({ data, onChange }: HumansConfigStepProps) {
                   }}
                   className="h-9"
                 />
-                <CommandList className="max-h-[300px] overflow-y-auto">
+                <CommandList className="max-h-[300px] overflow-y-auto" style={{ maxHeight: '300px' }}>
                   <CommandEmpty>No arbitrators found.</CommandEmpty>
                   <CommandGroup>
                     {arbitratorUsers.map((user) => (

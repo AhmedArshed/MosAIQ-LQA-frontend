@@ -31,6 +31,10 @@ export interface JobCurrentStatusResponse {
 
 export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrentStatusResponse> {
   try {
+    // Gracefully handle empty input
+    if (!Array.isArray(jobIds) || jobIds.length === 0) {
+      return { success: true, data: [] }
+    }
     const response = await apiRequest(`/jobs/${jobIds.join(',')}/current-status/`, 'GET') as any
     
     // Handle the actual API response structure
@@ -88,12 +92,14 @@ export async function getJobsCurrentStatus(jobIds: number[]): Promise<JobCurrent
       success: true,
       data: data
     }
-  } catch (error) {
-    console.error('Error fetching jobs current status:', error)
+  } catch (error: any) {
+    // Avoid noisy empty-object logs; surface a concise message instead
+    const message = (error && (error.message || error.payload?.detail)) || 'Failed to fetch jobs current status'
+    console.warn('Error fetching jobs current status:', message)
     return {
       success: false,
       data: [],
-      message: error instanceof Error ? error.message : 'Failed to fetch jobs current status'
+      message
     }
   }
 }

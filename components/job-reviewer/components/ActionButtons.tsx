@@ -13,6 +13,7 @@ interface ActionButtonsProps {
   isEditMode: boolean
   hasChanges: boolean
   isSaving?: boolean
+  saveDisabledExtra?: boolean
   jobId: string
   currentResult: AiResult | undefined
   isAccepted?: boolean
@@ -40,6 +41,7 @@ export function ActionButtons({
   isEditMode,
   hasChanges,
   isSaving = false,
+  saveDisabledExtra = false,
   jobId,
   currentResult,
   isAccepted = false,
@@ -74,7 +76,7 @@ export function ActionButtons({
         </Button>
         <Button
           onClick={onSubmit}
-          disabled={!hasChanges || isSaving}
+          disabled={!hasChanges || isSaving || saveDisabledExtra}
           className="flex items-center gap-3 bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 hover:border-green-300 hover:text-green-800 px-8 py-4 font-semibold transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
           size="lg"
         >

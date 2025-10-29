@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -66,6 +66,7 @@ const mockTemplates = [
 
 export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideStepProps) {
   const { toast } = useToast()
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [dragActive, setDragActive] = useState(false)
   const [showSaveDialog, setShowSaveDialog] = useState(false)
   const [templateName, setTemplateName] = useState("")
@@ -130,6 +131,15 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
     if (!project) {
       setUploadError("Project data is required for upload");
       return;
+    }
+
+    // Prevent duplicate uploads by name during job creation session
+    const incomingNames = new Set(files.map(f => f.name.trim().toLowerCase()))
+    const existingNames = new Set((data.files || []).map(f => f.name.trim().toLowerCase()))
+    const duplicates = Array.from(incomingNames).filter(n => existingNames.has(n))
+    if (duplicates.length > 0) {
+      setUploadError(`Duplicate file${duplicates.length > 1 ? 's' : ''} not allowed: ${duplicates.join(', ')}`)
+      return
     }
 
     setUploading(true);
@@ -282,9 +292,30 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
 
   const removeFile = (index: number) => {
     const updatedFiles = data.files.filter((_, i) => i !== index)
+    const updatedFileIds = data.uploadedFileIds?.filter((_, i) => i !== index) || []
+    
+    // Reset upload-related state if removing all files
+    if (updatedFiles.length === 0) {
+      setUploading(false)
+      setUploadProgress(0)
+      setUploadError(null)
+      setSaveUploadedSuccess(false)
+      setSaveUploadedError(null)
+      setAiProcessed(false)
+      setAiProcessing(false)
+      
+      // Reset the file input value
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ""
+      }
+    }
+    
     onChange({
       ...data,
       files: updatedFiles,
+      uploadedFileIds: updatedFileIds,
+      // Reset style guide prompt if no files remain
+      styleGuidePrompt: updatedFiles.length === 0 ? "" : data.styleGuidePrompt,
     })
   }
 
@@ -540,6 +571,7 @@ export function StyleGuideStep({ jobId, data, onChange, project }: StyleGuideSte
               <label className="text-[#35b083] cursor-pointer hover:underline">
                 browse
                 <input
+                  ref={fileInputRef}
                   type="file"
                   className="hidden"
                   multiple

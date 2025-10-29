@@ -35,7 +35,12 @@ export function ConfirmationModal({
           </div>
         </DialogHeader>
         <div className="space-y-6">
-          <p className="text-gray-600">{message}</p>
+          <p className="text-gray-600">
+            {/* Truncate job name within quotes */}
+            <span className="inline-block max-w-[280px] align-bottom truncate">
+              {message}
+            </span>
+          </p>
           <div className="flex justify-end gap-3">
             <Button
               variant="outline"

@@ -231,25 +231,37 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
     }
   }
 
-  // Server-side filtering for full context (like Reviewer1)
+  // Server-side filtering for full context (like Reviewer1) with 2s debounce
   useEffect(() => {
-    const run = async () => {
-      if (!jobId) return
-      const search = (sourceFilter || targetFilter || '').trim()
-      if (!search) return
-      setIsLoadingContext(true)
-      const column: 'source' | 'target' = sourceFilter ? 'source' : 'target'
-      const res: any = await filterFileData(Number(jobId), {
-        filter_column: column,
-        filter_value: search,
-        filter_type: 'contains'
-      })
-      const rows = res?.data?.file_data || []
-      setContextData(rows)
-      setHasMoreContext(false)
-      setIsLoadingContext(false)
-    }
-    run()
+    const timeoutId = setTimeout(() => {
+      const run = async () => {
+        if (!jobId) return
+        const search = (sourceFilter || targetFilter || '').trim()
+        
+        setIsLoadingContext(true)
+        
+        if (!search) {
+          // If no search term, fetch all segments (default behavior)
+          await fetchFullContext(1, false)
+        } else {
+          // If there's a search term, filter the data
+          const column: 'source' | 'target' = sourceFilter ? 'source' : 'target'
+          const res: any = await filterFileData(Number(jobId), {
+            filter_column: column,
+            filter_value: search,
+            filter_type: 'contains'
+          })
+          const rows = res?.data?.file_data || []
+          setContextData(rows)
+          setHasMoreContext(false)
+        }
+        
+        setIsLoadingContext(false)
+      }
+      run()
+    }, 2000) // 2 second debounce
+
+    return () => clearTimeout(timeoutId)
   }, [sourceFilter, targetFilter])
 
   const fetchTbMatches = async (segmentId: string) => {
@@ -665,25 +677,11 @@ export function TranslatorReviewer({ jobId, jobName, fileName, initialSegmentOrd
             onPrevious={() => {
               const newIndex = Math.max(0, currentSegmentIndex - 1)
               setCurrentSegmentIndex(newIndex)
-              const segment = translatorResults[newIndex]
-              console.log('Previous navigation - segment data:', { segment, segmentOrder: segment?.segment_order })
-              if (segment && segment.segment_order !== undefined && segment.segment_order !== null) {
-                fetchTranslatorSegment(segment.segment_order)
-              } else {
-                console.warn('Cannot fetch segment - invalid segment_order:', segment?.segment_order)
-              }
             }}
             onNext={() => {
               const totalSegments = translatorResults.length
               const newIndex = Math.min(totalSegments - 1, currentSegmentIndex + 1)
               setCurrentSegmentIndex(newIndex)
-              const segment = translatorResults[newIndex]
-              console.log('Next navigation - segment data:', { segment, segmentOrder: segment?.segment_order })
-              if (segment && segment.segment_order !== undefined && segment.segment_order !== null) {
-                fetchTranslatorSegment(segment.segment_order)
-              } else {
-                console.warn('Cannot fetch segment - invalid segment_order:', segment?.segment_order)
-              }
             }}
             onClose={() => window.close()}
           />

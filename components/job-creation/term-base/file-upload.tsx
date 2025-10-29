@@ -1,5 +1,6 @@
 "use client"
 
+import { useRef } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -24,12 +25,22 @@ export function FileUpload({
   onFileSelect, 
   onRemoveFile 
 }: FileUploadProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  
   if (!isActive) return null
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) {
       onFileSelect(e.target.files[0])
     }
+  }
+
+  const handleRemoveFile = () => {
+    // Reset the file input value
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
+    }
+    onRemoveFile()
   }
 
   return (
@@ -46,6 +57,7 @@ export function FileUpload({
               <label className="text-[#35b083] cursor-pointer hover:underline">
                 browse
                 <input
+                  ref={fileInputRef}
                   type="file"
                   className="hidden"
                   accept=".xlsx,.csv,.tsv"
@@ -92,7 +104,7 @@ export function FileUpload({
               <Button 
                 variant="ghost" 
                 size="icon" 
-                onClick={onRemoveFile} 
+                onClick={handleRemoveFile} 
                 className="h-5 w-5 rounded-md"
                 disabled={uploading}
               >

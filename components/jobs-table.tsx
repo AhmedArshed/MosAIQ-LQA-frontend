@@ -373,93 +373,60 @@ export function JobsTable({ jobs, pagination, pageSizeOptions, onPaginationChang
     <>
       <Card className="bg-white border-0 shadow-none">
         <CardContent className="p-0">
-          {/* Bulk Actions Toolbar */}
-          {hasSelectedRows && (
-            <div className="flex items-center gap-4 px-4 py-3 bg-gray-50 border-b border-gray-100 animate-in slide-in-from-top-2 duration-300 ease-out">
-              <span className="text-sm text-gray-600">
-                {selectedRows} item{selectedRows > 1 ? 's' : ''} selected
-              </span>
-              <div className="flex items-center gap-2">
-                {(() => {
-                  const selectedJobIndices = Object.keys(rowSelection).filter(index => rowSelection[parseInt(index)])
-                  
-                  // Check if all selected jobs have overall_status = "pending"
-                  const allJobsPending = selectedJobIndices.length > 0 && selectedJobIndices.every(index => {
-                    const job = filteredJobs[parseInt(index)]
-                    if (!job) {
-                      console.warn('No job found at index:', index)
-                      return false
-                    }
-                    const overallStatus = String(job?.overall_status || '').toLowerCase()
-                    const isPending = overallStatus === 'pending'
-                    
-                    console.log('Job status check:', {
-                      name: job.name,
-                      overall_status: job.overall_status,
-                      isPending: isPending
-                    })
-                    
-                    return isPending
-                  })
-                  
-                  const isDisabled = !allJobsPending
-                  
-                  console.log('✅ Button state:', {
-                    selectedCount: selectedJobIndices.length,
-                    allJobsPending: allJobsPending,
-                    isDisabled: isDisabled
-                  })
-                  
-                  return (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          {isDisabled ? (
-                            <span className="inline-flex">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={handleInitiateJobs}
-                                disabled
-                                className={`gap-2 bg-gray-100 text-gray-500 border-2 border-gray-300 cursor-not-allowed`}
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="m176-120-56-56 301-302-181-45 198-123-17-234 179 151 216-88-87 217 151 178-234-16-124 198-45-181-301 301Zm24-520-80-80 80-80 80 80-80 80Zm355 197 48-79 93 7-60-71 35-86-86 35-71-59 7 92-79 49 90 22 23 90Zm165 323-80-80 80-80 80 80-80 80ZM569-570Z"/></svg>
-                                AI Processing
-                              </Button>
-                            </span>
-                          ) : (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={handleInitiateJobs}
-                              className={`gap-2 bg-[#00ab7d]/10 text-[#00ab7d] border-[#00ab7d]/20 hover:bg-[#00ab7d]/20 hover:text-[#00ab7d] hover:border-[#00ab7d]/30`}
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="m176-120-56-56 301-302-181-45 198-123-17-234 179 151 216-88-87 217 151 178-234-16-124 198-45-181-301 301Zm24-520-80-80 80-80 80 80-80 80Zm355 197 48-79 93 7-60-71 35-86-86 35-71-59 7 92-79 49 90 22 23 90Zm165 323-80-80 80-80 80 80-80 80ZM569-570Z"/></svg>
-                              AI Processing
-                            </Button>
-                          )}
-                        </TooltipTrigger>
-                            {isDisabled && (
-                              <TooltipContent className="bg-white text-gray-900 text-sm rounded-lg border border-gray-200 shadow-sm">
-                                <p>Only pending jobs can be initiated</p>
-                              </TooltipContent>
-                            )}
-                      </Tooltip>
-                    </TooltipProvider>
-                  )
-                })()}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleBulkDelete}
-                  className="gap-2 bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800 hover:border-red-300"
-                >
-                  <Trash2 className="h-4 w-4 text-red-500" />
-                  Delete Selected
-                </Button>
-              </div>
+          {/* Bulk Actions Toolbar - always visible; buttons disabled when none selected */}
+          <div className="flex items-center px-4 py-3 bg-gray-50 border-b border-gray-100">
+            <span className="text-sm text-gray-600">
+              {hasSelectedRows ? `${selectedRows} item${selectedRows > 1 ? 's' : ''} selected` : 'Select jobs to perform bulk actions'}
+            </span>
+            <div className="flex items-center gap-2 ml-auto">
+              {(() => {
+                const selectedJobIndices = Object.keys(rowSelection).filter(index => rowSelection[parseInt(index)])
+                // Only compute pending status when we have selection
+                const allJobsPending = selectedJobIndices.length > 0 && selectedJobIndices.every(index => {
+                  const job = filteredJobs[parseInt(index)]
+                  if (!job) return false
+                  const overallStatus = String(job?.overall_status || '').toLowerCase()
+                  return overallStatus === 'pending'
+                })
+                const aiDisabled = selectedJobIndices.length === 0 || !allJobsPending
+                return (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleInitiateJobs}
+                            disabled={aiDisabled}
+                            className={`${aiDisabled ? 'gap-2 bg-gray-100 text-gray-500 border-2 border-gray-300 cursor-not-allowed' : 'gap-2 bg-[#00ab7d]/10 text-[#00ab7d] border-[#00ab7d]/20 hover:bg-[#00ab7d]/20 hover:text-[#00ab7d] hover:border-[#00ab7d]/30'}`}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="m176-120-56-56 301-302-181-45 198-123-17-234 179 151 216-88-87 217 151 178-234-16-124 198-45-181-301 301Zm24-520-80-80 80-80 80 80-80 80Zm355 197 48-79 93 7-60-71 35-86-86 35-71-59 7 92-79 49 90 22 23 90Zm165 323-80-80 80-80 80 80-80 80ZM569-570Z"/></svg>
+                            AI Processing
+                          </Button>
+                        </span>
+                      </TooltipTrigger>
+                      {aiDisabled && (
+                        <TooltipContent className="bg-white text-gray-900 text-sm rounded-lg border border-gray-200 shadow-sm">
+                          <p>{selectedJobIndices.length === 0 ? 'Select at least one job' : 'Only pending jobs can be initiated'}</p>
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </TooltipProvider>
+                )
+              })()}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBulkDelete}
+                disabled={!hasSelectedRows}
+                className={`gap-2 ${!hasSelectedRows ? 'bg-gray-100 text-gray-500 border-2 border-gray-300 cursor-not-allowed' : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100 hover:text-red-800 hover:border-red-300'}`}
+              >
+                <Trash2 className="h-4 w-4 ${!hasSelectedRows ? 'text-gray-400' : 'text-red-500'}" />
+                Delete Selected
+              </Button>
             </div>
-          )}
+          </div>
 
           {/* Active Filters */}
           {columnFilters.length > 0 && (

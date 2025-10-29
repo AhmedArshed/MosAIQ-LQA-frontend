@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation'
 import { Badge } from "@/components/ui/badge"
 import { createJob } from "@/services/jobService"
 import { toast } from 'sonner'
+import { getErrorMessage } from '@/lib/errorUtils'
 
 interface JobCreationFlowProps {
   project: {
@@ -285,8 +286,10 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
         jobCount: jobCount,
       })
 
-    } catch (error) {
-      console.error('Job creation error:', error)
+    } catch (error: any) {
+      // Avoid noisy error overlay - keep logs concise
+      const conciseMessage = getErrorMessage(error)
+      console.warn('Job creation error:', conciseMessage)
       
       let userFriendlyMessage = "An unexpected error occurred. Please try again."
 
@@ -297,8 +300,8 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
         userFriendlyMessage = `A job with the name "${formData.jobName}" already exists. Please choose a different name.`
       } else if (error?.payload?.error?.details) {
         userFriendlyMessage = error.payload.error.details
-      } else if (error?.message) {
-        userFriendlyMessage = error.message
+      } else if (conciseMessage) {
+        userFriendlyMessage = conciseMessage
       } else if (typeof error === 'string') {
         userFriendlyMessage = error
       }
@@ -414,21 +417,21 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
       <StepNavigation currentStep={safeCurrentStep} steps={steps} onStepClick={handleStepClick} />
       <div className="flex-1 flex flex-col">
         {/* Header with Breadcrumbs and Back Button */}
-        <div className="bg-white border-b border-gray-200 px-6 py-4 mb-6">
+        <div className="bg-white border-b border-gray-200 px-4 py-2.5 mb-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2.5">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => router.push(`/projects/${project.id}`)}
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                className="flex items-center gap-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors h-7 px-2"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back
               </Button>
               
               {/* Breadcrumbs */}
-              <div className="flex items-center gap-2 text-sm text-gray-500">
+              <div className="flex items-center gap-1.5 text-sm text-gray-500">
                 <div 
                   className="flex items-center gap-1 hover:text-gray-700 cursor-pointer transition-colors"
                   onClick={() => router.push('/projects')}
@@ -441,7 +444,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
                   className="flex items-center gap-1 text-gray-900 hover:text-[#00ab7d] cursor-pointer transition-colors"
                   onClick={() => router.push(`/projects/${project.id}`)}
                 >
-                  <span className="font-medium">{project.project_name}</span>
+                  <span className="font-medium truncate max-w-[200px]">{project.project_name}</span>
                 </div>
                 <ChevronRight className="w-3 h-3" />
                 <div className="flex items-center gap-1 text-[#00ab7d]">
@@ -451,7 +454,7 @@ export function JobCreationFlow({ project, onBack, onSubmit }: JobCreationFlowPr
             </div>
             
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
+              <Badge variant="outline" className="text-[11px] h-5 px-2">
                 Step {currentStep + 1} of {steps.length}
               </Badge>
             </div>

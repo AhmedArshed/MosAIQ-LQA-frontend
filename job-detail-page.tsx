@@ -385,6 +385,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
     let timer: any
     const fetchStatuses = async () => {
       try {
+        if (!job?.id) return
         const res = await getJobsCurrentStatus([Number(job.id)])
         if (res.success && Array.isArray(res.data) && res.data.length > 0) {
           const jobInfo = res.data[0]
@@ -412,7 +413,9 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
             return { ...s, status, progress }
           }))
         }
-      } catch {}
+      } catch (err) {
+        // Silently skip transient errors to avoid noisy console/error overlay
+      }
     }
 
     fetchStatuses()
@@ -439,7 +442,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
     fetchMeta()
   }, [job.id])
 
-  // Fetch assignment for selected stage when opened
+  // Fetch assignment for selected stage when opened (with cache)
   useEffect(() => {
     const loadAssignment = async () => {
       const map: Record<string, any> = {
@@ -451,6 +454,10 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       if (selectedStage) {
         const role = map[selectedStage.name.toLowerCase()]
         if (role) {
+          // If we already have assignment state for this stage, skip API call
+          if (assignments.hasOwnProperty(selectedStage.name)) {
+            return
+          }
           setAssignmentLoading((prev) => ({ ...prev, [selectedStage.name]: true }))
           try {
           const res = await getJobAssignment(Number(job.id), role)
@@ -474,7 +481,7 @@ export function JobDetailPage({ job, onBack }: JobDetailPageProps) {
       }
     }
     loadAssignment()
-  }, [selectedStage, job.id])
+  }, [selectedStage, job.id, assignments])
 
   return (
     <div className="min-h-screen bg-white">

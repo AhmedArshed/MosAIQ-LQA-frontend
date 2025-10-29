@@ -95,7 +95,7 @@ export function MultiSelect({
           <ChevronsUpDown className="mt-0.5 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 60 }}>
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 9999 }}>
         <Command shouldFilter={false}>
           <CommandInput 
             placeholder="Search languages..." 
@@ -103,7 +103,7 @@ export function MultiSelect({
             value={searchValue}
             onValueChange={onSearch}
           />
-          <CommandList className="max-h-[300px] overflow-y-auto">
+          <CommandList className="max-h-[300px] overflow-y-auto" style={{ maxHeight: '300px' }}>
             <CommandEmpty>No languages found.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (

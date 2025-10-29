@@ -397,25 +397,37 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
       setIsLoadingMoreContext(false)
     }
   }
-  // Server filter full context when filters change
+  // Server filter full context when filters change (with 2s debounce)
   useEffect(() => {
-    const run = async () => {
-      if (!jobId) return
-      const search = (sourceFilter || targetFilter || '').trim()
-      if (!search) return
-      setIsLoadingContext(true)
-      const column: 'source' | 'target' = sourceFilter ? 'source' : 'target'
-      const res = await filterFileData(Number(jobId), {
-        filter_column: column,
-        filter_value: search,
-        filter_type: 'contains'
-      })
-      const rows = (res.data as any)?.file_data || []
-      setFileData(rows)
-      setHasMoreContext(false)
-      setIsLoadingContext(false)
-    }
-    run()
+    const timeoutId = setTimeout(() => {
+      const run = async () => {
+        if (!jobId) return
+        const search = (sourceFilter || targetFilter || '').trim()
+        
+        setIsLoadingContext(true)
+        
+        if (!search) {
+          // If no search term, fetch all segments (default behavior)
+          await fetchFullContext(1, false)
+        } else {
+          // If there's a search term, filter the data
+          const column: 'source' | 'target' = sourceFilter ? 'source' : 'target'
+          const res = await filterFileData(Number(jobId), {
+            filter_column: column,
+            filter_value: search,
+            filter_type: 'contains'
+          })
+          const rows = (res.data as any)?.file_data || []
+          setFileData(rows)
+          setHasMoreContext(false)
+        }
+        
+        setIsLoadingContext(false)
+      }
+      run()
+    }, 2000) // 2 second debounce
+
+    return () => clearTimeout(timeoutId)
   }, [sourceFilter, targetFilter])
 
   // Load more context data
@@ -482,6 +494,23 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
 
 
 
+  // Consolidated effect for segment changes - handles both data refresh and TB matches
+  useEffect(() => {
+    if (aiResults.length > 0 && currentSegmentIndex >= 0) {
+      const currentSegmentData = aiResults[currentSegmentIndex]
+      if (currentSegmentData && currentSegmentData.segment_order !== undefined) {
+        console.log('Refetching current segment data:', currentSegmentData.segment_order)
+        
+        // First fetch the specific segment data
+        fetchSpecificFirstReviewSegment(currentSegmentData.segment_order)
+        
+        // Then fetch TB matches for the current segment
+        fetchTbMatches(currentSegmentData.segment_order.toString())
+      }
+    }
+  }, [currentSegmentIndex, aiResults.length])
+
+  // Separate effect for UI state updates when currentSegment changes
   useEffect(() => {
     if (currentSegment) {
       setEditedTarget(currentSegment.edited_target || "")
@@ -510,23 +539,8 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
         })
       }
       setEditableErrors(errors)
-      
-      // Fetch TB matches for the current segment
-      fetchTbMatches(currentSegment.segment_order.toString())
     }
-  }, [currentSegmentIndex, currentSegment])
-
-  // Refetch current segment data when component mounts or segment index changes
-  // This ensures we always have the latest data when returning to the editor
-  useEffect(() => {
-    if (aiResults.length > 0 && currentSegmentIndex >= 0) {
-      const currentSegmentData = aiResults[currentSegmentIndex]
-      if (currentSegmentData && currentSegmentData.segment_order !== undefined) {
-        console.log('Refetching current segment data:', currentSegmentData.segment_order)
-        fetchSpecificFirstReviewSegment(currentSegmentData.segment_order)
-      }
-    }
-  }, [currentSegmentIndex, aiResults.length]) // Only depend on index and results length, not the full results array
+  }, [currentSegment]) // Only depend on currentSegment, not currentSegmentIndex
 
   const handleAccept = async () => {
     if (!currentSegment || !jobId) return
@@ -599,13 +613,9 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
         toast.error('Failed to load next page')
       }
     } else if (currentSegmentIndex < aiResults.length - 1) {
-      // Move to next item in loaded results
+      // Move to next item in loaded results; fetching handled by effect
       const nextIndex = currentSegmentIndex + 1
       setCurrentSegmentIndex(nextIndex)
-      const seg = aiResults[nextIndex]
-      if (seg?.segment_order) {
-        fetchSpecificFirstReviewSegment(seg.segment_order)
-      }
     } else if (currentSegmentIndex === aiResults.length - 1 && nextUrl) {
       // Fallback: We're at the last loaded item and there's more data to fetch
       try {
@@ -625,10 +635,6 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
     if (currentSegmentIndex > 0) {
       const nextIndex = currentSegmentIndex - 1
       setCurrentSegmentIndex(nextIndex)
-      const seg = aiResults[nextIndex]
-      if (seg?.segment_order) {
-        fetchSpecificFirstReviewSegment(seg.segment_order)
-      }
     }
   }
 
@@ -1168,6 +1174,7 @@ export function LQAReviewer({ jobId, jobName, fileName }: JobReviewerProps) {
                 isEditMode={isEditMode}
                 hasChanges={hasChanges}
                 isSaving={isSavingChanges}
+                saveDisabledExtra={isEditMode && editableErrors.some(e => !e.category || !e.severity)}
                 jobId={jobId}
                 currentResult={currentSegment}
                 isAccepted={acceptedSegments.has(currentSegment.segment_order)}
