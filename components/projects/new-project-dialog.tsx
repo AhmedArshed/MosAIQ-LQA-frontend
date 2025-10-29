@@ -128,7 +128,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
 
   const {
     mutate: createProjectMutation,
-    isPending: isCreating,
+    isLoading: isCreating,
     isError: isCreateError,
     error: createError,
     isSuccess: isCreateSuccess,
@@ -252,7 +252,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 9999 }}>
+                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[360px] overflow-y-auto" style={{ zIndex: 9999 }}>
                     <Command shouldFilter={false}>
                       <CommandInput
                         placeholder="Search clients..."
@@ -260,7 +260,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                         onValueChange={searchClients}
                         className="h-9"
                       />
-                      <CommandList className="max-h-[300px] overflow-y-auto" style={{ maxHeight: '300px' }}>
+                      <CommandList className="max-h-[300px] overflow-y-auto">
                         <CommandEmpty>No clients found.</CommandEmpty>
                         <CommandGroup>
                           {clients.map((client) => (
@@ -313,7 +313,7 @@ export function NewProjectDialog({ open, onOpenChange, existingProjects = [] }: 
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" style={{ zIndex: 9999 }}>
+                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 max-h-[360px] overflow-y-auto" style={{ zIndex: 9999 }}>
                     <Command shouldFilter={false}>
                       <CommandInput 
                         placeholder="Search source language..." 

@@ -18,6 +18,7 @@ import { StageProgressDisplay } from '@/components/stage-progress-display'
 import { ClientDate } from '@/components/ClientDate'
 import { EditModal } from '@/components/projects/enhanced-table/edit-modal'
 import { toast } from 'sonner'
+import { getErrorMessage } from '@/lib/errorUtils'
 import { useAppSelector } from '@/store/hooks'
 
 interface ProjectDetailsProps {
@@ -244,12 +245,15 @@ function ProjectDetails() {
   useEffect(() => {
     const fetchProject = async () => {
       try {
+        if (!params?.id) return
         const projectData = await getProject(params.id as string)
         setProject(projectData)
         // Set title when you already have the data
         setTitle(`Project: ${projectData.project_name}`)
       } catch (error) {
-        console.error('Error fetching project:', error)
+        const msg = getErrorMessage(error)
+        console.warn('Error fetching project:', msg)
+        toast.error(msg)
         setTitle('Project Details')
       }
     }

@@ -259,10 +259,10 @@ export default function ClientDashboard() {
                       <span className="material-icons-round text-blue-600 text-sm">business</span>
                     </div>
                     <div>
+                      <div className="text-xs text-gray-500 mb-1">Client Name</div>
                       <div className="text-lg font-semibold text-gray-900">
                         {client.name}
                       </div>
-                      <div className="text-xs text-gray-500">Client Name</div>
                     </div>
                   </div>
                 </Card>
@@ -274,12 +274,12 @@ export default function ClientDashboard() {
                       <span className="material-icons-round text-green-600 text-sm">schedule</span>
                     </div>
                     <div>
+                      <div className="text-xs text-gray-500 mb-1">Created</div>
                       <ClientDate 
                         date={client.created_at || ''} 
                         format="short"
                         className="text-lg font-semibold text-gray-900"
                       />
-                      <div className="text-xs text-gray-500">Created</div>
                     </div>
                   </div>
                 </Card>
@@ -291,10 +291,10 @@ export default function ClientDashboard() {
                       <span className="material-icons-round text-purple-600 text-sm">people</span>
                     </div>
                     <div>
+                      <div className="text-xs text-gray-500 mb-1">Total Users</div>
                       <div className="text-lg font-semibold text-gray-900">
                         {users.length}
                       </div>
-                      <div className="text-xs text-gray-500">Total Users</div>
                     </div>
                   </div>
                 </Card>
@@ -306,10 +306,10 @@ export default function ClientDashboard() {
                       <span className="material-icons-round text-orange-600 text-sm">folder</span>
                     </div>
                     <div>
+                      <div className="text-xs text-gray-500 mb-1">Total Projects</div>
                       <div className="text-lg font-semibold text-gray-900">
                         {projects.length}
                       </div>
-                      <div className="text-xs text-gray-500">Total Projects</div>
                     </div>
                   </div>
                 </Card>
