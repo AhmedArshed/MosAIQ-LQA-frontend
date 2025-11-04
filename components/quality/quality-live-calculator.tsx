@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import type { Framework } from "@/components/quality/quality-frameworks-table";
+import type { Framework } from "@/interfaces/quality";
 
 export default function QualityLiveCalculator({
   frameworks,
@@ -84,7 +84,9 @@ export default function QualityLiveCalculator({
               <label className="text-sm text-gray-600">Minor</label>
               <Input
                 value={minorCount}
-                onChange={(e: any) => setMinorCount(Number(e.target.value || 0))}
+                onChange={(e: any) =>
+                  setMinorCount(Number(e.target.value || 0))
+                }
                 className="mt-1 h-9"
               />
             </div>
@@ -92,7 +94,9 @@ export default function QualityLiveCalculator({
               <label className="text-sm text-gray-600">Major</label>
               <Input
                 value={majorCount}
-                onChange={(e: any) => setMajorCount(Number(e.target.value || 0))}
+                onChange={(e: any) =>
+                  setMajorCount(Number(e.target.value || 0))
+                }
                 className="mt-1 h-9"
               />
             </div>
@@ -100,7 +104,9 @@ export default function QualityLiveCalculator({
               <label className="text-sm text-gray-600">Critical</label>
               <Input
                 value={criticalCount}
-                onChange={(e: any) => setCriticalCount(Number(e.target.value || 0))}
+                onChange={(e: any) =>
+                  setCriticalCount(Number(e.target.value || 0))
+                }
                 className="mt-1 h-9"
               />
             </div>
@@ -108,18 +114,26 @@ export default function QualityLiveCalculator({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-sm text-gray-600">Words (if word-based)</label>
+              <label className="text-sm text-gray-600">
+                Words (if word-based)
+              </label>
               <Input
                 value={wordsCount}
-                onChange={(e: any) => setWordsCount(Number(e.target.value || 0))}
+                onChange={(e: any) =>
+                  setWordsCount(Number(e.target.value || 0))
+                }
                 className="mt-1 h-9"
               />
             </div>
             <div>
-              <label className="text-sm text-gray-600">Segments (if segment-based)</label>
+              <label className="text-sm text-gray-600">
+                Segments (if segment-based)
+              </label>
               <Input
                 value={segmentsCount}
-                onChange={(e: any) => setSegmentsCount(Number(e.target.value || 0))}
+                onChange={(e: any) =>
+                  setSegmentsCount(Number(e.target.value || 0))
+                }
                 className="mt-1 h-9"
               />
             </div>
@@ -128,34 +142,47 @@ export default function QualityLiveCalculator({
           <div className="grid grid-cols-2 gap-3 mt-2">
             <div className="rounded-[10px] border border-gray-200 p-3">
               <div className="text-sm text-gray-500">WEP</div>
-              <div className="text-2xl font-semibold text-gray-900">{wep.toFixed(2)}</div>
+              <div className="text-2xl font-semibold text-gray-900">
+                {wep.toFixed(2)}
+              </div>
             </div>
             <div className="rounded-[10px] border border-gray-200 p-3">
               <div className="text-sm text-gray-500">Normalization (N)</div>
-              <div className="text-2xl font-semibold text-gray-900">{normalizationN.toFixed(2)}</div>
+              <div className="text-2xl font-semibold text-gray-900">
+                {normalizationN.toFixed(2)}
+              </div>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 mt-2">
             <div className="rounded-[10px] border border-gray-200 p-3">
               <div className="text-sm text-gray-500">EPT</div>
-              <div className="text-2xl font-semibold text-gray-900">{ept.toFixed(2)}</div>
+              <div className="text-2xl font-semibold text-gray-900">
+                {ept.toFixed(2)}
+              </div>
             </div>
             <div className="rounded-[10px] border border-gray-200 p-3">
               <div className="text-sm text-gray-500">Score %</div>
-              <div className="text-2xl font-semibold text-gray-900">{scorePercent.toFixed(2)}</div>
+              <div className="text-2xl font-semibold text-gray-900">
+                {scorePercent.toFixed(2)}
+              </div>
             </div>
           </div>
 
           <div>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm">{passFail}</span>
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm">
+              {passFail}
+            </span>
           </div>
         </div>
       </Card>
 
       <Card className="rounded-[14px] p-4">
         <h4 className="text-sm font-semibold mb-2">Formula (Model A)</h4>
-        <div className="text-sm text-gray-600">Score% = 100 − ((100 − P) / T) × EPT — where T = Max EPT, P = Min Pass Score%.</div>
+        <div className="text-sm text-gray-600">
+          Score% = 100 − ((100 − P) / T) × EPT — where T = Max EPT, P = Min Pass
+          Score%.
+        </div>
       </Card>
     </aside>
   );

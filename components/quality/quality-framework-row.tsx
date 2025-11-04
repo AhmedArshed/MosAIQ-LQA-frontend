@@ -3,21 +3,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Star } from "lucide-react";
-
-interface Thresholds {
-  minPass?: number;
-  maxEPT?: number;
-}
-
-interface Framework {
-  id: number;
-  name: string;
-  summary?: string;
-  model?: string;
-  normalization?: string;
-  thresholds: Thresholds;
-  status?: string;
-}
+import type { Framework } from "@/interfaces/quality";
 
 export default function QualityFrameworkRow({
   f,
@@ -44,7 +30,9 @@ export default function QualityFrameworkRow({
               )}
             </div>
             {f.summary ? (
-              <p className="text-xs text-gray-600 mt-1 break-words">{f.summary}</p>
+              <p className="text-xs text-gray-600 mt-1 break-words">
+                {f.summary}
+              </p>
             ) : null}
           </div>
         </div>
@@ -71,7 +59,9 @@ export default function QualityFrameworkRow({
                 <div className="text-xs">Min Pass:</div>
                 <div className="text-lg font-bold">{f.thresholds.minPass}%</div>
                 {f.thresholds.maxEPT ? (
-                  <div className="text-xs text-gray-600 mt-0.5">Max EPT: {f.thresholds.maxEPT}</div>
+                  <div className="text-xs text-gray-600 mt-0.5">
+                    Max EPT: {f.thresholds.maxEPT}
+                  </div>
                 ) : null}
               </div>
             ) : (
@@ -96,13 +86,22 @@ export default function QualityFrameworkRow({
             <Button className="h-8 text-xs bg-[#00ab7d] hover:bg-[#00ab7d]/90 text-white whitespace-nowrap max-w-full">
               Set Default
             </Button>
-            <Button variant="outline" className="h-8 text-xs whitespace-nowrap max-w-full">
+            <Button
+              variant="outline"
+              className="h-8 text-xs whitespace-nowrap max-w-full"
+            >
               Edit
             </Button>
-            <Button variant="outline" className="h-8 text-xs whitespace-nowrap max-w-full">
+            <Button
+              variant="outline"
+              className="h-8 text-xs whitespace-nowrap max-w-full"
+            >
               Duplicate
             </Button>
-            <Button variant="outline" className="h-8 text-xs whitespace-nowrap max-w-full">
+            <Button
+              variant="outline"
+              className="h-8 text-xs whitespace-nowrap max-w-full"
+            >
               Disable
             </Button>
           </div>
