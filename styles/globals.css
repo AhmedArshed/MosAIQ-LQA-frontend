@@ -10,6 +10,34 @@ body {
   .text-balance {
     text-wrap: balance;
   }
+
+  /* vertical column divider that leaves small gaps from the top/bottom of the card */
+  .col-divider {
+    position: relative;
+  }
+  .col-divider::after {
+    content: "";
+    position: absolute;
+    /* place the divider just outside the column to avoid overlapping content */
+    left: 100%;
+    transform: translateX(8px);
+    top: 12px; /* gap from top of card */
+    bottom: 12px; /* gap from bottom of card */
+    width: 1px;
+    background-color: theme("colors.gray.200");
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .col-divider::after {
+      display: block;
+    }
+  }
+  /* box around each column cell using the theme border variable */
+  .col-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-clip: padding-box;
+  }
 }
 
 @layer base {
