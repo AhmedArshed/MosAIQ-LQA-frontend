@@ -11,4 +11,5 @@ export interface Framework {
     normalization?: string;
     thresholds: Thresholds;
     status?: string;
+    isDefault?: boolean;
 }
