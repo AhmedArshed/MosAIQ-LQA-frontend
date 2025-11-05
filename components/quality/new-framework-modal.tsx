@@ -14,16 +14,9 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import QualityPreviewCalculator from "@/components/quality/quality-preview-calculator";
+import type { Props } from "@/types/new-framework-modal";
 import type { Framework } from "@/interfaces/quality";
 import { toast } from "sonner";
-
-type Props = {
-  isOpen: boolean;
-  onClose: () => void;
-  frameworks: Framework[];
-  onSave?: (fw: Framework) => void;
-  initial?: Framework | null;
-};
 
 export default function NewFrameworkModal({
   isOpen,
