@@ -7,9 +7,17 @@ import type { Framework } from "@/interfaces/quality";
 export default function QualityFrameworksTable({
   frameworks,
   className,
+  onSetDefault,
+  onDuplicate,
+  onDisable,
+  onEdit,
 }: {
   frameworks: Framework[];
   className?: string;
+  onSetDefault?: (id: number) => void;
+  onDuplicate?: (id: number) => void;
+  onDisable?: (id: number) => void;
+  onEdit?: (id: number) => void;
 }) {
   return (
     <div className={className}>
@@ -29,9 +37,19 @@ export default function QualityFrameworksTable({
         <div className="col-span-2 text-right col-box p-3">Actions</div>
       </div>
 
-      {frameworks.map((f, idx) => (
-        <QualityFrameworkRow key={f.id} f={f as any} idx={idx} />
-      ))}
+      <div className="mt-4 space-y-3">
+        {frameworks.map((f, idx) => (
+          <QualityFrameworkRow
+            key={f.id}
+            f={f as any}
+            idx={idx}
+            onSetDefault={() => onSetDefault?.(f.id)}
+            onDuplicate={() => onDuplicate?.(f.id)}
+            onDisable={() => onDisable?.(f.id)}
+            onEdit={() => onEdit?.(f.id)}
+          />
+        ))}
+      </div>
     </div>
   );
 }

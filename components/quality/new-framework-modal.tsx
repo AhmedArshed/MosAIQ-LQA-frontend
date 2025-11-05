@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ type Props = {
   onClose: () => void;
   frameworks: Framework[];
   onSave?: (fw: Framework) => void;
+  initial?: Framework | null;
 };
 
 export default function NewFrameworkModal({
@@ -29,6 +30,7 @@ export default function NewFrameworkModal({
   onClose,
   frameworks,
   onSave,
+  initial,
 }: Props) {
   const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
@@ -47,16 +49,39 @@ export default function NewFrameworkModal({
   const [maxEPT, setMaxEPT] = useState<number | "">(7);
   const [minPass, setMinPass] = useState<number | "">(95);
 
+  useEffect(() => {
+    if (initial) {
+      setName(initial.name || "");
+      setSummary(initial.summary || "");
+      setStatus(initial.status || "Active");
+      setSetDefault(Boolean(initial.isDefault));
+      setModel(initial.model || "Model A — EPT Pass/Fail + Lin");
+      setNormalization(initial.normalization || "per 1,000 words");
+      setMaxEPT(initial.thresholds?.maxEPT ?? "");
+      setMinPass(initial.thresholds?.minPass ?? "");
+    } else {
+      // reset to defaults when no initial
+      setName("");
+      setSummary("");
+      setStatus("Active");
+      setSetDefault(false);
+      setModel("Model A — EPT Pass/Fail + Lin");
+      setNormalization("per 1,000 words");
+      setMaxEPT(7);
+      setMinPass(95);
+    }
+  }, [initial]);
+
   if (!isOpen) return null;
 
   const handleSave = () => {
     if (!name) {
-      toast.error("Name is required");
+      toast.error("Name is required", { duration: 3000 });
       return;
     }
 
     const newFramework: Framework = {
-      id: Date.now(),
+      id: initial?.id ?? Date.now(),
       name,
       summary,
       model,
@@ -66,10 +91,13 @@ export default function NewFrameworkModal({
         minPass: Number(minPass) || 0,
       },
       status,
+      isDefault: setDefault,
     };
 
     onSave?.(newFramework);
-    toast.success("Framework saved (mock)");
+    toast.success(initial ? "Framework updated" : "Framework created", {
+      duration: 3000,
+    });
     onClose();
   };
 
@@ -86,9 +114,11 @@ export default function NewFrameworkModal({
       >
         <header className="flex items-start justify-between p-6 border-b">
           <div className="leading-tight">
-            <div className="text-xs text-gray-500">Create</div>
+            <div className="text-xs text-gray-500">
+              {initial ? "Edit" : "Create"}
+            </div>
             <h2 className="mt-1 text-base font-extrabold text-gray-900">
-              New Quality Framework
+              {initial ? "Edit Quality Framework" : "New Quality Framework"}
             </h2>
           </div>
 

@@ -46,6 +46,7 @@ import { ClientHeader } from "@/components/client-header";
 import { EditClientModal } from "@/components/clients/edit-client-modal";
 import { ClientDate } from "@/components/ClientDate";
 import type { User as AppUser } from "@/types/user.types";
+import type { Framework } from "@/interfaces/quality";
 
 export default function ClientDashboard() {
   const params = useParams();
@@ -85,7 +86,7 @@ export default function ClientDashboard() {
     );
   }, []);
 
-  const sampleFrameworks = useMemo(
+  const initialFrameworks = useMemo(
     () => [
       {
         id: 1,
@@ -109,9 +110,12 @@ export default function ClientDashboard() {
     []
   );
 
+  const [frameworks, setFrameworks] = useState<Framework[]>(initialFrameworks);
+  const [editFramework, setEditFramework] = useState<Framework | null>(null);
+
   // Live calculator state (demo)
   const [selectedFrameworkId, setSelectedFrameworkId] = useState<number | null>(
-    sampleFrameworks[0]?.id || null
+    initialFrameworks[0]?.id || null
   );
   const [minorCount, setMinorCount] = useState<number>(4);
   const [majorCount, setMajorCount] = useState<number>(2);
@@ -121,10 +125,9 @@ export default function ClientDashboard() {
 
   const selectedFramework = useMemo(() => {
     return (
-      sampleFrameworks.find((f) => f.id === selectedFrameworkId) ||
-      sampleFrameworks[0]
+      frameworks.find((f) => f.id === selectedFrameworkId) || frameworks[0]
     );
-  }, [sampleFrameworks, selectedFrameworkId]);
+  }, [frameworks, selectedFrameworkId]);
 
   const normalizationN = useMemo(() => {
     return wordsCount > 0 ? Number((wordsCount / 1000).toFixed(2)) : 0;
@@ -338,8 +341,8 @@ export default function ClientDashboard() {
         onEdit={() => setEditClientOpen(true)}
       />
 
-      <main className="flex-1 p-4 overflow-auto bg-white">
-        <div className="max-w-7xl mx-auto space-y-4">
+      <main className="flex-1 p-6 overflow-auto bg-white">
+        <div className="space-y-4">
           {/* Client Metadata - Card Grid */}
           <div className="grid grid-cols-4 gap-3">
             {client ? (
@@ -700,14 +703,78 @@ export default function ClientDashboard() {
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                 <div className="md:col-span-9">
-                  {sampleFrameworks.length === 0 ? (
+                  {frameworks.length === 0 ? (
                     <EmptyState
                       title="Quality Section"
                       description="This is where quality-related information will be displayed."
                     />
                   ) : (
                     <div className="space-y-4">
-                      <QualityFrameworksTable frameworks={sampleFrameworks} />
+                      <QualityFrameworksTable
+                        frameworks={frameworks}
+                        onSetDefault={(id: number) => {
+                          setFrameworks((prev) => {
+                            // mark selected as default and unset others
+                            const updated = prev.map((p) => ({
+                              ...p,
+                              isDefault: p.id === id,
+                            }));
+                            // move the selected item to the front
+                            const idx = updated.findIndex((x) => x.id === id);
+                            if (idx <= 0) return updated;
+                            const item = updated[idx];
+                            const rest = updated.filter((_, i) => i !== idx);
+                            return [item, ...rest];
+                          });
+                          // also set live calculator selection
+                          setSelectedFrameworkId(id);
+                          toast.success("Default framework updated");
+                        }}
+                        onDuplicate={(id: number) => {
+                          setFrameworks((prev) => {
+                            const idx = prev.findIndex((x) => x.id === id);
+                            if (idx === -1) return prev;
+                            const item = prev[idx];
+                            const clone: Framework = {
+                              ...item,
+                              id: Date.now(),
+                              name: `${item.name} (Copy)`,
+                              isDefault: false,
+                            };
+                            const next = [
+                              ...prev.slice(0, idx + 1),
+                              clone,
+                              ...prev.slice(idx + 1),
+                            ];
+                            return next;
+                          });
+                          toast.success("Framework duplicated");
+                        }}
+                        onDisable={(id: number) => {
+                          setFrameworks((prev) => {
+                            const updated = prev.map((p) =>
+                              p.id === id
+                                ? { ...p, status: "Disabled", isDefault: false }
+                                : p
+                            );
+                            // if the currently selected framework was disabled, pick the first non-disabled
+                            if (selectedFrameworkId === id) {
+                              const firstActive = updated.find(
+                                (f) => f.status !== "Disabled"
+                              );
+                              setSelectedFrameworkId(firstActive?.id ?? null);
+                            }
+                            return updated;
+                          });
+                          toast.success("Framework disabled");
+                        }}
+                        onEdit={(id: number) => {
+                          const fw =
+                            frameworks.find((f) => f.id === id) ?? null;
+                          setEditFramework(fw);
+                          setNewFrameworkOpen(true);
+                        }}
+                      />
 
                       <div className="mt-2 rounded-[14px] border-2 border-dashed border-gray-300 p-4 text-gray-700">
                         Default framework is snapshoted onto{" "}
@@ -718,7 +785,7 @@ export default function ClientDashboard() {
                   )}
                 </div>
 
-                <QualityLiveCalculator frameworks={sampleFrameworks} />
+                <QualityLiveCalculator frameworks={frameworks} />
               </div>
             </TabsContent>
           </Tabs>
@@ -733,11 +800,24 @@ export default function ClientDashboard() {
 
           <NewFrameworkModal
             isOpen={newFrameworkOpen}
-            onClose={() => setNewFrameworkOpen(false)}
-            frameworks={sampleFrameworks}
+            onClose={() => {
+              setNewFrameworkOpen(false);
+              setEditFramework(null);
+            }}
+            frameworks={frameworks}
+            initial={editFramework}
             onSave={(fw) => {
-              // mock save: show toast; in real app you'd call API and refresh list
-              toast.success(`Framework "${fw.name}" created (mock)`);
+              setFrameworks((prev) => {
+                const exists = prev.some((p) => p.id === fw.id);
+                if (exists) {
+                  // update existing
+                  return prev.map((p) => (p.id === fw.id ? fw : p));
+                }
+                // new: prepend
+                return [fw, ...prev];
+              });
+              setEditFramework(null);
+              toast.success(`Framework "${fw.name}" saved`);
             }}
           />
 
