@@ -31,19 +31,19 @@ export async function apiRequest<T>(
     const finalUrl = isAbsolute ? url : `${API_BASE_URL}${url}`
     const res = await fetch(finalUrl, {
       method,
-      credentials : 'include', // Include cookies in the request
+      credentials: 'include', // Include cookies in the request
       headers,
       body: data ? (isFormData ? data : JSON.stringify(data)) : undefined,
     })
 
     if (!res.ok) {
-      
+
       // return res.json().then((error: any) => {
       //   throw new Error(error.message || 'API Error')
       // })
 
       const error = await res.json().catch(() => ({}))
-      
+
       // Handle Django REST Framework error format
       let errorMessage = 'API Error'
       if (error.detail) {
@@ -55,7 +55,7 @@ export async function apiRequest<T>(
       } else if (typeof error === 'string') {
         errorMessage = error
       }
-      
+
       throw {
         message: errorMessage,
         status: res.status,
