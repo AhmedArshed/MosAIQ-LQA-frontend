@@ -2,7 +2,13 @@
 
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { Star } from "lucide-react";
+import { Star, ChevronDown, Edit, Copy, Slash } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import type { Framework } from "@/interfaces/quality";
 
 export default function QualityFrameworkRow({
@@ -82,29 +88,59 @@ export default function QualityFrameworkRow({
 
         {/* Actions */}
         <div className="col-span-12 md:col-span-2 flex items-center justify-end gap-3">
-          <div className="flex gap-2 flex-wrap justify-end">
-            <Button className="h-8 text-xs bg-[#00ab7d] hover:bg-[#00ab7d]/90 text-white whitespace-nowrap max-w-full">
-              Set Default
-            </Button>
-            <Button
-              variant="outline"
-              className="h-8 text-xs whitespace-nowrap max-w-full"
-            >
-              Edit
-            </Button>
-            <Button
-              variant="outline"
-              className="h-8 text-xs whitespace-nowrap max-w-full"
-            >
-              Duplicate
-            </Button>
-            <Button
-              variant="outline"
-              className="h-8 text-xs whitespace-nowrap max-w-full"
-            >
-              Disable
-            </Button>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                className="flex items-center gap-2 px-3 text-sm rounded-md bg-[#00ab7d] text-white hover:bg-[#009a6d]"
+              >
+                <span className="text-sm font-medium">Actions</span>
+                <ChevronDown className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem
+                className="flex items-center gap-2 text-sm text-[#00ab7d] rounded-md px-2 py-1.5 hover:bg-[#00ab7d] hover:text-white focus:bg-[#00ab7d] focus:text-white"
+                onClick={() => {
+                  // TODO: Set default action
+                }}
+              >
+                <Star className="w-4 h-4" />
+                <span>Set Default</span>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                className="flex items-center gap-2 text-sm rounded-md px-2 py-1.5 hover:bg-[#00ab7d] hover:text-white focus:bg-[#00ab7d] focus:text-white"
+                onClick={() => {
+                  // TODO: Edit action
+                }}
+              >
+                <Edit className="w-4 h-4" />
+                <span>Edit</span>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                className="flex items-center gap-2 text-sm rounded-md px-2 py-1.5 hover:bg-[#00ab7d] hover:text-white focus:bg-[#00ab7d] focus:text-white"
+                onClick={() => {
+                  // TODO: Duplicate action
+                }}
+              >
+                <Copy className="w-4 h-4" />
+                <span>Duplicate</span>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                className="flex items-center gap-2 text-sm rounded-md px-2 py-1.5 hover:bg-[#00ab7d] hover:text-white focus:bg-[#00ab7d] focus:text-white"
+                onClick={() => {
+                  // TODO: Disable action
+                }}
+              >
+                <Slash className="w-4 h-4" />
+                <span>Disable</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </div>

@@ -22,6 +22,7 @@ import EmptyState from "@/components/empty-state";
 import StaticNotice from "@/app/components/static-notice";
 import QualityFrameworksTable from "@/components/quality/quality-frameworks-table";
 import QualityLiveCalculator from "@/components/quality/quality-live-calculator";
+import NewFrameworkModal from "@/components/quality/new-framework-modal";
 import {
   Client,
   getClient,
@@ -59,6 +60,7 @@ export default function ClientDashboard() {
   const [usersLoading, setUsersLoading] = useState(false);
   const [userSearch, setUserSearch] = useState("");
   const [addUserOpen, setAddUserOpen] = useState(false);
+  const [newFrameworkOpen, setNewFrameworkOpen] = useState(false);
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserFullName, setNewUserFullName] = useState("");
   const [creatingUser, setCreatingUser] = useState(false);
@@ -688,7 +690,7 @@ export default function ClientDashboard() {
                   Quality Frameworks
                 </h2>
                 <Button
-                  onClick={() => {}}
+                  onClick={() => setNewFrameworkOpen(true)}
                   className="h-9 bg-[#00ab7d] hover:bg-[#00ab7d]/90 flex items-center gap-2"
                 >
                   <Plus className="w-4 h-4" />
@@ -728,6 +730,16 @@ export default function ClientDashboard() {
               <strong className="text-gray-800">Quality</strong> is interactive.
             </StaticNotice>
           )}
+
+          <NewFrameworkModal
+            isOpen={newFrameworkOpen}
+            onClose={() => setNewFrameworkOpen(false)}
+            frameworks={sampleFrameworks}
+            onSave={(fw) => {
+              // mock save: show toast; in real app you'd call API and refresh list
+              toast.success(`Framework "${fw.name}" created (mock)`);
+            }}
+          />
 
           {/* Delete single user confirmation */}
           <ConfirmationModal
