@@ -11,6 +11,7 @@ export default function QualityFrameworksTable({
   onDuplicate,
   onDisable,
   onEdit,
+  onDelete,
 }: {
   frameworks: Framework[];
   className?: string;
@@ -18,6 +19,7 @@ export default function QualityFrameworksTable({
   onDuplicate?: (id: number) => void;
   onDisable?: (id: number) => void;
   onEdit?: (id: number) => void;
+  onDelete?: (id: number) => void;
 }) {
   return (
     <div className={className}>
@@ -47,6 +49,7 @@ export default function QualityFrameworksTable({
             onDuplicate={() => onDuplicate?.(f.id)}
             onDisable={() => onDisable?.(f.id)}
             onEdit={() => onEdit?.(f.id)}
+            onDelete={() => onDelete?.(f.id)}
           />
         ))}
       </div>

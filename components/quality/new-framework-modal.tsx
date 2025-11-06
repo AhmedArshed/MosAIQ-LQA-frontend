@@ -17,6 +17,11 @@ import QualityPreviewCalculator from "@/components/quality/quality-preview-calcu
 import type { Props } from "@/types/new-framework-modal";
 import type { Framework } from "@/interfaces/quality";
 import { toast } from "sonner";
+import {
+  createClientQualityFramework,
+  getQualityMeta,
+} from "@/services/qualityService";
+import { updateClientQualityFramework } from "@/services/qualityService";
 
 export default function NewFrameworkModal({
   isOpen,
@@ -24,6 +29,7 @@ export default function NewFrameworkModal({
   frameworks,
   onSave,
   initial,
+  clientId,
 }: Props) {
   const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
@@ -36,11 +42,14 @@ export default function NewFrameworkModal({
   const [major, setMajor] = useState<number>(5);
   const [critical, setCritical] = useState<number>(25);
 
-  // model/normalization/thresholds
-  const [model, setModel] = useState<string>("Model A — EPT Pass/Fail + Lin");
-  const [normalization, setNormalization] = useState<string>("per 1,000 words");
+  // model/normalization/thresholds (store keys from backend meta)
+  const [modelKey, setModelKey] = useState<string>("");
+  const [normalizationKey, setNormalizationKey] = useState<string>("");
+  const [scoringModels, setScoringModels] = useState<any[]>([]);
+  const [normalizationTypes, setNormalizationTypes] = useState<any[]>([]);
   const [maxEPT, setMaxEPT] = useState<number | "">(7);
   const [minPass, setMinPass] = useState<number | "">(95);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (initial) {
@@ -48,8 +57,14 @@ export default function NewFrameworkModal({
       setSummary(initial.summary || "");
       setStatus(initial.status || "Active");
       setSetDefault(Boolean(initial.isDefault));
-      setModel(initial.model || "Model A — EPT Pass/Fail + Lin");
-      setNormalization(initial.normalization || "per 1,000 words");
+      setModelKey(
+        (initial as any).scoring_model ?? (initial as any).model ?? ""
+      );
+      setNormalizationKey(
+        (initial as any).normalization_type ??
+          (initial as any).normalization ??
+          ""
+      );
       setMaxEPT(initial.thresholds?.maxEPT ?? "");
       setMinPass(initial.thresholds?.minPass ?? "");
     } else {
@@ -58,40 +73,192 @@ export default function NewFrameworkModal({
       setSummary("");
       setStatus("Active");
       setSetDefault(false);
-      setModel("Model A — EPT Pass/Fail + Lin");
-      setNormalization("per 1,000 words");
+      setModelKey("");
+      setNormalizationKey("");
       setMaxEPT(7);
       setMinPass(95);
     }
   }, [initial]);
 
+  useEffect(() => {
+    let mounted = true;
+    getQualityMeta()
+      .then((m) => {
+        if (!mounted) return;
+        setScoringModels(m.scoring_models || []);
+        setNormalizationTypes(m.normalization_types || []);
+        if (!initial) {
+          setModelKey(m.scoring_models?.[0]?.key ?? "");
+          setNormalizationKey(m.normalization_types?.[0]?.key ?? "");
+        }
+      })
+      .catch((e) => {
+        console.warn("Failed to load quality meta", e);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [initial]);
+
   if (!isOpen) return null;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!name) {
-      toast.error("Name is required", { duration: 3000 });
+      const tid = toast.error(
+        () => (
+          <div className="relative">
+            <div>Name is required</div>
+            <button
+              aria-label="Dismiss"
+              onClick={() => toast.dismiss(tid)}
+              className="absolute top-2 right-2 inline-flex items-center justify-center w-8 h-8 rounded-md bg-black text-white text-sm"
+            >
+              ✕
+            </button>
+          </div>
+        ),
+        { duration: 0 }
+      );
       return;
     }
+    try {
+      setIsSaving(true);
+      // If editing, call update API and persist changes
+      if (initial) {
+        if (!initial.id) {
+          throw new Error("Initial framework is missing id");
+        }
 
-    const newFramework: Framework = {
-      id: initial?.id ?? Date.now(),
-      name,
-      summary,
-      model,
-      normalization,
-      thresholds: {
-        maxEPT: Number(maxEPT) || 0,
-        minPass: Number(minPass) || 0,
-      },
-      status,
-      isDefault: setDefault,
-    };
+        const payload = {
+          name,
+          description: summary,
+          severity_weights: {
+            neutral: Number(neutral) || 0,
+            minor: Number(minor) || 0,
+            major: Number(major) || 0,
+            critical: Number(critical) || 0,
+          },
+          scoring_model: modelKey,
+          normalization_factor: normalizationKey === "per_1000_words" ? 1000 : undefined,
+          pass_threshold: Number(minPass) || undefined,
+          max_ept: Number(maxEPT) || undefined,
+          is_default: Boolean(setDefault),
+          is_active: status !== "Inactive",
+        } as any;
 
-    onSave?.(newFramework);
-    toast.success(initial ? "Framework updated" : "Framework created", {
-      duration: 3000,
-    });
-    onClose();
+        const updated = await updateClientQualityFramework((initial as any).id, payload);
+
+        // map server response into UI-friendly Framework (updateClientQualityFramework already enriches)
+        onSave?.(updated);
+        toast.success("Framework updated", { duration: 3000 });
+        onClose();
+        return;
+      }
+
+      // Creating new framework: require clientId
+      if (!clientId) {
+        const tid = toast.error(
+          () => (
+            <div className="relative">
+              <div>Missing client id for creating framework</div>
+              <button
+                aria-label="Dismiss"
+                onClick={() => toast.dismiss(tid)}
+                className="absolute top-2 right-2 inline-flex items-center justify-center w-8 h-8 rounded-md bg-black text-white text-sm"
+              >
+                ✕
+              </button>
+            </div>
+          ),
+          { duration: 0 }
+        );
+        return;
+      }
+
+      const payload = {
+        name,
+        severity_weights: {
+          neutral: Number(neutral) || 0,
+          minor: Number(minor) || 0,
+          major: Number(major) || 0,
+          critical: Number(critical) || 0,
+        },
+        scoring_model: modelKey,
+        // derive normalization_factor from selected normalization key
+        normalization_factor:
+          normalizationKey === "per_1000_words" ? 1000 : undefined,
+        pass_threshold: Number(minPass) || undefined,
+        max_ept: Number(maxEPT) || undefined,
+        is_default: Boolean(setDefault),
+      };
+
+      const created = await createClientQualityFramework(clientId, payload);
+
+      // Normalize/enrich server response into the UI `Framework` shape so
+      // existing components can rely on `thresholds`, `model`, `normalization`,
+      // and `summary` fields.
+      const modelLabel =
+        scoringModels.find((s) => s.key === (created as any).scoring_model)
+          ?.label ?? (created as any).scoring_model;
+      const normLabel =
+        normalizationTypes.find(
+          (n) => n.key === (created as any).normalization_type
+        )?.label ?? (created as any).normalization_type;
+
+      const enriched: Framework = {
+        ...(created as any),
+        // UI expects `summary` instead of `description`
+        summary: (created as any).description ?? (created as any).summary ?? "",
+        // human-friendly labels for display
+        model: modelLabel,
+        normalization: normLabel,
+        // map thresholds for UI (minPass / maxEPT)
+        thresholds: {
+          minPass:
+            (created as any).pass_threshold ??
+            (created as any).thresholds?.minPass ??
+            0,
+          maxEPT:
+            (created as any).max_ept ??
+            (created as any).thresholds?.maxEPT ??
+            0,
+        },
+        // map status
+        status: (created as any).is_active === false ? "Inactive" : "Active",
+        // ensure severity_weights exist under same name
+        severity_weights: (created as any).severity_weights ??
+          (created as any).weights ?? {
+            neutral: 0,
+            minor: 0,
+            major: 0,
+            critical: 0,
+          },
+        isDefault: Boolean((created as any).is_default),
+      } as Framework;
+
+      onSave?.(enriched);
+      toast.success("Framework created", { duration: 3000 });
+      onClose();
+    } catch (e: any) {
+      console.error("Failed to save framework", e);
+      const tid = toast.error(
+        () => (
+          <div className="relative">
+            <div>{e?.message || "Failed to save framework"}</div>
+            <button
+              aria-label="Dismiss"
+              onClick={() => toast.dismiss(tid)}
+              className="absolute top-2 right-2 inline-flex items-center justify-center w-8 h-8 rounded-md bg-black text-white text-sm"
+            >
+              ✕
+            </button>
+          </div>
+        ),
+        { duration: 0 }
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -245,17 +412,30 @@ export default function NewFrameworkModal({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className="text-sm text-gray-600">Model</label>
-                      <Select value={model} onValueChange={(v) => setModel(v)}>
+                      <Select
+                        value={modelKey}
+                        onValueChange={(v) => setModelKey(v)}
+                      >
                         <SelectTrigger className="mt-1 w-full h-11 rounded-xl">
                           <SelectValue placeholder="Model" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Model A — EPT Pass/Fail + Lin">
-                            Model A — EPT Pass/Fail + Lin
-                          </SelectItem>
-                          <SelectItem value="Model B — Score Only">
-                            Model B — Score Only
-                          </SelectItem>
+                          {scoringModels.length > 0 ? (
+                            scoringModels.map((s) => (
+                              <SelectItem key={s.key} value={s.key}>
+                                {s.label}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <>
+                              <SelectItem value="model_a">
+                                Model A — EPT Pass/Fail + Lin
+                              </SelectItem>
+                              <SelectItem value="model_b">
+                                Model B — Score Only
+                              </SelectItem>
+                            </>
+                          )}
                         </SelectContent>
                       </Select>
                     </div>
@@ -265,19 +445,29 @@ export default function NewFrameworkModal({
                         Normalization
                       </label>
                       <Select
-                        value={normalization}
-                        onValueChange={(v) => setNormalization(v)}
+                        value={normalizationKey}
+                        onValueChange={(v) => setNormalizationKey(v)}
                       >
                         <SelectTrigger className="mt-1 w-full h-11 rounded-xl">
                           <SelectValue placeholder="Normalization" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="per 1,000 words">
-                            per 1,000 words
-                          </SelectItem>
-                          <SelectItem value="per 100 segments">
-                            per 100 segments
-                          </SelectItem>
+                          {normalizationTypes.length > 0 ? (
+                            normalizationTypes.map((n) => (
+                              <SelectItem key={n.key} value={n.key}>
+                                {n.label}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <>
+                              <SelectItem value="per_1000_words">
+                                per 1,000 words
+                              </SelectItem>
+                              <SelectItem value="per_100_segments">
+                                per 100 segments
+                              </SelectItem>
+                            </>
+                          )}
                         </SelectContent>
                       </Select>
                     </div>
@@ -349,9 +539,10 @@ export default function NewFrameworkModal({
           <Button
             onClick={handleSave}
             size="sm"
+            disabled={isSaving}
             className="bg-[#00ab7d] hover:bg-[#009a6d] text-white rounded-lg"
           >
-            Save
+            {isSaving ? "Saving..." : "Save Framework"}
           </Button>
         </footer>
       </div>
