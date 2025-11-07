@@ -51,6 +51,7 @@ import { UsersTable } from "@/components/users/users-table";
 import { ClientHeader } from "@/components/client-header";
 import { EditClientModal } from "@/components/clients/edit-client-modal";
 import { ClientDate } from "@/components/ClientDate";
+import ResourcesTab from "@/components/clients/resources-tab";
 import type { User as AppUser } from "@/types/user.types";
 import type { Framework } from "@/interfaces/quality";
 
@@ -578,6 +579,13 @@ export default function ClientDashboard() {
                 >
                   Quality
                 </TabsTrigger>
+
+                <TabsTrigger
+                  value="resources"
+                  className="relative -mb-px px-2 py-2 data-[state=active]:text-[#00ab7d] data-[state=active]:font-medium text-gray-600 hover:text-gray-900 rounded-none border-b-2 border-transparent data-[state=active]:border-[#00ab7d]"
+                >
+                  Resources
+                </TabsTrigger>
               </TabsList>
             </div>
 
@@ -901,6 +909,10 @@ export default function ClientDashboard() {
 
                 <QualityLiveCalculator frameworks={frameworks} />
               </div>
+            </TabsContent>
+
+            <TabsContent value="resources" className="space-y-4">
+              <ResourcesTab clientId={clientId} />
             </TabsContent>
           </Tabs>
 
