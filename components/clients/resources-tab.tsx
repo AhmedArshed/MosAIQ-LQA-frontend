@@ -196,9 +196,33 @@ export default function ResourcesTab({ clientId }: { clientId: string }) {
                           {r.uploadDate}
                         </td>
                         <td className="p-4 text-sm text-gray-600">
-                          {r.languages && r.languages.length > 0
-                            ? r.languages.join(", ")
-                            : "—"}
+                          {r.languages && r.languages.length > 0 ? (
+                            active === "term-bases" &&
+                            r.languages.length >= 2 ? (
+                              <div className="flex items-center gap-2">
+                                <Badge className="bg-slate-100 text-slate-800 hover:bg-slate-200 hover:text-slate-900 transition-colors">
+                                  {r.languages[0]}
+                                </Badge>
+                                <span className="text-slate-400">→</span>
+                                <Badge className="bg-white border border-sky-100 text-sky-700 hover:bg-sky-50 transition-colors">
+                                  {r.languages[1]}
+                                </Badge>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                {r.languages.map((l) => (
+                                  <Badge
+                                    key={l}
+                                    className="bg-slate-100 text-slate-800 hover:bg-slate-200 hover:text-slate-900 transition-colors"
+                                  >
+                                    {l}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="p-4 hidden">
                           {r.status === "Active" ? (
