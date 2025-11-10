@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { Star, ChevronDown, Edit, Copy, Slash } from "lucide-react";
+import { Star, ChevronDown, Edit, Copy, Slash, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -18,6 +18,7 @@ export default function QualityFrameworkRow({
   onDuplicate,
   onDisable,
   onEdit,
+  onDelete,
 }: {
   f: Framework;
   idx: number;
@@ -25,6 +26,7 @@ export default function QualityFrameworkRow({
   onDuplicate?: () => void;
   onDisable?: () => void;
   onEdit?: () => void;
+  onDelete?: () => void;
 }) {
   return (
     <div className="bg-gray-50 rounded-[14px] p-2 border border-gray-100 shadow-sm overflow-hidden ">
@@ -48,6 +50,32 @@ export default function QualityFrameworkRow({
                 {f.summary}
               </p>
             ) : null}
+            {/* If server provides severity_weights, pass_threshold or max_ept,
+                show a concise summary like: "Critical=10, Major=5, Minor=1; Pass ≥95%; MaxEPT=10" */}
+            {!f.summary && (f as any).severity_weights && (
+              <p className="text-xs text-gray-600 mt-1 break-words">
+                {(() => {
+                  const s: any = (f as any).severity_weights || {};
+                  const parts: string[] = [];
+                  if (s.critical !== undefined)
+                    parts.push(`Critical=${s.critical}`);
+                  if (s.major !== undefined) parts.push(`Major=${s.major}`);
+                  if (s.minor !== undefined) parts.push(`Minor=${s.minor}`);
+                  const threshParts: string[] = [];
+                  const minPass =
+                    (f as any).pass_threshold ?? f.thresholds?.minPass;
+                  const maxEpt = (f as any).max_ept ?? f.thresholds?.maxEPT;
+                  if (minPass !== undefined && minPass !== null)
+                    threshParts.push(`Pass ≥${minPass}%`);
+                  if (maxEpt !== undefined && maxEpt !== null)
+                    threshParts.push(`MaxEPT=${maxEpt}`);
+
+                  return `${parts.join(", ")}${
+                    threshParts.length ? "; " + threshParts.join("; ") : ""
+                  }`;
+                })()}
+              </p>
+            )}
           </div>
         </div>
 
@@ -144,14 +172,26 @@ export default function QualityFrameworkRow({
                 <span>Duplicate</span>
               </DropdownMenuItem>
 
+              {false && (
+                <DropdownMenuItem
+                  className="flex items-center gap-2 text-sm rounded-md px-2 py-1.5 hover:bg-[#00ab7d] hover:text-white focus:bg-[#00ab7d] focus:text-white"
+                  onClick={() => {
+                    onDisable?.();
+                  }}
+                >
+                  <Slash className="w-4 h-4" />
+                  <span>Disable</span>
+                </DropdownMenuItem>
+              )}
+
               <DropdownMenuItem
-                className="flex items-center gap-2 text-sm rounded-md px-2 py-1.5 hover:bg-[#00ab7d] hover:text-white focus:bg-[#00ab7d] focus:text-white"
+                className="flex items-center gap-2 text-sm text-rose-600 rounded-md px-2 py-1.5 hover:bg-rose-600 hover:text-white focus:bg-rose-600 focus:text-white"
                 onClick={() => {
-                  onDisable?.();
+                  onDelete?.();
                 }}
               >
-                <Slash className="w-4 h-4" />
-                <span>Disable</span>
+                <Trash2 className="w-4 h-4" />
+                <span>Delete</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

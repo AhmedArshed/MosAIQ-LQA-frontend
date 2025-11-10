@@ -1,0 +1,11 @@
+export type Resource = {
+    id: number;
+    name: string;
+    uploadedBy: string;
+    uploadDate: string; // YYYY-MM-DD
+    status: "Active" | "Inactive" | "Processing" | "Archived";
+    // languages represented as human-readable names (e.g. "English", "French")
+    languages: string[];
+};
+
+// Future: add ResourceCategory, pagination types, and API response shapes here.

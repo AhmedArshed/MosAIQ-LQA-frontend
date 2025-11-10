@@ -38,6 +38,12 @@ import {
 } from "@/services/clientService";
 import { ConfirmationModal } from "@/components/clients/confirmation-modal";
 import { getClientProjects } from "@/services/projectService";
+import {
+  getClientQualityFrameworks,
+  setClientQualityFrameworkDefault,
+} from "@/services/qualityService";
+import { createClientQualityFramework } from "@/services/qualityService";
+import { deleteClientQualityFramework } from "@/services/qualityService";
 import { toast } from "sonner";
 import { DataTable } from "@/components/projects/enhanced-table/data-table";
 import { columns as baseProjectColumns } from "@/components/projects/enhanced-table/columns";
@@ -45,6 +51,7 @@ import { UsersTable } from "@/components/users/users-table";
 import { ClientHeader } from "@/components/client-header";
 import { EditClientModal } from "@/components/clients/edit-client-modal";
 import { ClientDate } from "@/components/ClientDate";
+import ResourcesTab from "@/components/clients/resources-tab";
 import type { User as AppUser } from "@/types/user.types";
 import type { Framework } from "@/interfaces/quality";
 
@@ -79,12 +86,55 @@ export default function ClientDashboard() {
     null
   );
   const [pendingBulkIds, setPendingBulkIds] = useState<number[]>([]);
+  const [confirmDuplicateOpen, setConfirmDuplicateOpen] = useState(false);
+  const [pendingDuplicateId, setPendingDuplicateId] = useState<number | null>(
+    null
+  );
+  const [pendingDuplicateName, setPendingDuplicateName] = useState<string>("");
+  const [confirmDeleteFrameworkOpen, setConfirmDeleteFrameworkOpen] =
+    useState(false);
+  const [pendingDeleteFrameworkId, setPendingDeleteFrameworkId] = useState<
+    number | null
+  >(null);
 
   const clientColumns = useMemo(() => {
     return (baseProjectColumns as any[]).filter(
       (c: any) => c.accessorKey !== "client.name"
     );
   }, []);
+
+  // Generate a numbered duplicate name for an original name, e.g. "Name (1)", "Name (2)".
+  const computeNextDuplicateName = (originalName: string) => {
+    // escape regex helpers
+    const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const base = originalName;
+    const reNumber = new RegExp(`^${escapeRegex(base)} \\((\\d+)\\)$`);
+    const existing = frameworks
+      .map((f) => f.name)
+      .filter((n) => n === base || n.startsWith(`${base} (`));
+
+    const used = new Set<number>();
+    for (const n of existing) {
+      if (n === base) {
+        // original exists, reserve 0 (we will start numbering at 1)
+        continue;
+      }
+      if (n.endsWith("(Copy)")) {
+        used.add(1);
+        continue;
+      }
+      const m = n.match(reNumber);
+      if (m && m[1]) {
+        const v = parseInt(m[1], 10);
+        if (!Number.isNaN(v)) used.add(v);
+      }
+    }
+
+    // find smallest unused positive integer
+    let i = 1;
+    while (used.has(i)) i++;
+    return `${base} (${i})`;
+  };
 
   const initialFrameworks = useMemo(
     () => [
@@ -112,6 +162,7 @@ export default function ClientDashboard() {
 
   const [frameworks, setFrameworks] = useState<Framework[]>(initialFrameworks);
   const [editFramework, setEditFramework] = useState<Framework | null>(null);
+  const [frameworksLoading, setFrameworksLoading] = useState(false);
 
   // Live calculator state (demo)
   const [selectedFrameworkId, setSelectedFrameworkId] = useState<number | null>(
@@ -165,6 +216,61 @@ export default function ClientDashboard() {
 
   useEffect(() => {
     fetchClientUsers();
+  }, [clientId]);
+
+  useEffect(() => {
+    // fetch server frameworks for this client
+    const load = async () => {
+      try {
+        setFrameworksLoading(true);
+        const list = await getClientQualityFrameworks(parseInt(clientId));
+
+        // ensure `thresholds` exists so existing UI (which reads f.thresholds.*)
+        // can safely consume the objects. This is a minimal normalization step
+        // (not a full mapping) that only upserts the nested thresholds when
+        // the server didn't provide them.
+        const normalized = (list || []).map((f) => {
+          // derive fields expected by the UI from server payload when missing
+          const thresholds = (f as any).thresholds ?? {
+            minPass: (f as any).pass_threshold ?? 0,
+            maxEPT: (f as any).max_ept ?? 0,
+          };
+
+          const model = (f as any).model ?? (f as any).scoring_model ?? "";
+          const normalization =
+            (f as any).normalization ?? (f as any).normalization_type ?? "";
+          const summary =
+            (f as any).summary ?? (f as any).description ?? undefined;
+          const status =
+            (f as any).status ?? ((f as any).is_active ? "Active" : "Disabled");
+          const isDefault = Boolean(
+            (f as any).isDefault ?? (f as any).is_default ?? false
+          );
+
+          return {
+            ...f,
+            model,
+            normalization,
+            summary,
+            thresholds,
+            status,
+            isDefault,
+          } as Framework;
+        });
+
+        setFrameworks(normalized.length ? normalized : initialFrameworks);
+        setSelectedFrameworkId(
+          normalized[0]?.id ?? initialFrameworks[0]?.id ?? null
+        );
+      } catch (e: any) {
+        console.error("Failed to load quality frameworks", e);
+        toast.error(e?.message || "Failed to fetch quality frameworks");
+      } finally {
+        setFrameworksLoading(false);
+      }
+    };
+
+    if (clientId) load();
   }, [clientId]);
 
   const fetchClient = async () => {
@@ -473,6 +579,13 @@ export default function ClientDashboard() {
                 >
                   Quality
                 </TabsTrigger>
+
+                <TabsTrigger
+                  value="resources"
+                  className="relative -mb-px px-2 py-2 data-[state=active]:text-[#00ab7d] data-[state=active]:font-medium text-gray-600 hover:text-gray-900 rounded-none border-b-2 border-transparent data-[state=active]:border-[#00ab7d]"
+                >
+                  Resources
+                </TabsTrigger>
               </TabsList>
             </div>
 
@@ -712,43 +825,47 @@ export default function ClientDashboard() {
                     <div className="space-y-4">
                       <QualityFrameworksTable
                         frameworks={frameworks}
-                        onSetDefault={(id: number) => {
-                          setFrameworks((prev) => {
-                            // mark selected as default and unset others
-                            const updated = prev.map((p) => ({
-                              ...p,
-                              isDefault: p.id === id,
-                            }));
-                            // move the selected item to the front
-                            const idx = updated.findIndex((x) => x.id === id);
-                            if (idx <= 0) return updated;
-                            const item = updated[idx];
-                            const rest = updated.filter((_, i) => i !== idx);
-                            return [item, ...rest];
-                          });
-                          // also set live calculator selection
-                          setSelectedFrameworkId(id);
-                          toast.success("Default framework updated");
+                        onSetDefault={async (id: number) => {
+                          try {
+                            // call backend to set default
+                            const updated =
+                              await setClientQualityFrameworkDefault(
+                                parseInt(clientId),
+                                id
+                              );
+
+                            // update local list: set isDefault flags and replace the updated item
+                            setFrameworks((prev) => {
+                              const next = prev.map((p) =>
+                                p.id === (updated as any).id
+                                  ? (updated as any)
+                                  : {
+                                      ...p,
+                                      isDefault: p.id === (updated as any).id,
+                                    }
+                              );
+                              // keep the existing order; do not move the selected item
+                              return next;
+                            });
+
+                            // also set live calculator selection
+                            setSelectedFrameworkId((updated as any).id);
+                            toast.success("Default framework updated");
+                          } catch (e: any) {
+                            console.error("Failed to set default framework", e);
+                            toast.error(
+                              e?.message || "Failed to set default framework"
+                            );
+                          }
                         }}
                         onDuplicate={(id: number) => {
-                          setFrameworks((prev) => {
-                            const idx = prev.findIndex((x) => x.id === id);
-                            if (idx === -1) return prev;
-                            const item = prev[idx];
-                            const clone: Framework = {
-                              ...item,
-                              id: Date.now(),
-                              name: `${item.name} (Copy)`,
-                              isDefault: false,
-                            };
-                            const next = [
-                              ...prev.slice(0, idx + 1),
-                              clone,
-                              ...prev.slice(idx + 1),
-                            ];
-                            return next;
-                          });
-                          toast.success("Framework duplicated");
+                          // open confirmation dialog for duplication and prefill a numbered name
+                          const fw = frameworks.find((f) => f.id === id);
+                          setPendingDuplicateId(id);
+                          setPendingDuplicateName(
+                            fw ? computeNextDuplicateName(fw.name) : ""
+                          );
+                          setConfirmDuplicateOpen(true);
                         }}
                         onDisable={(id: number) => {
                           setFrameworks((prev) => {
@@ -767,6 +884,11 @@ export default function ClientDashboard() {
                             return updated;
                           });
                           toast.success("Framework disabled");
+                        }}
+                        onDelete={(id: number) => {
+                          // open confirmation modal for framework deletion
+                          setPendingDeleteFrameworkId(id);
+                          setConfirmDeleteFrameworkOpen(true);
                         }}
                         onEdit={(id: number) => {
                           const fw =
@@ -788,6 +910,10 @@ export default function ClientDashboard() {
                 <QualityLiveCalculator frameworks={frameworks} />
               </div>
             </TabsContent>
+
+            <TabsContent value="resources" className="space-y-4">
+              <ResourcesTab clientId={clientId} />
+            </TabsContent>
           </Tabs>
 
           {/* Info: static mock notice (only show on Quality tab) */}
@@ -806,6 +932,7 @@ export default function ClientDashboard() {
             }}
             frameworks={frameworks}
             initial={editFramework}
+            clientId={clientId}
             onSave={(fw) => {
               setFrameworks((prev) => {
                 const exists = prev.some((p) => p.id === fw.id);
@@ -883,6 +1010,185 @@ export default function ClientDashboard() {
               pendingBulkIds.length > 1 ? "s" : ""
             }? This action cannot be undone.`}
             confirmText="Delete All"
+            variant="danger"
+          />
+
+          {/* Duplicate framework confirmation */}
+          <ConfirmationModal
+            isOpen={confirmDuplicateOpen}
+            onClose={() => {
+              setConfirmDuplicateOpen(false);
+              setPendingDuplicateId(null);
+            }}
+            onConfirm={async () => {
+              if (pendingDuplicateId === null) return;
+              try {
+                // find original framework
+                const original = frameworks.find(
+                  (f) => f.id === pendingDuplicateId
+                );
+                if (!original) throw new Error("Original framework not found");
+
+                // build payload using server-shaped fields where possible
+                const payload: any = {
+                  name:
+                    pendingDuplicateName ||
+                    computeNextDuplicateName(original.name),
+                  severity_weights: (original as any).severity_weights ??
+                    (original as any).weights ?? {
+                      neutral: 0,
+                      minor: 0,
+                      major: 0,
+                      critical: 0,
+                    },
+                  scoring_model:
+                    (original as any).scoring_model ??
+                    (original as any).model ??
+                    undefined,
+                  normalization_factor:
+                    (original as any).normalization_factor ??
+                    (original as any).normalization_factor ??
+                    undefined,
+                  pass_threshold:
+                    original.thresholds?.minPass ??
+                    (original as any).pass_threshold,
+                  max_ept:
+                    original.thresholds?.maxEPT ?? (original as any).max_ept,
+                  is_default: false,
+                };
+
+                // call backend to create duplicate
+                const created = await createClientQualityFramework(
+                  parseInt(clientId),
+                  payload
+                );
+
+                // Normalize/enrich created object for UI
+                const modelLabel =
+                  (created as any).scoring_model ??
+                  (created as any).model ??
+                  "";
+                const normLabel =
+                  (created as any).normalization_type ??
+                  (created as any).normalization ??
+                  "";
+
+                const enriched: Framework = {
+                  ...(created as any),
+                  summary:
+                    (created as any).description ??
+                    (created as any).summary ??
+                    "",
+                  model: modelLabel,
+                  normalization: normLabel,
+                  thresholds: {
+                    minPass:
+                      (created as any).pass_threshold ??
+                      (created as any).thresholds?.minPass ??
+                      0,
+                    maxEPT:
+                      (created as any).max_ept ??
+                      (created as any).thresholds?.maxEPT ??
+                      0,
+                  },
+                  status:
+                    (created as any).is_active === false
+                      ? "Inactive"
+                      : "Active",
+                  severity_weights: (created as any).severity_weights ??
+                    (created as any).weights ?? {
+                      neutral: 0,
+                      minor: 0,
+                      major: 0,
+                      critical: 0,
+                    },
+                  isDefault: Boolean((created as any).is_default),
+                } as Framework;
+
+                // insert created item just after original
+                setFrameworks((prev) => {
+                  const idx = prev.findIndex(
+                    (x) => x.id === pendingDuplicateId
+                  );
+                  if (idx === -1) return prev;
+                  const next = [
+                    ...prev.slice(0, idx + 1),
+                    enriched,
+                    ...prev.slice(idx + 1),
+                  ];
+                  return next;
+                });
+
+                toast.success("Framework duplicated");
+              } catch (e: any) {
+                console.error("Failed to duplicate framework", e);
+                toast.error(e?.message || "Failed to duplicate framework");
+              } finally {
+                setConfirmDuplicateOpen(false);
+                setPendingDuplicateId(null);
+                setPendingDuplicateName("");
+              }
+            }}
+            title="Duplicate Framework"
+            message={`Are you sure you want to duplicate this framework?`}
+            children={
+              <div>
+                <label className="text-sm text-gray-700">New name</label>
+                <Input
+                  value={pendingDuplicateName}
+                  onChange={(e: any) => setPendingDuplicateName(e.target.value)}
+                  placeholder="Enter name for duplicate"
+                  className="mt-2 w-full"
+                />
+              </div>
+            }
+            confirmText="Duplicate"
+          />
+
+          {/* Delete framework confirmation */}
+          <ConfirmationModal
+            isOpen={confirmDeleteFrameworkOpen}
+            onClose={() => {
+              setConfirmDeleteFrameworkOpen(false);
+              setPendingDeleteFrameworkId(null);
+            }}
+            onConfirm={async () => {
+              if (pendingDeleteFrameworkId === null) return;
+              try {
+                // call backend to delete the framework
+                const res = await deleteClientQualityFramework(
+                  pendingDeleteFrameworkId
+                );
+                if (!res.success) {
+                  throw new Error(res.message || "Delete failed");
+                }
+
+                // remove from local state after successful delete
+                setFrameworks((prev) => {
+                  const next = prev.filter(
+                    (p) => p.id !== pendingDeleteFrameworkId
+                  );
+                  if (selectedFrameworkId === pendingDeleteFrameworkId) {
+                    setSelectedFrameworkId(next[0]?.id ?? null);
+                  }
+                  return next;
+                });
+
+                toast.success("Framework deleted");
+              } catch (e: any) {
+                console.error("Failed to delete framework", e);
+                toast.error(e?.message || "Failed to delete framework");
+              } finally {
+                setConfirmDeleteFrameworkOpen(false);
+                setPendingDeleteFrameworkId(null);
+              }
+            }}
+            title="Delete Framework"
+            message={`Are you sure you want to delete "${
+              frameworks.find((f) => f.id === pendingDeleteFrameworkId)?.name ||
+              ""
+            }"? This action cannot be undone.`}
+            confirmText="Delete"
             variant="danger"
           />
 
