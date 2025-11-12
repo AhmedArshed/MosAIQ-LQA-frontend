@@ -129,7 +129,7 @@ export default function QualityFrameworkRow({
         </div>
 
         {/* Actions */}
-        <div className="col-span-12 md:col-span-2 flex items-center justify-end gap-3">
+        <div className="col-span-12 md:col-span-2 flex items-center justify-center gap-3 h-full">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

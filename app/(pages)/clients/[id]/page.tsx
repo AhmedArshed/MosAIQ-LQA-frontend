@@ -258,7 +258,7 @@ export default function ClientDashboard() {
           } as Framework;
         });
 
-        setFrameworks(normalized.length ? normalized : initialFrameworks);
+        setFrameworks(normalized.length ? normalized : []);
         setSelectedFrameworkId(
           normalized[0]?.id ?? initialFrameworks[0]?.id ?? null
         );
